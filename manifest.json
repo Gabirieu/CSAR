@@ -1,0 +1,10 @@
+{
+  "name": "CS:AR Tactical FPS",
+  "short_name": "CS:AR FPS",
+  "description": "Jogo FPS Multiplayer com Câmera, Detecção de Pessoas por IA, AK-47 e Pistola Tática",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070b10",
+  "theme_color": "#f59e0b"
+}
