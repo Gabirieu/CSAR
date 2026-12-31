@@ -470,3 +470,23 @@
   #btn-scope  { top: clamp(54px, 52%, calc(100dvh - 96px)); }
   #btn-fire   { top: clamp(64px, 68%, calc(100dvh - 86px)); }
 }
+
+/* === OTIMIZAÇÃO GPU MOBILE (iOS SAFARI / ANDROID CHROME) === */
+#btn-fire, #btn-reload, #btn-switch, #btn-scope {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (pointer: coarse), (max-height: 520px) {
+  #game-screen .hud-top,
+  #game-screen .hud-top-actions,
+  #game-screen .hud-vitals,
+  #game-screen .hud-ammo-box,
+  #game-screen .tact-btn,
+  #game-screen .pill-xs,
+  #game-screen .radar-wrap {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

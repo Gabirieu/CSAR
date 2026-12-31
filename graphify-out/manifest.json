@@ -1,0 +1,476 @@
+{
+  "assets/audio/manifest.json": {
+    "mtime": 1798753642.3377979,
+    "seen": 1798756092.7631729,
+    "ast_hash": "98e1b5fbbabf84874a6256c7ec3c8c76",
+    "semantic_hash": ""
+  },
+  "js/audio.js": {
+    "mtime": 1798753692.3445923,
+    "seen": 1798756092.763186,
+    "ast_hash": "360c006319d2cebfb1cb5d1e1dfae436",
+    "semantic_hash": ""
+  },
+  "js/combat.js": {
+    "mtime": 1798748235.900895,
+    "seen": 1798756092.763191,
+    "ast_hash": "21abf6724a96f8f5a5f395e4451702de",
+    "semantic_hash": ""
+  },
+  "js/game.js": {
+    "mtime": 1798756279.8532486,
+    "seen": 1798756289.5389955,
+    "ast_hash": "31aac9d5f8c6df9d6ef02713ab8f72ed",
+    "semantic_hash": ""
+  },
+  "js/multiplayer.js": {
+    "mtime": 1798755318.6008174,
+    "seen": 1798756092.7631986,
+    "ast_hash": "ebd9ac0ce4773f516f994b07eeef13df",
+    "semantic_hash": ""
+  },
+  "js/shield.js": {
+    "mtime": 1798754820.1404757,
+    "seen": 1798756092.763202,
+    "ast_hash": "1788abfb9116765a058fdefe730565c7",
+    "semantic_hash": ""
+  },
+  "js/ui.js": {
+    "mtime": 1798755378.8611405,
+    "seen": 1798756092.763206,
+    "ast_hash": "86f6ba1affa3e12c01353314be661d34",
+    "semantic_hash": ""
+  },
+  "js/updater.js": {
+    "mtime": 1798755379.234226,
+    "seen": 1798756092.763209,
+    "ast_hash": "f7c9cb96df7421ae4d0a293f8222fcba",
+    "semantic_hash": ""
+  },
+  "js/vision.js": {
+    "mtime": 1798756285.7601807,
+    "seen": 1798756289.5390074,
+    "ast_hash": "a217d68e966c789f29f53d2ea8624795",
+    "semantic_hash": ""
+  },
+  "js/weapon3d.js": {
+    "mtime": 1798756187.180195,
+    "seen": 1798756203.7639909,
+    "ast_hash": "593f2a263d6f0a50d61c674f3445c9ed",
+    "semantic_hash": ""
+  },
+  "js/weapons.js": {
+    "mtime": 1798753692.7778504,
+    "seen": 1798756092.7632196,
+    "ast_hash": "776720bc2f08bc8d6bbb47b33ae21fdf",
+    "semantic_hash": ""
+  },
+  "manifest.json": {
+    "mtime": 1798742714.3851707,
+    "seen": 1798756092.763223,
+    "ast_hash": "cb8f5c7db1723587fc9eb85af9c04255",
+    "semantic_hash": ""
+  },
+  "old/catalog-v1.json": {
+    "mtime": 1798744426.0,
+    "seen": 1798756092.7632265,
+    "ast_hash": "9d49c1f767aa1bb9d50943d2b226bf37",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1798753859.002042,
+    "seen": 1798756092.7632303,
+    "ast_hash": "15282e41f05b8c41a5f188edd2d23ce5",
+    "semantic_hash": ""
+  },
+  "scripts/dev.mjs": {
+    "mtime": 1798753859.1339931,
+    "seen": 1798756092.763234,
+    "ast_hash": "19f8ff71f68c0786b350eecac1d49cee",
+    "semantic_hash": ""
+  },
+  "scripts/fgd-iniciar.mts": {
+    "mtime": 1798753282.569422,
+    "seen": 1798756092.7632384,
+    "ast_hash": "b9c1a5d968e1d5b3f5d2ddbe6dad4dea",
+    "semantic_hash": ""
+  },
+  "scripts/fgd-tunel.mts": {
+    "mtime": 1798753200.8475523,
+    "seen": 1798756092.7632425,
+    "ast_hash": "41e02f337e9cab65592fea8413d5dbd4",
+    "semantic_hash": ""
+  },
+  "scripts/gerar-versao.mjs": {
+    "mtime": 1798754820.9391742,
+    "seen": 1798756092.7632458,
+    "ast_hash": "4155e1cacddc75b087bf79e73fe21c22",
+    "semantic_hash": ""
+  },
+  "scripts/mqtt-monitor.mjs": {
+    "mtime": 1798753200.8335044,
+    "seen": 1798756092.7632492,
+    "ast_hash": "380954e3ea3706a6ea3b3f1f4669cceb",
+    "semantic_hash": ""
+  },
+  "scripts/validar.mjs": {
+    "mtime": 1798755672.6648798,
+    "seen": 1798756092.7632525,
+    "ast_hash": "cd2915dd59106547daf67be0e8b64220",
+    "semantic_hash": ""
+  },
+  "sw.js": {
+    "mtime": 1798755593.6412363,
+    "seen": 1798756092.7632556,
+    "ast_hash": "822473fd1cd9412fa2cf5f0a7e81f672",
+    "semantic_hash": ""
+  },
+  "version.json": {
+    "mtime": 1798755674.5003655,
+    "seen": 1798756092.7632585,
+    "ast_hash": "7e0e1b00699c6d9cb6854cf608f32562",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ci.yml": {
+    "mtime": 1798755436.21858,
+    "seen": 1798756092.7632642,
+    "ast_hash": "8dd4f8572b612fb3bfc821e989874661",
+    "semantic_hash": ""
+  },
+  "404.html": {
+    "mtime": 1798755436.0234792,
+    "seen": 1798756092.7632675,
+    "ast_hash": "a47be96d67333aa1d763684c81dffbf4",
+    "semantic_hash": ""
+  },
+  "docs/ARMAS-3D.md": {
+    "mtime": 1798736192.8827536,
+    "seen": 1798756092.763271,
+    "ast_hash": "9fe75274c7abb5ef1473f00a47cfb6c7",
+    "semantic_hash": ""
+  },
+  "docs/ARQUITETURA.md": {
+    "mtime": 1798755497.2341828,
+    "seen": 1798756092.7632742,
+    "ast_hash": "4fd6e7a88d64659e46c23154adc5a472",
+    "semantic_hash": ""
+  },
+  "docs/AUDITORIA.md": {
+    "mtime": 1798755497.324159,
+    "seen": 1798756092.763278,
+    "ast_hash": "2ff6de22b0d903f88081df5919a10358",
+    "semantic_hash": ""
+  },
+  "docs/CHANGELOG.md": {
+    "mtime": 1798755545.9634278,
+    "seen": 1798756092.763281,
+    "ast_hash": "16380758620df05d1136ef9a51cd29dd",
+    "semantic_hash": ""
+  },
+  "docs/DEPLOY.md": {
+    "mtime": 1798755497.3947816,
+    "seen": 1798756092.7632842,
+    "ast_hash": "cd88d862ab20444a740582cabdee4939",
+    "semantic_hash": ""
+  },
+  "docs/MANUTENCAO.md": {
+    "mtime": 1798755545.8956573,
+    "seen": 1798756092.7632878,
+    "ast_hash": "18464dbee12dd4e7194f97d3cec504b4",
+    "semantic_hash": ""
+  },
+  "docs/PERFORMANCE.md": {
+    "mtime": 1798755545.8438091,
+    "seen": 1798756092.7632911,
+    "ast_hash": "43b0843f93dfd25bcfbfa4e6d92d998a",
+    "semantic_hash": ""
+  },
+  "docs/SEGURANCA.md": {
+    "mtime": 1798755497.2761045,
+    "seen": 1798756092.7632945,
+    "ast_hash": "ec2df1eee4d345cb546c1aef98b3ce97",
+    "semantic_hash": ""
+  },
+  "docs/TESTES.md": {
+    "mtime": 1798755545.7969642,
+    "seen": 1798756092.7632978,
+    "ast_hash": "761563873f39b1dafc88fce46ee977ba",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1798755762.9457827,
+    "seen": 1798756092.7633014,
+    "ast_hash": "ff4cf20eb592d9713111e437e977d731",
+    "semantic_hash": ""
+  },
+  "old/README.md": {
+    "mtime": 1798735682.7849858,
+    "seen": 1798756092.7633042,
+    "ast_hash": "d095aa1f6744102c4949c1737d49cfa1",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-hangar-desktop.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.7633076,
+    "ast_hash": "38a20e60b7a4d3e57af0fe3a803c83db",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-hangar-mobile-landscape.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.763311,
+    "ast_hash": "bb7e96b50c3c526e5ffeba9ee086a11e",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-laboratorio-desktop.webp": {
+    "mtime": 1798735186.0,
+    "seen": 1798756092.7633145,
+    "ast_hash": "bb8908704b914b0ab67f233df351302c",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-laboratorio-mobile-landscape.webp": {
+    "mtime": 1798735186.0,
+    "seen": 1798756092.7633178,
+    "ast_hash": "57dea1a93473845d1f07bd617c8d0146",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-urbano-desktop.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.7633207,
+    "ast_hash": "fa2cb17b1d88b293c35d5fd4b64077c8",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-urbano-mobile-landscape.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.7633235,
+    "ast_hash": "0320034ed1e784752dc879471533d5a1",
+    "semantic_hash": ""
+  },
+  "assets/backgrounds/csar-urbano-mobile-portrait.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.7633266,
+    "ast_hash": "f06b38bc8003315a158d6ce7ec7e0f63",
+    "semantic_hash": ""
+  },
+  "assets/icons/favicon.png": {
+    "mtime": 1798734094.4218261,
+    "seen": 1798756092.7633302,
+    "ast_hash": "9155ce8973fb7109ba5b7bd64acee8c5",
+    "semantic_hash": ""
+  },
+  "assets/icons/icon-192.png": {
+    "mtime": 1798734094.4653494,
+    "seen": 1798756092.7633367,
+    "ast_hash": "9ff403a7abeac37991d81c983b863931",
+    "semantic_hash": ""
+  },
+  "assets/icons/icon-512.png": {
+    "mtime": 1798734094.5801554,
+    "seen": 1798756092.7633398,
+    "ast_hash": "e2d5a2b6b14218029747c641e564a261",
+    "semantic_hash": ""
+  },
+  "assets/icons/logo-square.png": {
+    "mtime": 1798734095.1404064,
+    "seen": 1798756092.7633433,
+    "ast_hash": "e9fe96ed733fe1cf8ca75357c0c9bd3b",
+    "semantic_hash": ""
+  },
+  "assets/icons/logo-wide.png": {
+    "mtime": 1798734095.2450278,
+    "seen": 1798756092.763347,
+    "ast_hash": "273e51b0c5d4d072dc37c819526271a5",
+    "semantic_hash": ""
+  },
+  "assets/og/og-image.jpg": {
+    "mtime": 1798734872.4052372,
+    "seen": 1798756092.7633505,
+    "ast_hash": "47cc802cb5363d7cc528acb730b5d4b3",
+    "semantic_hash": ""
+  },
+  "old/backgrounds/csar-hangar-mobile-portrait.webp": {
+    "mtime": 1798735184.0,
+    "seen": 1798756092.763354,
+    "ast_hash": "6cebfd6d2e291794cbc1af985f4b8189",
+    "semantic_hash": ""
+  },
+  "old/backgrounds/csar-laboratorio-mobile-portrait.webp": {
+    "mtime": 1798735186.0,
+    "seen": 1798756092.7633572,
+    "ast_hash": "17270171959bcc213111a191dddcfb7f",
+    "semantic_hash": ""
+  },
+  "assets/audio/ambience/menu-ambience-1.mp3": {
+    "mtime": 1798744635.8555634,
+    "seen": 1798756092.7633605,
+    "ast_hash": "af95baab61a1981fdc172e7e644fbc28",
+    "semantic_hash": ""
+  },
+  "assets/audio/ambience/menu-ambience-2.mp3": {
+    "mtime": 1798744635.105613,
+    "seen": 1798756092.7633638,
+    "ast_hash": "420fb49fb1734847e8772b009e41348a",
+    "semantic_hash": ""
+  },
+  "assets/audio/equipment/gear-equip.mp3": {
+    "mtime": 1798744633.608106,
+    "seen": 1798756092.763367,
+    "ast_hash": "90e406b6f3c11ec64b07c7706f1da04d",
+    "semantic_hash": ""
+  },
+  "assets/audio/interface/ui-click.mp3": {
+    "mtime": 1798744634.2650576,
+    "seen": 1798756092.7633708,
+    "ast_hash": "292390c9a980966b22ddab091b8ed4d5",
+    "semantic_hash": ""
+  },
+  "assets/audio/interface/ui-select.mp3": {
+    "mtime": 1798744633.4459956,
+    "seen": 1798756092.7633746,
+    "ast_hash": "7a7600979568c1024dfd087d565fec7b",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/defeat-1.mp3": {
+    "mtime": 1798744633.9181075,
+    "seen": 1798756092.763378,
+    "ast_hash": "78e3df4c1d18cba1b4d42ecf9d2ec4f5",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/defeat-2.mp3": {
+    "mtime": 1798744633.7098022,
+    "seen": 1798756092.7633815,
+    "ast_hash": "e5e2ec33da814ae1482fdb518efcc9b5",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/round-start-1.mp3": {
+    "mtime": 1798744634.0569713,
+    "seen": 1798756092.763385,
+    "ast_hash": "d862264f1d97ab20c091a45ceb26dfbc",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/round-start-2.mp3": {
+    "mtime": 1798744633.3556132,
+    "seen": 1798756092.763388,
+    "ast_hash": "2111c3aa196e59ab0cde83f0ef0fe486",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/victory-1.mp3": {
+    "mtime": 1798744634.3744795,
+    "seen": 1798756092.7633913,
+    "ast_hash": "f5502d6f9f063e433cced4eb9acddc8d",
+    "semantic_hash": ""
+  },
+  "assets/audio/notifications/victory-2.mp3": {
+    "mtime": 1798744633.8205342,
+    "seen": 1798756092.7633946,
+    "ast_hash": "76428ad6d34ff66a3e046d9458e29a6f",
+    "semantic_hash": ""
+  },
+  "assets/audio/shop/shop-buy.mp3": {
+    "mtime": 1798744634.1278868,
+    "seen": 1798756092.7633982,
+    "ast_hash": "79c4ba6c0582fc9c04d65329c72002de",
+    "semantic_hash": ""
+  },
+  "assets/audio/shop/shop-deny.mp3": {
+    "mtime": 1798744633.9874847,
+    "seen": 1798756092.763401,
+    "ast_hash": "514b3ceda326ac5c4374dde5a43108e4",
+    "semantic_hash": ""
+  },
+  "assets/audio/virtual-targets/target-hit-1.mp3": {
+    "mtime": 1798744634.195544,
+    "seen": 1798756092.7634041,
+    "ast_hash": "e31f75746de204b0402bc0032d1625e2",
+    "semantic_hash": ""
+  },
+  "assets/audio/virtual-targets/target-hit-2.mp3": {
+    "mtime": 1798744633.5361867,
+    "seen": 1798756092.7634077,
+    "ast_hash": "52b4ffff77a4925b5f2c5f1cff90095a",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/heavy/heavy_reload.mp3": {
+    "mtime": 1798753555.5959353,
+    "seen": 1798756092.7634108,
+    "ast_hash": "c744a38ba310372ddb776be50c3e56ca",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/heavy/heavy_shot.mp3": {
+    "mtime": 1798755072.8595293,
+    "seen": 1798756092.7634137,
+    "ast_hash": "61c386aa53d72dd4e068825db72cf4de",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/pistols/pistol_reload.mp3": {
+    "mtime": 1798753553.7516203,
+    "seen": 1798756092.7634165,
+    "ast_hash": "c8910995103fd6938fea28ce85c15d0a",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/pistols/pistol_shot.mp3": {
+    "mtime": 1798755070.8387475,
+    "seen": 1798756092.7634232,
+    "ast_hash": "1fb5a52446fafd7a34214b97a0d54352",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/pistols/revolver_reload.mp3": {
+    "mtime": 1798753554.086209,
+    "seen": 1798756092.7634265,
+    "ast_hash": "6d70dca85c3612ee9a60dc42cd824b77",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/pistols/revolver_shot.mp3": {
+    "mtime": 1798755071.6746428,
+    "seen": 1798756092.7634306,
+    "ast_hash": "76936f22d9ee4bbd4d0199ba1fbf70c5",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/rifles/rifle_reload.mp3": {
+    "mtime": 1798753554.3923671,
+    "seen": 1798756092.7634351,
+    "ast_hash": "58d2f0e7f78684a3a3771b8ba1854db0",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/rifles/rifle_shot.mp3": {
+    "mtime": 1798755072.369234,
+    "seen": 1798756092.763439,
+    "ast_hash": "46ce4a066a3c5a5e9c22c23518b8dbf3",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/shotguns/shotgun_reload.mp3": {
+    "mtime": 1798753555.0891576,
+    "seen": 1798756092.7634423,
+    "ast_hash": "90666f77a28a7f3c1f644d09d3f501c1",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/shotguns/shotgun_shot.mp3": {
+    "mtime": 1798755072.148593,
+    "seen": 1798756092.7634451,
+    "ast_hash": "59d99e102093e29082e36b0df17a2b26",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/smgs/smg_reload.mp3": {
+    "mtime": 1798753554.7645752,
+    "seen": 1798756092.7634487,
+    "ast_hash": "84f7342bf17f4672f2f994e046581619",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/smgs/smg_shot.mp3": {
+    "mtime": 1798755071.9099383,
+    "seen": 1798756092.7634568,
+    "ast_hash": "5f5c1ea2fa54baa1c23890b31d421cc1",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/snipers/sniper_reload.mp3": {
+    "mtime": 1798753555.3601468,
+    "seen": 1798756092.7634609,
+    "ast_hash": "1fae552e57c4fc055aaa8a6ff798f462",
+    "semantic_hash": ""
+  },
+  "assets/audio/weapons/snipers/sniper_shot.mp3": {
+    "mtime": 1798755072.6321635,
+    "seen": 1798756092.7634647,
+    "ast_hash": "72fcedd4f3348da769ef84d8bbaf5bd5",
+    "semantic_hash": ""
+  }
+}

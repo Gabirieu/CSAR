@@ -3,16 +3,33 @@ window.CSVision = (() => {
   let smoothedTargets = [];
   let detectTimer = null;
   let rafId = null;
+  let detectCanvas = null;
+  let detectCtx = null;
+  let frameCounter = 0;
+  let lastRenderTime = 0;
+  const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   function stop() {
     if (detectTimer) { clearTimeout(detectTimer); detectTimer = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     smoothedTargets = [];
+    frameCounter = 0;
+    lastRenderTime = 0;
   }
 
-  function mapVideoBox(videoEl, fxCanvas, bbox) {
-    const vw = videoEl.videoWidth || 1280;
-    const vh = videoEl.videoHeight || 720;
+  function ensureDetectCanvas() {
+    if (!detectCanvas) {
+      detectCanvas = document.createElement('canvas');
+      detectCanvas.width = 256;
+      detectCanvas.height = 144;
+      detectCtx = detectCanvas.getContext('2d', { alpha: false, willReadFrequently: false });
+    }
+    return detectCanvas;
+  }
+
+  function mapVideoBox(srcW, srcH, fxCanvas, bbox) {
+    const vw = srcW || 256;
+    const vh = srcH || 144;
     const cw = fxCanvas.width;
     const ch = fxCanvas.height;
     const scale = Math.max(cw / vw, ch / vh);
@@ -70,35 +87,38 @@ window.CSVision = (() => {
     const bottomY = box.y + box.h * 0.97;
 
     const strokeColor = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.9)')
-      : 'rgba(16, 185, 129, 0.62)';
+      ? (isHead ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.92)')
+      : 'rgba(16, 185, 129, 0.65)';
+    const haloColor = isLocked
+      ? (isHead ? 'rgba(239, 68, 68, 0.24)' : 'rgba(249, 115, 22, 0.20)')
+      : 'rgba(16, 185, 129, 0.16)';
 
+    // Duplo traço leve (sem ctx.shadowBlur, que derruba FPS no iOS Safari)
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    const tracePath = () => {
+      ctx.beginPath();
+      ctx.arc(cx, headCy, headR, Math.PI * 0.72, Math.PI * 2.28);
+      ctx.moveTo(cx - headR * 0.65, neckY);
+      ctx.quadraticCurveTo(cx - box.w * 0.44, shoulderY, cx - box.w * 0.36, waistY);
+      ctx.quadraticCurveTo(cx - box.w * 0.32, bottomY, cx - box.w * 0.14, bottomY);
+      ctx.moveTo(cx + headR * 0.65, neckY);
+      ctx.quadraticCurveTo(cx + box.w * 0.44, shoulderY, cx + box.w * 0.36, waistY);
+      ctx.quadraticCurveTo(cx + box.w * 0.32, bottomY, cx + box.w * 0.14, bottomY);
+    };
+
+    tracePath();
+    ctx.strokeStyle = haloColor;
+    ctx.lineWidth = isLocked ? 5.5 : 4;
+    ctx.stroke();
+
+    tracePath();
     ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = isLocked ? 2.2 : 1.5;
-    ctx.shadowColor = isLocked ? 'rgba(239, 68, 68, 0.55)' : 'rgba(16, 185, 129, 0.32)';
-    ctx.shadowBlur = isLocked ? 10 : 6;
-
-    // Silhueta contínua suave (cabeça -> ombro direito -> tronco -> ombro esquerdo)
-    ctx.beginPath();
-    // Cabeça
-    ctx.arc(cx, headCy, headR, Math.PI * 0.72, Math.PI * 2.28);
+    ctx.lineWidth = isLocked ? 2.1 : 1.5;
     ctx.stroke();
 
-    // Contorno sutil de ombros e tronco
-    ctx.beginPath();
-    ctx.moveTo(cx - headR * 0.65, neckY);
-    ctx.quadraticCurveTo(cx - box.w * 0.44, shoulderY, cx - box.w * 0.36, waistY);
-    ctx.quadraticCurveTo(cx - box.w * 0.32, bottomY, cx - box.w * 0.14, bottomY);
-
-    ctx.moveTo(cx + headR * 0.65, neckY);
-    ctx.quadraticCurveTo(cx + box.w * 0.44, shoulderY, cx + box.w * 0.36, waistY);
-    ctx.quadraticCurveTo(cx + box.w * 0.32, bottomY, cx + box.w * 0.14, bottomY);
-    ctx.stroke();
-
-    // Indicador discreto de zona crítica na cabeça apenas quando travado
     if (isHead) {
       ctx.beginPath();
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.95)';
@@ -191,7 +211,12 @@ window.CSVision = (() => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sem câmera');
       state.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: IS_MOBILE ? 854 : 1280 },
+          height: { ideal: IS_MOBILE ? 480 : 720 },
+          frameRate: { ideal: 30, max: 30 }
+        },
         audio: false
       });
       videoEl.srcObject = state.stream;
@@ -223,20 +248,34 @@ window.CSVision = (() => {
 
     const runDetect = async () => {
       if (!state.inGame) return;
+      const t0 = performance.now();
       if (!state.simulationMode && state.model && videoEl.readyState >= 2) {
         try {
-          const preds = await state.model.detect(videoEl);
+          // Downscale para 256x144 (25x menos pixels na GPU mobile, sem perda de precisão no lite_mobilenet_v2)
+          const dc = ensureDetectCanvas();
+          detectCtx.drawImage(videoEl, 0, 0, dc.width, dc.height);
+          const preds = await state.model.detect(dc, 6, 0.46);
           const mapped = preds
-            .filter((p) => p.class === 'person' && p.score >= 0.48)
-            .map((p) => ({ ...mapVideoBox(videoEl, fxCanvas, p.bbox), score: p.score }));
+            .filter((p) => p.class === 'person' && p.score >= 0.46)
+            .map((p) => ({ ...mapVideoBox(dc.width, dc.height, fxCanvas, p.bbox), score: p.score }));
           state.detections = smoothDetections(mapped);
         } catch { /* noop */ }
       }
-      detectTimer = setTimeout(runDetect, 120);
+      // Intervalo adaptativo: prioriza 60 FPS durante disparo automático e evita travar o celular
+      const elapsed = performance.now() - t0;
+      if (!state.inGame) return;
+      const baseGap = state.isFiring ? (IS_MOBILE ? 420 : 260) : (IS_MOBILE ? 260 : 160);
+      const nextDelay = Math.max(baseGap, Math.min(600, Math.round(elapsed * 2.2)));
+      detectTimer = setTimeout(runDetect, nextDelay);
     };
 
-    const runRender = () => {
+    const runRender = (frameTime) => {
       if (!state.inGame) return;
+      if (IS_MOBILE && frameTime - lastRenderTime < 32) {
+        rafId = requestAnimationFrame(runRender);
+        return;
+      }
+      lastRenderTime = frameTime;
       const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
       fxCtx.clearRect(0, 0, cw, ch);
 
@@ -264,10 +303,12 @@ window.CSVision = (() => {
         drawSmoothSilhouette(fxCtx, box, res.hit, res.head);
       });
 
+      if (state.targetLocked !== locked) {
+        crosshairEl.classList.toggle('locked', locked);
+      }
       state.targetLocked = locked;
       state.headshotLocked = hsLocked;
       state.lockedTargetId = lockedTargetId;
-      crosshairEl.classList.toggle('locked', locked);
 
       for (let i = state.shells.length - 1; i >= 0; i--) {
         const s = state.shells[i];
@@ -281,12 +322,12 @@ window.CSVision = (() => {
         fxCtx.restore();
       }
 
-      drawRadar(radarCanvas, radarCtx, fxCanvas, state.detections);
+      if (!IS_MOBILE || (frameCounter++ & 3) === 0) drawRadar(radarCanvas, radarCtx, fxCanvas, state.detections);
       rafId = requestAnimationFrame(runRender);
     };
 
     runDetect();
-    runRender();
+    rafId = requestAnimationFrame(runRender);
   }
 
   return { start, stop };

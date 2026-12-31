@@ -29,6 +29,7 @@
     lockedOut: false,
     isFiring: false,
     fireTimerId: null,
+    firePointerId: null,
     lastShotTime: 0,
     lastHitSentTime: 0,
     ignoreRotate: false,
@@ -376,11 +377,26 @@
     state.shells.push({ x: fxCanvas.width * 0.66, y: fxCanvas.height * 0.66, vx: 3.2 + Math.random() * 3, vy: -4.5 - Math.random() * 3, rot: Math.random() * 3, vrot: 0.28, life: 1 });
   }
 
+  let bloomTimer = null;
+  let lastVibrateAt = 0;
+  let autoFireRafId = null;
+
+  // Atualização ultraleve só da munição durante rajadas (evita rebuild do scoreboard e publish MQTT a cada tiro!)
+  function updateAmmoHUD() {
+    const w = currentWeaponCfg();
+    const a = state.ammo[w.id];
+    ammoMagEl.textContent = a.mag;
+    ammoMagEl.style.color = a.mag === 0 ? '#ef4444' : '#ffffff';
+    const amBar = document.getElementById('ammo-bar-fill');
+    if (amBar) amBar.style.width = `${Math.max(0, Math.min(100, (a.mag / Math.max(1, w.magSize)) * 100))}%`;
+  }
+
   function triggerShot() {
     if (!state.inGame || state.reloading || state.lockedOut) return;
-    const now = Date.now();
+    const now = performance.now();
     const w = currentWeaponCfg();
-    if (now - state.lastShotTime < w.fireRateMs) return;
+    // Tolerância de 4ms evita pular quadros no rAF (elimina o efeito de tiro picotado!)
+    if (now - state.lastShotTime < w.fireRateMs - 4) return;
 
     const a = state.ammo[w.id];
     if (a.mag <= 0) {
@@ -392,14 +408,18 @@
 
     state.lastShotTime = now;
     a.mag--;
-    updateHUD();
+    updateAmmoHUD();
 
     CSAudio.playShot(w.sound);
     if (window.CSWeapon3D) window.CSWeapon3D.triggerFire();
     crosshairEl.classList.add('bloom');
     spawnShell();
-    if (navigator.vibrate) navigator.vibrate(w.sound === 'sniper' || w.sound === 'shotgun' ? 40 : 18);
-    setTimeout(() => crosshairEl.classList.remove('bloom'), 75);
+    if (navigator.vibrate && (now - lastVibrateAt >= 180)) {
+      lastVibrateAt = now;
+      navigator.vibrate(w.sound === 'sniper' || w.sound === 'shotgun' ? 35 : 14);
+    }
+    clearTimeout(bloomTimer);
+    bloomTimer = setTimeout(() => crosshairEl.classList.remove('bloom'), 70);
 
     if (state.targetLocked && (now - state.lastHitSentTime >= 160)) {
       state.lastHitSentTime = now;
@@ -438,6 +458,14 @@
     }
   }
 
+  function autoFireLoop() {
+    if (!state.isFiring) { autoFireRafId = null; return; }
+    if (!state.inGame || state.reloading || state.lockedOut) { stopAutoFire(); return; }
+    triggerShot();
+    if (state.isFiring) autoFireRafId = requestAnimationFrame(autoFireLoop);
+    else autoFireRafId = null;
+  }
+
   function startAutoFire() {
     if (state.isFiring) return;
     state.isFiring = true;
@@ -445,14 +473,17 @@
     triggerShot();
     const w = currentWeaponCfg();
     if (w.auto) {
-      state.fireTimerId = setInterval(() => { if (state.isFiring) triggerShot(); }, w.fireRateMs);
+      if (autoFireRafId) cancelAnimationFrame(autoFireRafId);
+      autoFireRafId = requestAnimationFrame(autoFireLoop);
     }
   }
 
   function stopAutoFire() {
     state.isFiring = false;
+    state.firePointerId = null;
     btnFire.classList.remove('firing');
-    if (state.fireTimerId) { clearInterval(state.fireTimerId); state.fireTimerId = null; }
+    if (state.fireTimerId) { clearTimeout(state.fireTimerId); state.fireTimerId = null; }
+    if (autoFireRafId) { cancelAnimationFrame(autoFireRafId); autoFireRafId = null; }
   }
 
   function reloadWeapon() {
@@ -759,6 +790,7 @@
     document.getElementById('lgpd-banner')?.classList.remove('visible');
     CSAudio.stopMenuMusic();
     if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
+    window.CSWeapon3D?.setGameActive?.(true);
     menuScreen.style.display = 'none';
     gameScreen.style.display = 'block';
     hudRoomCode.textContent = code;
@@ -769,13 +801,14 @@
     requestLandscapeFullscreen();
     CSVision.start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl });
     equipActiveWeapon();
-    if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
+    if (window.CSWeapon3D && !window.CSWeapon3D.isMobile && window.CSWeapon3D.preloadWeapons) {
       window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
     }
   }
 
   function exitGame() {
     state.inGame = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
+    window.CSWeapon3D?.setGameActive?.(false);
     CSAudio.cancelReloadSound?.();
     CSVision.stop();
     CSCombat.resetMatchState();
@@ -1014,9 +1047,16 @@
 
   btnSolo.addEventListener('click', () => { CSAudio.init(); launchGame('solo', 'SOLO'); });
 
-  btnFire.addEventListener('pointerdown', e => { e.preventDefault(); startAutoFire(); });
-  window.addEventListener('pointerup', stopAutoFire);
-  window.addEventListener('pointercancel', stopAutoFire);
+  btnFire.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (state.firePointerId !== null) return;
+    state.firePointerId = e.pointerId;
+    startAutoFire();
+  });
+  const releaseFirePointer = e => { if (e.pointerId === state.firePointerId) stopAutoFire(); };
+  window.addEventListener('pointerup', releaseFirePointer);
+  window.addEventListener('pointercancel', releaseFirePointer);
+  window.addEventListener('blur', stopAutoFire);
 
   btnReload.addEventListener('pointerdown', e => { e.preventDefault(); reloadWeapon(); });
   btnSwitch.addEventListener('pointerdown', e => { e.preventDefault(); state.activeSlot = state.activeSlot === 'primary' ? 'secondary' : 'primary'; equipActiveWeapon(); });

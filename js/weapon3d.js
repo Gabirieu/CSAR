@@ -40,16 +40,17 @@ function createMuzzleTexture() {
 
 class Weapon3DEngine {
   constructor() {
+    this.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     this.canvas = document.getElementById('weapon-3d-canvas');
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.05, 60);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       alpha: true,
-      antialias: true,
+      antialias: !this.isMobile,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1 : 1.75));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -87,9 +88,24 @@ class Weapon3DEngine {
     this.muzzleFlash.visible = false;
     this.pivot.add(this.muzzleFlash);
 
-    // 3D Tracer pool (fast streaks from barrel tip to crosshair center)
-    this.tracers = [];
+    // 3D Tracer pool reutilizável (zero alloc / zero GC durante rajadas automáticas)
     this.tracerGeo = new THREE.BoxGeometry(0.012, 0.012, 0.9);
+    this.tracerPool = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending
+      });
+      const mesh = new THREE.Mesh(this.tracerGeo, mat);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.tracerPool.push({ mesh, dir: new THREE.Vector3(), speed: 85, life: 0, active: false });
+    }
+    this._tmpStart = new THREE.Vector3();
+    this._tmpTarget = new THREE.Vector3(0, 0, -18);
+    this.gameActive = false;
 
     this.loader = new GLTFLoader();
     this.cache = new Map();
@@ -778,24 +794,30 @@ class Weapon3DEngine {
     return true;
   }
 
+  setGameActive(flag) {
+    this.gameActive = Boolean(flag);
+    if (!this.gameActive) {
+      this.muzzleLight.intensity = 0;
+      this.muzzleFlash.visible = false;
+      for (const tr of this.tracerPool) { tr.active = false; tr.mesh.visible = false; }
+      this.renderer.clear();
+    }
+  }
+
   _spawnTracer() {
-    const start = this.muzzleFlash.position.clone().add(this.pivot.position);
-    const target = new THREE.Vector3(0, 0, -18);
-    const dir = target.clone().sub(start).normalize();
+    const slot = this.tracerPool.find((t) => !t.active) || this.tracerPool[0];
+    this._tmpStart.copy(this.muzzleFlash.position).add(this.pivot.position);
+    slot.dir.copy(this._tmpTarget).sub(this._tmpStart).normalize();
 
     const isSniper = this.current?.cfg?.category === 'sniper';
-    const mat = new THREE.MeshBasicMaterial({
-      color: isSniper ? 0x00e5ff : 0xffd166,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending
-    });
-    const mesh = new THREE.Mesh(this.tracerGeo, mat);
-    mesh.position.copy(start);
-    mesh.lookAt(target);
-    this.scene.add(mesh);
-
-    this.tracers.push({ mesh, dir, speed: isSniper ? 110 : 85, life: 0.11 });
+    slot.mesh.material.color.setHex(isSniper ? 0x00e5ff : 0xffd166);
+    slot.mesh.material.opacity = 0.9;
+    slot.mesh.position.copy(this._tmpStart);
+    slot.mesh.lookAt(this._tmpTarget);
+    slot.mesh.visible = !this.hidden;
+    slot.speed = isSniper ? 110 : 85;
+    slot.life = 0.11;
+    slot.active = true;
   }
 
   triggerFire() {
@@ -803,7 +825,7 @@ class Weapon3DEngine {
     const cat = cfg?.category || 'rifle';
     this.recoilZ = cat === 'sniper' ? 0.16 : cat === 'shotgun' ? 0.14 : 0.095;
     this.recoilPitch = cat === 'sniper' ? 0.22 : cat === 'shotgun' ? 0.19 : 0.13;
-    this.shakeAmount = Math.min(0.06, this.shakeAmount + (cfg?.shake || 0.012));
+    this.shakeAmount = Math.min(0.055, this.shakeAmount + (cfg?.shake || 0.012));
 
     // Sincroniza luz + sprite 3D de Muzzle Flash na ponta do cano
     this.muzzleLight.intensity = cat === 'sniper' || cat === 'shotgun' ? 8.5 : 6.2;
@@ -816,10 +838,23 @@ class Weapon3DEngine {
     this._muzzleTimer = setTimeout(() => {
       this.muzzleLight.intensity = 0;
       this.muzzleFlash.visible = false;
-    }, 55);
+    }, 48);
 
     this._spawnTracer();
-    this.playAction('fire', false, () => this.playAction('idle', true));
+    // Em rajada automática, reinicia o clipe 'fire' direto sem crossFade pesado
+    const fireAct = this.current?.namedActions?.fire;
+    if (fireAct && this.current.activeAction === fireAct) {
+      clearTimeout(this._actionTimer);
+      fireAct.reset();
+      fireAct.timeScale = 1.25;
+      fireAct.play();
+      const durMs = Math.max(120, ((fireAct.getClip().duration || 0.3) / 1.25) * 1000);
+      this._actionTimer = setTimeout(() => {
+        if (this.current?.activeAction === fireAct) this.playAction('idle', true);
+      }, durMs);
+    } else {
+      this.playAction('fire', false, () => this.playAction('idle', true));
+    }
   }
 
   triggerReload(ms) {
@@ -833,22 +868,24 @@ class Weapon3DEngine {
   animate() {
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    // Não queima GPU quando fora da partida ou com scope cobrindo a arma
+    if (!this.gameActive || !this.current || this.hidden) return;
     const t = this.clock.elapsedTime;
 
-    if (this.current?.mixer) {
+    if (this.current.mixer) {
       this.current.mixer.update(dt);
     }
 
-    // Atualiza tracers 3D
-    for (let i = this.tracers.length - 1; i >= 0; i--) {
-      const tr = this.tracers[i];
+    // Atualiza tracers 3D do pool (zero GC)
+    for (let i = 0; i < this.tracerPool.length; i++) {
+      const tr = this.tracerPool[i];
+      if (!tr.active) continue;
       tr.mesh.position.addScaledVector(tr.dir, tr.speed * dt);
       tr.life -= dt;
       tr.mesh.material.opacity = Math.max(0, tr.life * 9);
       if (tr.life <= 0) {
-        this.scene.remove(tr.mesh);
-        tr.mesh.material.dispose();
-        this.tracers.splice(i, 1);
+        tr.active = false;
+        tr.mesh.visible = false;
       }
     }
 
