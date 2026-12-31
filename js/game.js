@@ -111,10 +111,6 @@
   const sbBody        = document.getElementById('sb-body');
   const btnExit       = document.getElementById('btn-exit-game');
 
-  const respawnOverlay = document.getElementById('respawn-overlay');
-  const respawnSub     = document.getElementById('respawn-sub');
-  const respawnCount   = document.getElementById('respawn-countdown');
-
   function currentWeaponCfg() {
     return CSWeapons[state.slots[state.activeSlot]];
   }
@@ -396,17 +392,28 @@
       setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
 
       if (state.mode === 'solo') {
-        if (isHS || dmg >= 80 || Math.random() < 0.6) {
+        const res = CSCombat.applySoloTargetHit(state.lockedTargetId, dmg, isHS);
+        if (res.eliminated) {
           state.kills++;
           state.money += 500;
           state.players[state.playerId].kills = state.kills;
-          addKillFeed(state.playerName, 'BOT', w.shortName, isHS);
-          showBanner(isHS ? 'HEADSHOT! +$500' : '+1 KILL (+$500)', '#22c55e', 900);
+          addKillFeed(state.playerName, 'ALVO', w.shortName, isHS);
+          showBanner(isHS ? 'HEADSHOT! +$500' : 'ELIMINADO! +$500', '#22c55e', 900);
           updateHUD();
+        } else {
+          showBanner(`-${dmg} (${res.remainingHp} HP)`, isHS ? '#ef4444' : '#f59e0b', 450);
         }
       } else {
-        CSMultiplayer.send({ type: 'HIT', shooterId: state.playerId, shooterName: state.playerName, weapon: w.shortName, damage: dmg, headshot: isHS });
-        showBanner(isHS ? 'HEADSHOT! 🎯' : `-${dmg}`, isHS ? '#ef4444' : '#22c55e', 550);
+        CSMultiplayer.send({
+          type: 'HIT',
+          shooterId: state.playerId,
+          shooterName: state.playerName,
+          weapon: w.shortName,
+          category: w.category,
+          damage: dmg,
+          headshot: isHS
+        });
+        showBanner(isHS ? 'HEADSHOT!' : `-${dmg}`, isHS ? '#ef4444' : '#22c55e', 550);
       }
     }
   }
@@ -479,10 +486,49 @@
       updateHUD();
     } else if (msg.type === 'HIT') {
       if (msg.shooterId === state.playerId || state.lockedOut) return;
-      takeDamage(msg.damage, msg.shooterId, msg.shooterName, msg.weapon, msg.headshot);
+      CSCombat.applyLocalDamage(state, {
+        damage: msg.damage,
+        category: msg.category || 'rifle',
+        shooterId: msg.shooterId,
+        shooterName: msg.shooterName,
+        weaponShort: msg.weapon,
+        isHeadshot: Boolean(msg.headshot)
+      }, {
+        onDamaged: () => {
+          CSAudio.playDamage();
+          if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+          damageVig.style.opacity = '1';
+          setTimeout(() => { damageVig.style.opacity = '0'; }, 220);
+          updateHUD();
+        },
+        onEliminated: ({ elimId, shooterId, shooterName, weaponShort, isHeadshot }) => {
+          stopAutoFire();
+          setScoped(false);
+          CSAudio.playDefeat();
+          CSMultiplayer.send({
+            type: 'ELIMINATED',
+            elimId,
+            shooterId,
+            shooterName,
+            victimId: state.playerId,
+            victimName: state.playerName,
+            weapon: weaponShort,
+            headshot: isHeadshot
+          });
+          updateHUD();
+        },
+        onRespawn: () => {
+          CSAudio.playRoundStart();
+          updateHUD();
+        }
+      });
     } else if (msg.type === 'ELIMINATED') {
+      // Anti-duplicacao: ignora eventos ja contabilizados (inclusive eco local)
+      if (!CSCombat.claimElimination(msg.elimId)) return;
       if (state.players[msg.shooterId]) state.players[msg.shooterId].kills = (state.players[msg.shooterId].kills || 0) + 1;
-      if (state.players[msg.victimId]) state.players[msg.victimId].deaths = (state.players[msg.victimId].deaths || 0) + 1;
+      if (state.players[msg.victimId] && msg.victimId !== state.playerId) {
+        state.players[msg.victimId].deaths = (state.players[msg.victimId].deaths || 0) + 1;
+      }
       if (msg.shooterId === state.playerId) {
         state.kills = state.players[state.playerId].kills;
         state.money += 500;
@@ -493,200 +539,20 @@
     }
   }
 
-  function takeDamage(amount, shooterId, shooterName, weaponShort, isHS) {
-    CSAudio.playDamage();
-    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-    damageVig.style.opacity = '1';
-    setTimeout(() => { damageVig.style.opacity = '0'; }, 220);
-
-    if (state.armor > 0) {
-      const abs = Math.min(state.armor, Math.round(amount * 0.25));
-      state.armor -= abs; amount -= abs;
-    }
-    state.hp = Math.max(0, state.hp - amount);
-    updateHUD();
-
-    if (state.hp <= 0) {
-      state.lockedOut = true;
-      stopAutoFire();
-      setScoped(false);
-      state.deaths++;
-      if (state.players[state.playerId]) state.players[state.playerId].deaths = state.deaths;
-
-      CSMultiplayer.send({ type: 'ELIMINATED', shooterId, shooterName, victimId: state.playerId, victimName: state.playerName, weapon: weaponShort, headshot: isHS });
-
-      respawnSub.textContent = `Por ${shooterName} [${weaponShort}]`;
-      respawnOverlay.style.display = 'flex';
-      let sec = 3;
-      respawnCount.textContent = `${sec}s`;
-      const t = setInterval(() => {
-        sec--;
-        if (sec <= 0) { clearInterval(t); respawnOverlay.style.display = 'none'; state.hp = 100; state.armor = 100; state.lockedOut = false; updateHUD(); }
-        else respawnCount.textContent = `${sec}s`;
-      }, 1000);
-    }
-  }
-
-  // ================= CAMERA & AI =================
-  async function initCameraAndAI() {
-    resizeCanvas();
-    aiPill.className = 'pill-xs';
-    aiPillText.textContent = 'Câmera...';
-
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sem câmera');
-      state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-      videoEl.srcObject = state.stream;
-      await videoEl.play();
-      state.simulationMode = false;
-      simBgEl.style.display = 'none';
-    } catch (err) {
-      state.simulationMode = true;
-      simBgEl.style.display = 'block';
-      aiPill.className = 'pill-xs error';
-      aiPillText.textContent = 'Simulação';
-      state.simTargets = [{ x: 0.25, y: 0.50, vx: 0.0024, w: 80, h: 155 }, { x: 0.75, y: 0.52, vx: -0.0019, w: 72, h: 145 }];
-    }
-
-    if (!state.simulationMode) {
-      aiPillText.textContent = 'IA...';
-      try {
-        if (!state.model) state.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-        aiPill.className = 'pill-xs online';
-        aiPillText.textContent = 'IA OK';
-      } catch (e) { aiPill.className = 'pill-xs error'; aiPillText.textContent = 'Erro IA'; }
-    }
-    runDetectionLoop();
-    runRenderLoop();
-  }
-
   function resizeCanvas() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
-
-  function mapVideoBox(bbox) {
-    const vw = videoEl.videoWidth || 1280, vh = videoEl.videoHeight || 720;
-    const cw = fxCanvas.width, ch = fxCanvas.height;
-    const scale = Math.max(cw / vw, ch / vh);
-    return { x: bbox[0] * scale + (cw - vw * scale) / 2, y: bbox[1] * scale + (ch - vh * scale) / 2, w: bbox[2] * scale, h: bbox[3] * scale };
-  }
-
-  async function runDetectionLoop() {
-    if (!state.inGame) return;
-    if (!state.simulationMode && state.model && videoEl.readyState >= 2) {
-      try {
-        const preds = await state.model.detect(videoEl);
-        state.detections = preds.filter(p => p.class === 'person' && p.score >= 0.42).map(p => ({ ...mapVideoBox(p.bbox), score: p.score }));
-      } catch (e) {}
-    }
-    setTimeout(runDetectionLoop, 130);
-  }
-
-  function drawRadar() {
-    const w = radarCanvas.width, h = radarCanvas.height, r = w / 2;
-    radarCtx.clearRect(0, 0, w, h);
-
-    // Anéis concêntricos de alcance
-    radarCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    radarCtx.lineWidth = 1;
-    radarCtx.beginPath();
-    radarCtx.arc(r, r, r * 0.42, 0, Math.PI * 2);
-    radarCtx.arc(r, r, r * 0.78, 0, Math.PI * 2);
-    radarCtx.moveTo(r, 4); radarCtx.lineTo(r, h - 4);
-    radarCtx.moveTo(4, r); radarCtx.lineTo(w - 4, r);
-    radarCtx.stroke();
-
-    // Cone de visão frontal (apontando para cima = frente da câmera)
-    const fovGrad = radarCtx.createRadialGradient(r, r, 2, r, r, r * 0.85);
-    fovGrad.addColorStop(0, 'rgba(249, 115, 22, 0.26)');
-    fovGrad.addColorStop(1, 'rgba(249, 115, 22, 0.02)');
-    radarCtx.fillStyle = fovGrad;
-    radarCtx.beginPath();
-    radarCtx.moveTo(r, r);
-    radarCtx.arc(r, r, r * 0.85, -Math.PI * 0.72, -Math.PI * 0.28);
-    radarCtx.closePath();
-    radarCtx.fill();
-
-    // Seta direcional do jogador (centro apontando para cima)
-    radarCtx.fillStyle = '#10b981';
-    radarCtx.beginPath();
-    radarCtx.moveTo(r, r - 6);
-    radarCtx.lineTo(r + 4.5, r + 4);
-    radarCtx.lineTo(r, r + 1.8);
-    radarCtx.lineTo(r - 4.5, r + 4);
-    radarCtx.closePath();
-    radarCtx.fill();
-
-    // Alvos mapeados no quadrante frontal
-    const cw = fxCanvas.width || 1, ch = fxCanvas.height || 1;
-    state.detections.forEach(box => {
-      const nx = ((box.x + box.w / 2) / cw) * 2 - 1;
-      const dist = Math.max(0.22, Math.min(0.84, 1 - (box.h / ch)));
-      const bx = r + nx * r * 0.58;
-      const by = r - dist * r * 0.78;
-      radarCtx.fillStyle = '#ef4444';
-      radarCtx.beginPath();
-      radarCtx.arc(bx, by, 4, 0, Math.PI * 2);
-      radarCtx.fill();
-      radarCtx.strokeStyle = 'rgba(255,255,255,0.75)';
-      radarCtx.lineWidth = 1;
-      radarCtx.stroke();
-    });
-  }
-
-  function runRenderLoop() {
-    if (!state.inGame) return;
-    const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
-    fxCtx.clearRect(0, 0, cw, ch);
-
-    if (state.simulationMode) {
-      state.detections = state.simTargets.map(t => {
-        t.x += t.vx; if (t.x < 0.15 || t.x > 0.85) t.vx *= -1;
-        const bx = t.x * cw - t.w / 2, by = t.y * ch - t.h / 2;
-        fxCtx.fillStyle = 'rgba(0, 229, 255, 0.18)';
-        fxCtx.beginPath(); fxCtx.arc(bx + t.w / 2, by + 20, 16, 0, Math.PI * 2); fxCtx.fill();
-        fxCtx.fillRect(bx + 12, by + 40, t.w - 24, t.h - 40);
-        return { x: bx, y: by, w: t.w, h: t.h, score: 0.99 };
-      });
-    }
-
-    let locked = false, hsLocked = false;
-    const tol = 14;
-    state.detections.forEach(box => {
-      const hit = cx >= box.x - tol && cx <= box.x + box.w + tol && cy >= box.y - tol && cy <= box.y + box.h + tol;
-      const isHead = hit && cy <= box.y + box.h * 0.26;
-      if (hit) locked = true; if (isHead) hsLocked = true;
-      const color = hit ? '#ef4444' : 'rgba(0, 229, 255, 0.75)';
-      fxCtx.strokeStyle = color; fxCtx.lineWidth = hit ? 2 : 1.5;
-      const len = Math.min(16, box.w * 0.2, box.h * 0.2);
-      fxCtx.beginPath();
-      fxCtx.moveTo(box.x, box.y + len); fxCtx.lineTo(box.x, box.y); fxCtx.lineTo(box.x + len, box.y);
-      fxCtx.moveTo(box.x + box.w - len, box.y); fxCtx.lineTo(box.x + box.w, box.y); fxCtx.lineTo(box.x + box.w, box.y + len);
-      fxCtx.moveTo(box.x + box.w, box.y + box.h - len); fxCtx.lineTo(box.x + box.w, box.y + box.h); fxCtx.lineTo(box.x + box.w - len, box.y + box.h);
-      fxCtx.moveTo(box.x + len, box.y + box.h); fxCtx.lineTo(box.x, box.y + box.h); fxCtx.lineTo(box.x, box.y + box.h - len);
-      fxCtx.stroke();
-    });
-
-    state.targetLocked = locked; state.headshotLocked = hsLocked;
-    crosshairEl.classList.toggle('locked', locked);
-
-    for (let i = state.shells.length - 1; i >= 0; i--) {
-      const s = state.shells[i];
-      s.x += s.vx; s.y += s.vy; s.vy += 0.45; s.rot += s.vrot; s.life -= 0.04;
-      if (s.life <= 0) { state.shells.splice(i, 1); continue; }
-      fxCtx.save(); fxCtx.translate(s.x, s.y); fxCtx.rotate(s.rot);
-      fxCtx.fillStyle = `rgba(245, 158, 11, ${s.life})`; fxCtx.fillRect(-4, -1.5, 8, 3); fxCtx.restore();
-    }
-    drawRadar();
-    requestAnimationFrame(runRenderLoop);
-  }
 
   // ================= FLOW =================
   function launchGame(mode, code) {
     state.mode = mode; state.roomCode = code;
     state.playerName = nameInput.value.trim() || 'Operador';
     state.money = 16000; state.hp = 100; state.armor = 100; state.kills = 0; state.deaths = 0;
+    state.lockedOut = false; state.invulnUntil = 0;
     state.inGame = true;
     state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
+    CSCombat.resetMatchState();
 
+    document.getElementById('pwa-install-banner')?.classList.remove('visible');
+    document.getElementById('lgpd-banner')?.classList.remove('visible');
     CSAudio.stopMenuMusic();
     if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
     menuScreen.style.display = 'none';
@@ -697,7 +563,7 @@
     startMatchTimer();
     CSAudio.playRoundStart();
     requestLandscapeFullscreen();
-    initCameraAndAI();
+    CSVision.start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl });
     equipActiveWeapon();
     if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
       window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
@@ -706,6 +572,8 @@
 
   function exitGame() {
     state.inGame = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
+    CSVision.stop();
+    CSCombat.resetMatchState();
     CSMultiplayer.disconnect();
     if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

@@ -531,7 +531,7 @@ window.CSUI = (() => {
       showToast('Configurações restauradas para o padrão.');
     });
 
-    // Codinome com botões compactos ✓ verde e ✕ vermelho dentro da caixa (só aparecem ao editar)
+    // Codinome com botoes compactos confirmar (verde) e cancelar (vermelho) dentro da caixa (so aparecem ao editar)
     const nameInput = document.getElementById('input-name');
     const nameWrap = document.getElementById('operator-input-wrap');
     const editActions = document.getElementById('operator-edit-actions');
@@ -594,10 +594,10 @@ window.CSUI = (() => {
     const HUD_LABELS = { reload: 'Recarga', switch: 'Trocar Arma', scope: 'Scope (Sniper)', fire: 'Atirar' };
     const DEFAULT_HUD_LAYOUT = {
       custom: false,
-      reload: { x: 8, y: 74, scale: 1, opacity: 1 },
-      switch: { x: 16, y: 84, scale: 1, opacity: 1 },
-      scope:  { x: 16, y: 66, scale: 1, opacity: 1 },
-      fire:   { x: 86, y: 79, scale: 1, opacity: 1 }
+      reload: { x: 8, y: 71, scale: 1, opacity: 1 },
+      switch: { x: 16, y: 81, scale: 1, opacity: 1 },
+      scope:  { x: 16, y: 63, scale: 1, opacity: 1 },
+      fire:   { x: 86, y: 75, scale: 1, opacity: 1 }
     };
 
     function loadHudLayout() {
@@ -617,19 +617,21 @@ window.CSUI = (() => {
         const el = document.getElementById(domId);
         if (!el) return;
         if (!layout.custom) {
-          el.classList.remove('hud-custom-pos');
           el.style.left = '';
           el.style.top = '';
-          el.style.transform = '';
+          el.style.removeProperty('--btn-scale');
           el.style.opacity = '';
           return;
         }
         const cfg = layout[key] || DEFAULT_HUD_LAYOUT[key];
-        el.classList.add('hud-custom-pos');
-        el.style.left = `${cfg.x}%`;
-        el.style.top = `${cfg.y}%`;
-        el.style.transform = `translate(-50%, -50%) scale(${cfg.scale})`;
-        el.style.opacity = String(cfg.opacity);
+        const cx = Math.max(6, Math.min(94, Number(cfg.x) || DEFAULT_HUD_LAYOUT[key].x));
+        const cy = Math.max(14, Math.min(88, Number(cfg.y) || DEFAULT_HUD_LAYOUT[key].y));
+        const sc = Math.max(0.6, Math.min(1.5, Number(cfg.scale) || 1));
+        const op = Math.max(0.3, Math.min(1, Number(cfg.opacity) || 1));
+        el.style.left = `clamp(48px, ${cx}%, calc(100vw - 48px))`;
+        el.style.top = `clamp(64px, ${cy}%, calc(100dvh - 64px))`;
+        el.style.setProperty('--btn-scale', String(sc));
+        el.style.opacity = String(op);
       });
     }
 

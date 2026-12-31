@@ -8,8 +8,14 @@
 /index.html
   Cache-Control: no-cache
 
+/sw.js
+  Cache-Control: no-cache
+
 /assets/models/*
   Cache-Control: public, max-age=604800, immutable
 
 /assets/backgrounds/*
+  Cache-Control: public, max-age=604800, immutable
+
+/assets/audio/*
   Cache-Control: public, max-age=604800, immutable

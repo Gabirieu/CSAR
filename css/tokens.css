@@ -56,10 +56,11 @@
   --t-fast: 140ms;
   --t-med: 240ms;
 
-  /* Responsive WebP Backgrounds */
+  /* Responsive WebP Backgrounds (Landscape + 1 fundo portrait exclusivo para aviso de girar tela) */
   --bg-urbano: url('../assets/backgrounds/csar-urbano-desktop.webp');
   --bg-hangar: url('../assets/backgrounds/csar-hangar-desktop.webp');
   --bg-laboratorio: url('../assets/backgrounds/csar-laboratorio-desktop.webp');
+  --bg-rotate: url('../assets/backgrounds/csar-urbano-mobile-portrait.webp');
 }
 
 @media (max-width: 960px) and (orientation: landscape) {
@@ -67,14 +68,6 @@
     --bg-urbano: url('../assets/backgrounds/csar-urbano-mobile-landscape.webp');
     --bg-hangar: url('../assets/backgrounds/csar-hangar-mobile-landscape.webp');
     --bg-laboratorio: url('../assets/backgrounds/csar-laboratorio-mobile-landscape.webp');
-  }
-}
-
-@media (max-width: 768px) and (orientation: portrait) {
-  :root {
-    --bg-urbano: url('../assets/backgrounds/csar-urbano-mobile-portrait.webp');
-    --bg-hangar: url('../assets/backgrounds/csar-hangar-mobile-portrait.webp');
-    --bg-laboratorio: url('../assets/backgrounds/csar-laboratorio-mobile-portrait.webp');
   }
 }
 

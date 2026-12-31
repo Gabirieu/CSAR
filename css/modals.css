@@ -782,20 +782,61 @@
 .result-tile strong { display: block; font-family: var(--font-display); font-size: 1.45rem; color: var(--accent-amber); margin-top: 4px; }
 
 #respawn-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 35;
-  background: rgba(127, 29, 29, 0.72);
-  backdrop-filter: blur(4px);
+  z-index: 190;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(153, 27, 27, 0.52), rgba(5, 7, 11, 0.92) 72%);
+  backdrop-filter: blur(6px);
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
+  padding: 24px;
 }
-#respawn-overlay h2 { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; letter-spacing: 3px; }
-#respawn-overlay p { font-size: 0.88rem; color: #fecaca; margin-top: 4px; }
-#respawn-countdown { font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--accent-amber); margin-top: 8px; }
+.death-card {
+  width: min(520px, 92vw);
+  padding: 32px 28px;
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-top: 3px solid #ef4444;
+  background: linear-gradient(160deg, rgba(14, 10, 14, 0.92), rgba(8, 11, 18, 0.95));
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85), 0 0 60px rgba(239, 68, 68, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: modalIn 0.26s var(--ease-out);
+}
+#respawn-overlay h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 7vw, 4.1rem);
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: #ef4444;
+  text-shadow: 0 4px 28px rgba(239, 68, 68, 0.65), 0 2px 0 #450a0a;
+  line-height: 1;
+}
+#respawn-overlay p { font-size: 0.96rem; color: #fecaca; font-weight: 600; }
+#respawn-countdown {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  margin: 4px 0 6px;
+}
+#btn-respawn {
+  min-width: 220px;
+  padding: 14px 28px;
+  font-size: 1rem;
+  letter-spacing: 2px;
+}
+#btn-respawn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 /* ================= PREVIEW & EDITOR INTERATIVO DE HUD MOBILE ================= */
 .hud-custom-head {
@@ -915,17 +956,22 @@
 #hud-editor-overlay.open { display: flex; }
 
 .hud-ed-bar {
-  position: relative;
-  z-index: 10;
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(920px, calc(100vw - 24px));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 20px;
-  background: rgba(9, 14, 22, 0.96);
-  border-bottom: 1px solid var(--accent-border);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+  padding: 9px 16px;
+  border-radius: var(--r-md);
+  background: rgba(9, 14, 22, 0.94);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
 }
 .hud-ed-info { display: flex; align-items: center; gap: 10px; }
 .hud-ed-badge {
@@ -952,9 +998,10 @@
 .hud-ed-btns { display: flex; align-items: center; gap: 8px; }
 
 .hud-ed-canvas {
-  position: relative;
-  flex: 1;
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
   overflow: hidden;
 }
 .hud-ed-ref {
@@ -1095,7 +1142,154 @@
 }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
-@media (max-width: 760px) {
+/* ================= RESPONSIVIDADE COMPLETA MOBILE PAISAGEM (iPhone 11 / Galaxy Note Ultra) ================= */
+@media (max-height: 520px) and (orientation: landscape) {
+  .modal-backdrop { padding: 8px 12px; }
+  .modal-box {
+    max-height: 95dvh !important;
+    min-height: 0 !important;
+  }
+  .modal-head { padding: 8px 14px; }
+  .modal-head h3 { font-size: 0.86rem; letter-spacing: 1.1px; }
+  .btn-close-x { width: 28px; height: 28px; }
+  .modal-body { padding: 10px 14px; gap: 8px; }
+  .modal-foot { padding: 7px 14px; gap: 8px; }
+  .modal-foot .btn, .modal-head .btn { padding: 6px 11px; font-size: 0.72rem; }
+
+  /* Criar Nova Sala — cabe 100% na altura mobile sem vazar nem rolar */
+  #create-room-modal .modal-box {
+    width: min(460px, 88vw);
+    min-height: 0 !important;
+    height: auto;
+  }
+  #create-room-modal .modal-body { padding: 10px 14px; gap: 8px; }
+  #create-room-modal .m-input,
+  #create-room-modal .cs-select-trigger { padding: 6px 10px; font-size: 0.78rem; }
+  #create-room-modal .field-label { font-size: 0.62rem; margin-bottom: 3px; }
+
+  /* Lista de Salas e Placar */
+  #server-browser-modal .modal-box,
+  #scoreboard-modal .modal-box {
+    width: min(94vw, 820px);
+    height: 92dvh;
+  }
+  .sb-meta-bar { padding: 5px 10px; font-size: 0.7rem; }
+  .sb-table th { padding: 5px 8px; font-size: 0.62rem; }
+  .sb-table td { padding: 6px 8px; font-size: 0.72rem; }
+
+  /* Loja Tática — barra única + cards compactos + inspetor 3D sem cortes */
+  #shop-modal .modal-box,
+  .modal-box.xl {
+    width: 96vw;
+    height: 94dvh;
+  }
+  .shop-cats {
+    padding: 5px 12px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .shop-cats-tabs { flex-wrap: nowrap; gap: 4px; }
+  .tab-btn { padding: 4px 8px; font-size: 0.62rem; white-space: nowrap; }
+  .shop-balance-pill { padding: 3px 9px; font-size: 0.76rem; flex-shrink: 0; }
+  .shop-layout { grid-template-columns: 1.45fr 0.85fr; }
+  .shop-grid {
+    padding: 8px 10px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .shop-card { padding: 6px 8px; gap: 3px; }
+  .shop-card-sil { height: 48px; padding: 3px; }
+  .shop-card .cat { font-size: 0.52rem; }
+  .shop-card .name { font-size: 0.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shop-card .price { font-size: 0.66rem; }
+  .shop-inspector { padding: 7px 10px; gap: 4px; }
+  .insp-preview { height: 64px; }
+  .shop-inspector > div > div { margin-top: 4px !important; }
+  .insp-title { font-size: 0.84rem; }
+  .insp-desc { font-size: 0.64rem; line-height: 1.25; }
+  .stat-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px !important; }
+  .stat-row-head { font-size: 0.6rem; }
+  .stat-track { height: 4px; }
+  .insp-actions-row { padding-top: 5px; gap: 6px; }
+  .insp-actions-row .btn { padding: 6px 10px; font-size: 0.7rem; }
+  .insp-actions-row #btn-close-shop-bottom { min-width: 70px; }
+
+  /* Configurações — todas as 8 abas visíveis sem rolagem + conteúdo proporcional */
+  #settings-modal .modal-box {
+    width: 96vw;
+    height: 94dvh;
+  }
+  .settings-layout { grid-template-columns: 148px 1fr; }
+  .settings-sidebar { padding: 6px 8px; gap: 2px; }
+  .settings-tab { padding: 5px 9px; font-size: 0.68rem; letter-spacing: 0.6px; }
+  .settings-content { padding: 10px 14px; }
+  .settings-pane { gap: 8px; }
+  .setting-row { padding: 6px 0 8px; gap: 10px; }
+  .setting-info strong { font-size: 0.78rem; }
+  .setting-info > span { font-size: 0.66rem; margin-top: 1px; }
+  .setting-row input[type="range"] { width: 120px; }
+  .ch-preview-box { height: 64px; }
+  .subtabs-bar { padding-bottom: 6px; gap: 5px; }
+  .subtab-btn { padding: 5px 10px; font-size: 0.66rem; }
+  .keybind-item { padding: 7px 10px; font-size: 0.74rem; }
+  .keybind-item kbd { font-size: 0.68rem; padding: 2px 7px; }
+  .guide-banner { padding: 8px 12px; gap: 10px; }
+  .guide-banner-icon { width: 38px; height: 38px; }
+  .guide-banner h4 { font-size: 0.8rem; }
+  .guide-banner p { font-size: 0.68rem; }
+  .guide-cards { gap: 7px; }
+  .guide-card { padding: 8px 10px; gap: 4px; }
+  .guide-card h5 { font-size: 0.72rem; }
+  .guide-card p { font-size: 0.68rem; line-height: 1.35; }
+  .credits-brand-box { padding: 10px 12px; gap: 4px; }
+  .credits-brand-box img { height: 34px; }
+  .credits-brand-box h4 { font-size: 0.82rem; }
+  .credits-grid { gap: 6px; }
+  .credits-tile { padding: 7px 9px; }
+  .hud-preview-stage { max-height: 175px; }
+  .hud-custom-head h4 { font-size: 0.78rem; }
+  .hud-custom-head p { font-size: 0.68rem; }
+
+  /* Menu de Pausa — grade 2 colunas para caber todos os 6 botões SEM rolagem */
+  #pause-modal .modal-box { width: min(490px, 90vw); }
+  .pause-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    padding: 2px 0;
+  }
+  .pause-actions #btn-pause-resume,
+  .pause-actions #btn-pause-exit { grid-column: 1 / -1; }
+  .pause-actions .btn { padding: 9px 12px; font-size: 0.76rem; letter-spacing: 1px; }
+
+  /* Tela de Morte SE FODEU */
+  .death-card { padding: 18px 22px; gap: 8px; width: min(420px, 88vw); }
+  #respawn-overlay h2 { font-size: 2.3rem; }
+  #respawn-overlay p { font-size: 0.8rem; }
+  #respawn-countdown { font-size: 0.82rem; margin: 2px 0; }
+  #btn-respawn { padding: 10px 22px; font-size: 0.84rem; }
+
+  /* Editor HUD Mobile */
+  .hud-ed-bar { padding: 6px 10px; gap: 8px; }
+  .hud-ed-info strong { font-size: 0.74rem; }
+  .hud-ed-slider { font-size: 0.68rem; }
+  .hud-ed-slider input[type="range"] { width: 82px; }
+  .hud-ed-btns .btn { padding: 5px 9px; font-size: 0.68rem; }
+  .hud-ed-ref.radar { width: 72px; height: 72px; font-size: 0.56rem; }
+  .hud-ed-ref.vitals, .hud-ed-ref.ammo { padding: 4px 8px; font-size: 0.6rem; }
+
+  /* Banners PWA e LGPD compactos */
+  #pwa-install-banner { top: 44px; padding: 7px 10px; width: min(360px, 88vw); }
+  .pwa-icon { width: 30px; height: 30px; }
+  .pwa-text strong { font-size: 0.72rem; }
+  .pwa-text span { font-size: 0.64rem; }
+  #lgpd-banner { padding: 8px 12px; gap: 10px; bottom: 8px; }
+  .lgpd-text strong { font-size: 0.72rem; }
+  .lgpd-text span { font-size: 0.64rem; }
+}
+
+@media (max-width: 760px) and (min-height: 521px) {
   .shop-layout { grid-template-columns: 1fr; max-height: 70dvh; }
   .shop-inspector { border-left: none; border-top: 1px solid var(--border-subtle); }
   .settings-layout { grid-template-columns: 1fr; }

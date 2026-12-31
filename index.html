@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <link rel="stylesheet" href="css/style.css?v=318" />
+  <link rel="stylesheet" href="css/style.css?v=323" />
 
   <!-- Three.js Importmap -->
   <script type="importmap">
@@ -334,22 +334,8 @@
     <div id="hitmarker"></div>
     <div id="center-banner"></div>
 
-    <!-- CONTROLES ESQUERDA -->
+    <!-- PAINEL DE VIDA E COLETE (CANTO INFERIOR ESQUERDO) -->
     <div class="hud-left">
-      <div class="left-btns">
-        <button type="button" class="ctrl-btn" id="btn-reload">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-          <span>Recarga</span>
-        </button>
-        <button type="button" class="ctrl-btn" id="btn-switch">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span id="switch-weapon-label">DEAGLE</span>
-        </button>
-        <button type="button" class="ctrl-btn" id="btn-scope">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
-          <span>Scope</span>
-        </button>
-      </div>
       <div class="vitals-panel">
         <div class="vital-block">
           <div class="vital-head hp">
@@ -368,12 +354,8 @@
       </div>
     </div>
 
-    <!-- CONTROLES DIREITA -->
+    <!-- PAINEL DE MUNIÇÃO (CANTO INFERIOR DIREITO) -->
     <div class="hud-right">
-      <button type="button" id="btn-fire">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
-        <span>Atirar</span>
-      </button>
       <div class="ammo-panel">
         <div class="ammo-panel-head">
           <span class="wtag" id="ammo-wtag">M4 NOVA</span>
@@ -382,6 +364,26 @@
         <div class="ammo-bar-track"><div class="ammo-bar-fill" id="ammo-bar-fill"></div></div>
         <div id="reload-progress"><div id="reload-progress-fill"></div></div>
       </div>
+    </div>
+
+    <!-- CAMADA DE BOTÕES TÁTEIS EM TELA CHEIA (1:1 COM O EDITOR HUD MOBILE) -->
+    <div id="hud-controls-layer">
+      <button type="button" class="ctrl-btn" id="btn-reload">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+        <span>Recarga</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-switch">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span id="switch-weapon-label">DEAGLE</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btn-scope">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+        <span>Scope</span>
+      </button>
+      <button type="button" id="btn-fire">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+        <span>Atirar</span>
+      </button>
     </div>
 
     <!-- ================= LOJA VIRTUAL (CATÁLOGO AAA POR CATEGORIA) ================= -->
@@ -507,11 +509,14 @@
       </div>
     </div>
 
-    <!-- RESPAWN -->
-    <div id="respawn-overlay">
-      <h2>ELIMINADO</h2>
-      <p id="respawn-sub">Você foi atingido</p>
-      <div id="respawn-countdown">3s</div>
+    <!-- TELA DE MORTE ESTILO GTA ("SE FODEU") + BOTÃO RESPAWN -->
+    <div id="respawn-overlay" role="dialog" aria-modal="true" aria-label="Você foi eliminado">
+      <div class="death-card">
+        <h2>SE FODEU</h2>
+        <p id="respawn-sub">Eliminado em combate</p>
+        <div id="respawn-countdown">Aguarde 3s...</div>
+        <button type="button" class="btn btn-primary btn-lg" id="btn-respawn" disabled>Respawn (3s)</button>
+      </div>
     </div>
   </div>
 
@@ -945,11 +950,13 @@
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/audio.js?v=316"></script>
-  <script src="js/weapons.js?v=317"></script>
-  <script src="js/multiplayer.js?v=312"></script>
-  <script type="module" src="js/weapon3d.js?v=314"></script>
-  <script src="js/ui.js?v=318"></script>
-  <script src="js/game.js?v=316"></script>
+  <script src="js/audio.js?v=320"></script>
+  <script src="js/weapons.js?v=320"></script>
+  <script src="js/multiplayer.js?v=320"></script>
+  <script src="js/combat.js?v=320"></script>
+  <script src="js/vision.js?v=320"></script>
+  <script type="module" src="js/weapon3d.js?v=320"></script>
+  <script src="js/ui.js?v=320"></script>
+  <script src="js/game.js?v=320"></script>
 </body>
 </html>

@@ -253,33 +253,33 @@
   white-space: nowrap;
 }
 
-/* BOTTOM CONTROLS — Arco ergonômico de polegares (estilo FPS mobile AAA) */
+/* BOTTOM PANELS (Vida/Colete e Munição ancorados nos cantos) */
 .hud-left {
   position: absolute;
-  left: max(24px, env(safe-area-inset-left));
-  bottom: max(20px, env(safe-area-inset-bottom));
-  z-index: 26;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 25;
   transform: scale(var(--hud-scale));
   transform-origin: bottom left;
+}
+
+/* CAMADA FULL-VIEWPORT DE BOTÕES TÁTEIS (ZERO TRANSFORM NO PAI -> 1:1 COM O EDITOR HUD) */
+#hud-controls-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 27;
   pointer-events: none;
 }
-.hud-left > * { pointer-events: auto; }
-.left-btns {
-  position: relative;
-  width: 260px;
-  height: 215px;
-  pointer-events: none;
+#hud-controls-layer > button {
+  position: fixed;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(calc(var(--btn-scale, 1) * var(--hud-scale, 1)));
+  touch-action: none;
 }
-.left-btns .ctrl-btn { pointer-events: auto; }
 
 .ctrl-btn {
-  position: absolute;
-  width: 86px;
-  height: 86px;
+  width: clamp(62px, 11.5vmin, 88px);
+  height: clamp(62px, 11.5vmin, 88px);
   border-radius: 50%;
   background: linear-gradient(165deg, rgba(16, 24, 38, 0.88), rgba(8, 12, 20, 0.94));
   border: 2.5px solid var(--border-strong);
@@ -288,45 +288,42 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: clamp(0.54rem, 1.15vmin, 0.72rem);
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.7px;
   text-transform: uppercase;
   backdrop-filter: blur(8px);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   cursor: pointer;
-  transition: transform 0.1s, border-color 0.14s, background 0.14s;
+  transition: border-color 0.14s, background 0.14s;
 }
-.ctrl-btn svg { width: 24px; height: 24px; }
-.ctrl-btn:active { transform: scale(0.91); }
+.ctrl-btn svg { width: clamp(18px, 3vmin, 24px); height: clamp(18px, 3vmin, 24px); }
+.ctrl-btn:active { filter: brightness(1.22); }
 
-/* Posicionamento em arco: Recarga (superior esquerdo), Troca de arma (grande, mais ao centro) e Scope */
+/* Posições padrão inteligentes (auto-ajustáveis + clamp dentro da área segura) */
 #btn-reload {
-  left: 24px;
-  bottom: 112px;
-  width: 88px;
-  height: 88px;
+  left: clamp(46px, 8%, calc(100vw - 46px));
+  top: clamp(72px, 71%, calc(100dvh - 76px));
   border-color: var(--accent-border);
   color: #fed7aa;
 }
 #btn-switch {
-  left: 132px;
-  bottom: 8px;
-  width: 108px;
-  height: 108px;
-  font-size: 0.78rem;
+  left: clamp(56px, 16%, calc(100vw - 56px));
+  top: clamp(72px, 81%, calc(100dvh - 68px));
+  width: clamp(72px, 13.5vmin, 104px);
+  height: clamp(72px, 13.5vmin, 104px);
+  font-size: clamp(0.58rem, 1.25vmin, 0.78rem);
   border-color: var(--cyan-border);
   color: #a5f3fc;
 }
-#btn-switch svg { width: 28px; height: 28px; }
+#btn-switch svg { width: clamp(20px, 3.4vmin, 28px); height: clamp(20px, 3.4vmin, 28px); }
 #btn-scope {
-  left: 136px;
-  bottom: 132px;
-  width: 78px;
-  height: 78px;
-  font-size: 0.68rem;
+  left: clamp(44px, 16%, calc(100vw - 44px));
+  top: clamp(72px, 63%, calc(100dvh - 76px));
+  width: clamp(56px, 10vmin, 78px);
+  height: clamp(56px, 10vmin, 78px);
   border-color: rgba(16, 185, 129, 0.75);
   color: #a7f3d0;
   display: none;
@@ -375,42 +372,36 @@
 
 .hud-right {
   position: absolute;
-  right: max(24px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
-  z-index: 26;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 14px;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 25;
   transform: scale(var(--hud-scale));
   transform-origin: bottom right;
-  pointer-events: none;
 }
-.hud-right > * { pointer-events: auto; }
 
 #btn-fire {
-  width: 116px;
-  height: 116px;
-  margin-right: clamp(58px, 6.5vw, 118px);
-  margin-bottom: clamp(16px, 2.8vh, 34px);
+  left: clamp(60px, 86%, calc(100vw - 60px));
+  top: clamp(72px, 75%, calc(100dvh - 76px));
+  width: clamp(82px, 14.5vmin, 114px);
+  height: clamp(82px, 14.5vmin, 114px);
   border-radius: 50%;
   border: 3px solid rgba(251, 146, 60, 0.96);
   background: radial-gradient(circle, rgba(249, 115, 22, 0.82) 0%, rgba(154, 52, 18, 0.92) 100%);
   color: #fff;
   font-family: var(--font-display);
-  font-size: 0.82rem;
-  letter-spacing: 1.2px;
+  font-size: clamp(0.62rem, 1.3vmin, 0.82rem);
+  letter-spacing: 1.1px;
   text-transform: uppercase;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.2), 0 12px 32px rgba(249, 115, 22, 0.45);
   cursor: pointer;
 }
-#btn-fire svg { width: 34px; height: 34px; }
-#btn-fire:active, #btn-fire.firing { transform: scale(0.91); background: rgba(249, 115, 22, 0.98); }
+#btn-fire svg { width: clamp(24px, 4vmin, 34px); height: clamp(24px, 4vmin, 34px); }
+#btn-fire:active, #btn-fire.firing { background: rgba(249, 115, 22, 0.98); filter: brightness(1.15); }
 
 /* Painel Profissional de Munição & Arma */
 .ammo-panel {
@@ -461,32 +452,21 @@
 #reload-progress { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 2px; margin-top: 5px; overflow: hidden; display: none; }
 #reload-progress-fill { width: 0%; height: 100%; background: var(--cyan); }
 
-/* Posição customizada salva pelo Editor de Layout HUD */
-.hud-custom-pos {
-  position: fixed !important;
-  right: auto !important;
-  bottom: auto !important;
-  margin: 0 !important;
-  z-index: 27;
-}
-
-/* Mobile Landscape Ergonomics (16:9 & 20:9) */
-@media (max-height: 440px) and (orientation: landscape) {
-  .hud-top { top: max(8px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); }
-  .hud-left { left: max(16px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); }
-  .hud-right { right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
-  #radar-canvas { width: 78px; height: 78px; }
-  .match-strip { padding: 3px 10px; gap: 8px; font-size: 0.7rem; }
-  .left-btns { width: 205px; height: 158px; }
-  .ctrl-btn { font-size: 0.56rem; }
-  .ctrl-btn svg { width: 19px; height: 19px; }
-  #btn-reload { left: 12px; bottom: 82px; width: 68px; height: 68px; }
-  #btn-switch { left: 96px; bottom: 4px; width: 84px; height: 84px; font-size: 0.62rem; }
-  #btn-switch svg { width: 22px; height: 22px; }
-  #btn-scope { left: 100px; bottom: 96px; width: 60px; height: 60px; font-size: 0.54rem; }
-  #btn-fire { width: 92px; height: 92px; margin-right: 44px; margin-bottom: 10px; font-size: 0.66rem; }
-  #btn-fire svg { width: 26px; height: 26px; }
-  .vitals-panel { padding: 6px 10px; }
-  .vital-block { min-width: 68px; }
-  .ammo-panel { min-width: 132px; padding: 6px 10px; }
+/* Mobile Landscape Ergonomics (16:9 & 20:9 — iPhone 11 / Galaxy Note Ultra) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud-top { top: max(6px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+  .hud-left { left: max(12px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  .hud-right { right: max(12px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); }
+  #radar-canvas { width: 68px; height: 68px; }
+  .match-strip { padding: 3px 9px; gap: 7px; font-size: 0.68rem; }
+  .vitals-panel { padding: 4px 8px; gap: 7px; }
+  .vital-block { min-width: 58px; }
+  .vital-head { font-size: 0.78rem; }
+  .ammo-panel { min-width: 118px; padding: 4px 9px; }
+  .ammo-readout { font-size: 1rem; }
+  /* Folga limpa acima das barras de Vida/Colete e Munição */
+  #btn-reload { top: clamp(58px, 60%, calc(100dvh - 86px)); }
+  #btn-switch { top: clamp(64px, 73%, calc(100dvh - 78px)); }
+  #btn-scope  { top: clamp(54px, 52%, calc(100dvh - 96px)); }
+  #btn-fire   { top: clamp(64px, 68%, calc(100dvh - 86px)); }
 }

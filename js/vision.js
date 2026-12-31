@@ -1,0 +1,293 @@
+// ================= CSAR 3.0 — MÓDULO DE CÂMERA, IA (SILHUETA SUAVE) E RADAR =================
+window.CSVision = (() => {
+  let smoothedTargets = [];
+  let detectTimer = null;
+  let rafId = null;
+
+  function stop() {
+    if (detectTimer) { clearTimeout(detectTimer); detectTimer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    smoothedTargets = [];
+  }
+
+  function mapVideoBox(videoEl, fxCanvas, bbox) {
+    const vw = videoEl.videoWidth || 1280;
+    const vh = videoEl.videoHeight || 720;
+    const cw = fxCanvas.width;
+    const ch = fxCanvas.height;
+    const scale = Math.max(cw / vw, ch / vh);
+    const rawW = bbox[2] * scale;
+    const rawH = bbox[3] * scale;
+    const rawX = bbox[0] * scale + (cw - vw * scale) / 2;
+    const rawY = bbox[1] * scale + (ch - vh * scale) / 2;
+
+    // Estreita horizontalmente 12% para remover folga excessiva de fundo do COCO-SSD
+    const trimX = rawW * 0.12;
+    return {
+      x: rawX + trimX,
+      y: rawY + rawH * 0.02,
+      w: Math.max(28, rawW - trimX * 2),
+      h: Math.max(48, rawH * 0.96)
+    };
+  }
+
+  /**
+   * Suavização temporal (EMA) entre frames da IA para eliminar tremidos/saltos.
+   */
+  function smoothDetections(rawList) {
+    if (!rawList.length) {
+      smoothedTargets = [];
+      return [];
+    }
+    const alpha = 0.36;
+    const next = rawList.map((raw, idx) => {
+      const prev = smoothedTargets[idx];
+      if (!prev) return { ...raw, id: idx };
+      return {
+        id: idx,
+        x: prev.x + (raw.x - prev.x) * alpha,
+        y: prev.y + (raw.y - prev.y) * alpha,
+        w: prev.w + (raw.w - prev.w) * alpha,
+        h: prev.h + (raw.h - prev.h) * alpha,
+        score: raw.score
+      };
+    });
+    smoothedTargets = next;
+    return next;
+  }
+
+  /**
+   * Desenha contorno anatômico suave (silhueta cabeça + ombros + tronco)
+   * em vez de um quadrado gigante bruto.
+   */
+  function drawSmoothSilhouette(ctx, box, isLocked, isHead) {
+    const cx = box.x + box.w / 2;
+    const headR = Math.min(box.w * 0.24, box.h * 0.115);
+    const headCy = box.y + headR * 1.15;
+    const neckY = headCy + headR * 0.95;
+    const shoulderY = box.y + box.h * 0.27;
+    const waistY = box.y + box.h * 0.62;
+    const bottomY = box.y + box.h * 0.97;
+
+    const strokeColor = isLocked
+      ? (isHead ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.9)')
+      : 'rgba(16, 185, 129, 0.62)';
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = isLocked ? 2.2 : 1.5;
+    ctx.shadowColor = isLocked ? 'rgba(239, 68, 68, 0.55)' : 'rgba(16, 185, 129, 0.32)';
+    ctx.shadowBlur = isLocked ? 10 : 6;
+
+    // Silhueta contínua suave (cabeça -> ombro direito -> tronco -> ombro esquerdo)
+    ctx.beginPath();
+    // Cabeça
+    ctx.arc(cx, headCy, headR, Math.PI * 0.72, Math.PI * 2.28);
+    ctx.stroke();
+
+    // Contorno sutil de ombros e tronco
+    ctx.beginPath();
+    ctx.moveTo(cx - headR * 0.65, neckY);
+    ctx.quadraticCurveTo(cx - box.w * 0.44, shoulderY, cx - box.w * 0.36, waistY);
+    ctx.quadraticCurveTo(cx - box.w * 0.32, bottomY, cx - box.w * 0.14, bottomY);
+
+    ctx.moveTo(cx + headR * 0.65, neckY);
+    ctx.quadraticCurveTo(cx + box.w * 0.44, shoulderY, cx + box.w * 0.36, waistY);
+    ctx.quadraticCurveTo(cx + box.w * 0.32, bottomY, cx + box.w * 0.14, bottomY);
+    ctx.stroke();
+
+    // Indicador discreto de zona crítica na cabeça apenas quando travado
+    if (isHead) {
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.arc(cx, headCy, headR * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Teste de colisão anatômico (elipse da cabeça + elipse do tronco) — muito mais preciso que caixa quadrada.
+   */
+  function hitTestSilhouette(box, cx, cy) {
+    const midX = box.x + box.w / 2;
+    const headR = Math.min(box.w * 0.27, box.h * 0.13) + 8;
+    const headCy = box.y + headR * 1.05;
+    const dxH = (cx - midX) / headR;
+    const dyH = (cy - headCy) / headR;
+    if (dxH * dxH + dyH * dyH <= 1.15) {
+      return { hit: true, head: true };
+    }
+
+    const bodyRx = box.w * 0.42 + 8;
+    const bodyRy = box.h * 0.40 + 8;
+    const bodyCy = box.y + box.h * 0.58;
+    const dxB = (cx - midX) / bodyRx;
+    const dyB = (cy - bodyCy) / bodyRy;
+    if (dxB * dxB + dyB * dyB <= 1.05) {
+      return { hit: true, head: false };
+    }
+    return { hit: false, head: false };
+  }
+
+  function drawRadar(radarCanvas, radarCtx, fxCanvas, detections) {
+    const w = radarCanvas.width, h = radarCanvas.height, r = w / 2;
+    radarCtx.clearRect(0, 0, w, h);
+
+    radarCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    radarCtx.lineWidth = 1;
+    radarCtx.beginPath();
+    radarCtx.arc(r, r, r * 0.42, 0, Math.PI * 2);
+    radarCtx.arc(r, r, r * 0.78, 0, Math.PI * 2);
+    radarCtx.moveTo(r, 4); radarCtx.lineTo(r, h - 4);
+    radarCtx.moveTo(4, r); radarCtx.lineTo(w - 4, r);
+    radarCtx.stroke();
+
+    const fovGrad = radarCtx.createRadialGradient(r, r, 2, r, r, r * 0.85);
+    fovGrad.addColorStop(0, 'rgba(249, 115, 22, 0.26)');
+    fovGrad.addColorStop(1, 'rgba(249, 115, 22, 0.02)');
+    radarCtx.fillStyle = fovGrad;
+    radarCtx.beginPath();
+    radarCtx.moveTo(r, r);
+    radarCtx.arc(r, r, r * 0.85, -Math.PI * 0.72, -Math.PI * 0.28);
+    radarCtx.closePath();
+    radarCtx.fill();
+
+    radarCtx.fillStyle = '#10b981';
+    radarCtx.beginPath();
+    radarCtx.moveTo(r, r - 6);
+    radarCtx.lineTo(r + 4.5, r + 4);
+    radarCtx.lineTo(r, r + 1.8);
+    radarCtx.lineTo(r - 4.5, r + 4);
+    radarCtx.closePath();
+    radarCtx.fill();
+
+    const cw = fxCanvas.width || 1, ch = fxCanvas.height || 1;
+    detections.forEach((box) => {
+      const nx = ((box.x + box.w / 2) / cw) * 2 - 1;
+      const dist = Math.max(0.22, Math.min(0.84, 1 - (box.h / ch)));
+      const bx = r + nx * r * 0.58;
+      const by = r - dist * r * 0.78;
+      radarCtx.fillStyle = '#ef4444';
+      radarCtx.beginPath();
+      radarCtx.arc(bx, by, 4, 0, Math.PI * 2);
+      radarCtx.fill();
+      radarCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      radarCtx.lineWidth = 1;
+      radarCtx.stroke();
+    });
+  }
+
+  async function start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl }) {
+    stop();
+    fxCanvas.width = window.innerWidth;
+    fxCanvas.height = window.innerHeight;
+    aiPill.className = 'pill-xs';
+    aiPillText.textContent = 'Câmera...';
+
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sem câmera');
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      videoEl.srcObject = state.stream;
+      await videoEl.play();
+      state.simulationMode = false;
+      simBgEl.style.display = 'none';
+    } catch {
+      state.simulationMode = true;
+      simBgEl.style.display = 'block';
+      aiPill.className = 'pill-xs error';
+      aiPillText.textContent = 'Simulação';
+      state.simTargets = [
+        { id: 'sim-0', x: 0.25, y: 0.50, vx: 0.0022, w: 86, h: 168 },
+        { id: 'sim-1', x: 0.75, y: 0.52, vx: -0.0018, w: 78, h: 156 }
+      ];
+    }
+
+    if (!state.simulationMode) {
+      aiPillText.textContent = 'IA...';
+      try {
+        if (!state.model) state.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        aiPill.className = 'pill-xs online';
+        aiPillText.textContent = 'IA OK';
+      } catch {
+        aiPill.className = 'pill-xs error';
+        aiPillText.textContent = 'Erro IA';
+      }
+    }
+
+    const runDetect = async () => {
+      if (!state.inGame) return;
+      if (!state.simulationMode && state.model && videoEl.readyState >= 2) {
+        try {
+          const preds = await state.model.detect(videoEl);
+          const mapped = preds
+            .filter((p) => p.class === 'person' && p.score >= 0.48)
+            .map((p) => ({ ...mapVideoBox(videoEl, fxCanvas, p.bbox), score: p.score }));
+          state.detections = smoothDetections(mapped);
+        } catch { /* noop */ }
+      }
+      detectTimer = setTimeout(runDetect, 120);
+    };
+
+    const runRender = () => {
+      if (!state.inGame) return;
+      const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
+      fxCtx.clearRect(0, 0, cw, ch);
+
+      if (state.simulationMode) {
+        state.detections = state.simTargets.map((t, idx) => {
+          t.x += t.vx;
+          if (t.x < 0.16 || t.x > 0.84) t.vx *= -1;
+          const bx = t.x * cw - t.w / 2;
+          const by = t.y * ch - t.h / 2;
+          return { id: t.id || idx, x: bx, y: by, w: t.w, h: t.h, score: 0.99 };
+        });
+      }
+
+      let locked = false;
+      let hsLocked = false;
+      let lockedTargetId = null;
+
+      state.detections.forEach((box) => {
+        const res = hitTestSilhouette(box, cx, cy);
+        if (res.hit) {
+          locked = true;
+          lockedTargetId = box.id ?? 0;
+          if (res.head) hsLocked = true;
+        }
+        drawSmoothSilhouette(fxCtx, box, res.hit, res.head);
+      });
+
+      state.targetLocked = locked;
+      state.headshotLocked = hsLocked;
+      state.lockedTargetId = lockedTargetId;
+      crosshairEl.classList.toggle('locked', locked);
+
+      for (let i = state.shells.length - 1; i >= 0; i--) {
+        const s = state.shells[i];
+        s.x += s.vx; s.y += s.vy; s.vy += 0.45; s.rot += s.vrot; s.life -= 0.04;
+        if (s.life <= 0) { state.shells.splice(i, 1); continue; }
+        fxCtx.save();
+        fxCtx.translate(s.x, s.y);
+        fxCtx.rotate(s.rot);
+        fxCtx.fillStyle = `rgba(245, 158, 11, ${s.life})`;
+        fxCtx.fillRect(-4, -1.5, 8, 3);
+        fxCtx.restore();
+      }
+
+      drawRadar(radarCanvas, radarCtx, fxCanvas, state.detections);
+      rafId = requestAnimationFrame(runRender);
+    };
+
+    runDetect();
+    runRender();
+  }
+
+  return { start, stop };
+})();
