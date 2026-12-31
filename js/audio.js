@@ -41,8 +41,27 @@ window.CSAudio = (() => {
   let ambienceSrc = null;
   let ambienceGain = null;
   let ambienceWantPlay = false;
+  let unlocked = false;
+
+  function markUnlocked() {
+    unlocked = true;
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (ambienceWantPlay && musicEnabled && !ambienceSrc) {
+      startMenuMusic();
+    }
+  }
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, markUnlocked, { passive: true });
+  });
+
+  function canUseAudio() {
+    return unlocked || Boolean(navigator.userActivation && navigator.userActivation.hasBeenActive);
+  }
 
   function init() {
+    if (!canUseAudio()) return false;
     if (!ctx) {
       ctx = new AudioCtx();
       masterGain = ctx.createGain();
@@ -52,6 +71,7 @@ window.CSAudio = (() => {
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+    return true;
   }
 
   function outNode() {
@@ -61,7 +81,7 @@ window.CSAudio = (() => {
   async function loadBuffer(url) {
     if (bufferCache.has(url)) return bufferCache.get(url);
     if (loadingMap.has(url)) return loadingMap.get(url);
-    init();
+    if (!init()) return null;
     const p = fetch(url)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -85,7 +105,7 @@ window.CSAudio = (() => {
     if (!sfxEnabled) return;
     const entry = SOUNDS[key];
     if (!entry || !entry.files.length) return;
-    init();
+    if (!init()) return;
     const file = index >= 0
       ? entry.files[index % entry.files.length]
       : entry.files[Math.floor(Math.random() * entry.files.length)];
@@ -131,7 +151,7 @@ window.CSAudio = (() => {
   function startMenuMusic() {
     ambienceWantPlay = true;
     if (!musicEnabled || ambienceSrc) return;
-    init();
+    if (!init()) return;
     warmCoreSfx();
     const files = SOUNDS['menu-ambience'].files;
     const url = files[Math.floor(Math.random() * files.length)];
@@ -253,8 +273,7 @@ window.CSAudio = (() => {
 
   // Disparos reais por grupo com variação sutil de pitch (fallback sintetizado instantâneo se ainda carregando)
   function playShot(type = 'pistol') {
-    if (!sfxEnabled) return;
-    init();
+    if (!sfxEnabled || !init()) return;
     const key = SOUNDS['shot-' + type] ? 'shot-' + type : 'shot-pistol';
     const entry = SOUNDS[key];
     const file = entry.files[0];
@@ -298,7 +317,7 @@ window.CSAudio = (() => {
   function playReload(typeOrMs = 'pistol', maybeMs) {
     if (!sfxEnabled) return;
     cancelReloadSound();
-    init();
+    if (!init()) return;
 
     const type = typeof typeOrMs === 'string' ? typeOrMs : 'pistol';
     const ms = typeof typeOrMs === 'number' ? typeOrMs : Number(maybeMs || 1800);
@@ -352,8 +371,7 @@ window.CSAudio = (() => {
   }
 
   function playDamage() {
-    if (!sfxEnabled) return;
-    init();
+    if (!sfxEnabled || !init()) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = 'triangle'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);

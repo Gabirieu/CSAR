@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="fgd-versao" content="384e24ae8" />
+  <meta name="fgd-versao" content="56d9547bf" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#080b10" />
   <meta name="description" content="CSAR — Ação em Realidade Aumentada no navegador com modelos 3D, catálogo tático e multiplayer em tempo real." />
@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <link rel="stylesheet" href="css/style.css?v=384e24ae8" />
+  <link rel="stylesheet" href="css/style.css?v=56d9547bf" />
 
   <!-- Three.js Importmap -->
   <script type="importmap">
@@ -143,37 +143,6 @@
             <div id="menu-status" aria-live="polite"></div>
           </div>
           <canvas id="menu-character-canvas"></canvas>
-
-          <!-- PAINEL DE CONVITE DE SALA (SUBSTITUI O PERSONAGEM QUANDO ?room=XXXX) -->
-          <section class="invite-room-panel" id="invite-room-panel" hidden aria-label="Sala convidada">
-            <div class="invite-room-head">
-              <div class="invite-room-title-wrap">
-                <h2 class="invite-room-name" id="invite-room-name">Sala</h2>
-                <span class="invite-pill" id="invite-room-status">Conectando...</span>
-              </div>
-              <span class="invite-room-code" id="invite-room-code">----</span>
-            </div>
-            <div class="invite-teams-pick" role="radiogroup" aria-label="Escolha seu time">
-              <button type="button" class="invite-team-card alpha" id="invite-pick-alpha" data-pick-team="alpha" aria-checked="false">
-                <div class="invite-team-top">
-                  <span class="invite-team-title">TIME 1 · ALPHA</span>
-                  <span class="invite-team-cnt" id="invite-alpha-cnt">0/4</span>
-                </div>
-                <ul class="invite-team-list" id="invite-alpha-list">
-                  <li class="invite-player-empty">Vazio</li>
-                </ul>
-              </button>
-              <button type="button" class="invite-team-card bravo selected" id="invite-pick-bravo" data-pick-team="bravo" aria-checked="true">
-                <div class="invite-team-top">
-                  <span class="invite-team-title">TIME 2 · BRAVO</span>
-                  <span class="invite-team-cnt" id="invite-bravo-cnt">0/4</span>
-                </div>
-                <ul class="invite-team-list" id="invite-bravo-list">
-                  <li class="invite-player-empty">Vazio</li>
-                </ul>
-              </button>
-            </div>
-          </section>
         </div>
       </div>
     </div>
@@ -190,7 +159,7 @@
         </button>
       </div>
       <span class="footer-center">Desenvolvido pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a></span>
-      <span class="footer-version">CSAR v3.12 · 384e24ae8</span>
+      <span class="footer-version">CSAR v3.13 · 56d9547bf</span>
     </footer>
   </main>
 
@@ -982,15 +951,15 @@
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/shield.js?v=384e24ae8"></script>
-  <script src="js/updater.js?v=384e24ae8"></script>
-  <script src="js/audio.js?v=384e24ae8"></script>
-  <script src="js/weapons.js?v=384e24ae8"></script>
-  <script src="js/multiplayer.js?v=384e24ae8"></script>
-  <script src="js/combat.js?v=384e24ae8"></script>
-  <script src="js/vision.js?v=384e24ae8"></script>
-  <script type="module" src="js/weapon3d.js?v=384e24ae8"></script>
-  <script src="js/ui.js?v=384e24ae8"></script>
-  <script src="js/game.js?v=384e24ae8"></script>
+  <script src="js/shield.js?v=56d9547bf"></script>
+  <script src="js/updater.js?v=56d9547bf"></script>
+  <script src="js/audio.js?v=56d9547bf"></script>
+  <script src="js/weapons.js?v=56d9547bf"></script>
+  <script src="js/multiplayer.js?v=56d9547bf"></script>
+  <script src="js/combat.js?v=56d9547bf"></script>
+  <script src="js/vision.js?v=56d9547bf"></script>
+  <script type="module" src="js/weapon3d.js?v=56d9547bf"></script>
+  <script src="js/ui.js?v=56d9547bf"></script>
+  <script src="js/game.js?v=56d9547bf"></script>
 </body>
 </html>

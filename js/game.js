@@ -536,94 +536,47 @@
     });
   }
 
-  function selectInviteTeam(team, manual = false) {
-    state.invitedTeam = team === 'alpha' ? 'alpha' : 'bravo';
-    if (manual) state.inviteTeamManual = true;
-    const cardA = document.getElementById('invite-pick-alpha');
-    const cardB = document.getElementById('invite-pick-bravo');
-    if (cardA) {
-      const sel = state.invitedTeam === 'alpha';
-      cardA.classList.toggle('selected', sel);
-      cardA.setAttribute('aria-checked', String(sel));
+  function renderInviteLobby(info, statusMsg) {
+    const code = state.invitedRoomCode;
+    if (!code) return;
+    const players = {};
+    const list = (info && Array.isArray(info.playerList) && info.playerList.length > 0)
+      ? info.playerList
+      : (info?.host ? [{ name: info.host, team: 'alpha', isHost: true }] : []);
+
+    let alphaCount = 0;
+    let bravoCount = 0;
+    list.forEach((p, idx) => {
+      const t = p.team === 'bravo' ? 'bravo' : 'alpha';
+      if (t === 'alpha') alphaCount++; else bravoCount++;
+      players[`remote_${idx}`] = { name: p.name || 'Operador', team: t, isHost: Boolean(p.isHost), kills: p.kills || 0, deaths: 0 };
+    });
+
+    if (!state.inviteTeamManual && list.length > 0) {
+      state.invitedTeam = alphaCount <= bravoCount ? 'alpha' : 'bravo';
     }
-    if (cardB) {
-      const sel = state.invitedTeam === 'bravo';
-      cardB.classList.toggle('selected', sel);
-      cardB.setAttribute('aria-checked', String(sel));
-    }
-  }
-
-  document.getElementById('invite-pick-alpha')?.addEventListener('click', () => { CSAudio.playUiSelect?.(); selectInviteTeam('alpha', true); });
-  document.getElementById('invite-pick-bravo')?.addEventListener('click', () => { CSAudio.playUiSelect?.(); selectInviteTeam('bravo', true); });
-
-  function renderInvitePanel(info, statusMsg) {
-    const nameEl = document.getElementById('invite-room-name');
-    const codeEl = document.getElementById('invite-room-code');
-    const statusEl = document.getElementById('invite-room-status');
-    const alphaCnt = document.getElementById('invite-alpha-cnt');
-    const bravoCnt = document.getElementById('invite-bravo-cnt');
-    const alphaList = document.getElementById('invite-alpha-list');
-    const bravoList = document.getElementById('invite-bravo-list');
-
-    if (codeEl) codeEl.textContent = state.invitedRoomCode || '----';
-    const slotsPerTeam = Math.max(2, Math.ceil((info?.maxPlayers || 8) / 2));
-
-    const fillTeamList = (ul, arr, emptyTxt) => {
-      if (!ul) return;
-      if (!arr.length) {
-        const li = document.createElement('li');
-        li.className = 'invite-player-empty';
-        li.textContent = emptyTxt;
-        ul.replaceChildren(li);
-        return;
-      }
-      ul.replaceChildren(...arr.map((p) => {
-        const li = document.createElement('li');
-        li.className = 'invite-player-chip';
-        li.appendChild(document.createTextNode(p.name || 'Operador'));
-        if (p.isHost) {
-          const b = document.createElement('span');
-          b.className = 'invite-badge-host';
-          b.textContent = 'Host';
-          li.appendChild(b);
-        }
-        return li;
-      }));
+    state.myTeam = state.invitedTeam;
+    players[state.playerId] = {
+      name: nameInput.value.trim() || 'Operador',
+      team: state.invitedTeam,
+      isHost: false,
+      kills: 0,
+      deaths: 0
     };
 
-    if (!info) {
-      if (nameEl) nameEl.textContent = `Sala ${state.invitedRoomCode || ''}`;
-      if (statusEl) {
-        statusEl.textContent = statusMsg || 'Conectando...';
-        statusEl.className = 'invite-pill' + (/encerrada|sem resposta|erro/i.test(statusMsg || '') ? ' offline' : '');
-      }
-      if (alphaCnt) alphaCnt.textContent = `0/${slotsPerTeam}`;
-      if (bravoCnt) bravoCnt.textContent = `0/${slotsPerTeam}`;
-      fillTeamList(alphaList, [], 'Aguardando...');
-      fillTeamList(bravoList, [], 'Clique para escolher');
-      return;
-    }
+    const startBtn = document.getElementById('btn-lobby-start');
+    if (startBtn) startBtn.textContent = info?.inGame ? 'Entrar na Partida' : 'Entrar na Sala';
 
-    if (nameEl) nameEl.textContent = info.name || `Sala ${info.code}`;
-    if (statusEl) {
-      statusEl.textContent = info.inGame ? 'Em partida' : 'Aguardando';
-      statusEl.className = 'invite-pill' + (info.inGame ? ' in-game' : '');
-    }
-
-    const players = Array.isArray(info.playerList) && info.playerList.length > 0
-      ? info.playerList
-      : [{ name: info.host || 'Anfitrião', team: 'alpha', isHost: true }];
-    const alpha = players.filter((p) => p.team !== 'bravo');
-    const bravo = players.filter((p) => p.team === 'bravo');
-
-    if (alphaCnt) alphaCnt.textContent = `${alpha.length}/${slotsPerTeam}`;
-    if (bravoCnt) bravoCnt.textContent = `${bravo.length}/${slotsPerTeam}`;
-    fillTeamList(alphaList, alpha, 'Livre');
-    fillTeamList(bravoList, bravo, 'Livre');
-
-    // Auto-balanceamento inicial: pré-seleciona o time com menos jogadores até o usuário clicar manualmente
-    if (!state.inviteTeamManual) {
-      selectInviteTeam(alpha.length <= bravo.length ? 'alpha' : 'bravo', false);
+    if (window.CSUI) {
+      CSUI.updateLobby({
+        roomCode: code,
+        roomName: info?.name || `Sala ${code}`,
+        maxPlayers: info?.maxPlayers || 8,
+        players,
+        playerId: state.playerId,
+        isHost: false,
+        statusText: statusMsg || (info ? (info.inGame ? 'Em partida' : 'Aguardando') : 'Procurando sala...')
+      });
     }
   }
 
@@ -632,31 +585,24 @@
     state.invitedRoomCode = code;
     state.invitedRoomInfo = initialInfo;
     state.inviteTeamManual = false;
-    selectInviteTeam('bravo', false);
+    state.invitedTeam = 'bravo';
+    state.myTeam = 'bravo';
+    state.roomCode = code;
+    state.roomName = initialInfo?.name || `Sala ${code}`;
+    state.roomMaxPlayers = initialInfo?.maxPlayers || 8;
+    state.isHost = false;
 
-    const btnPrimary = document.getElementById('btn-open-create-modal');
-    const btnSecondary = document.getElementById('btn-open-server-browser');
-    if (btnPrimary) {
-      const sp = btnPrimary.querySelector('span');
-      if (sp) sp.textContent = 'Entrar na Sala';
-    }
-    if (btnSecondary) {
-      const sp = btnSecondary.querySelector('span');
-      if (sp) sp.textContent = 'Sair da Sala';
-      btnSecondary.classList.add('danger-outline');
-    }
-    const charCanvas = document.getElementById('menu-character-canvas');
-    const invitePanel = document.getElementById('invite-room-panel');
-    if (charCanvas) charCanvas.hidden = true;
-    if (invitePanel) invitePanel.hidden = false;
+    if (window.CSUI) CSUI.closeAllModals();
     if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
-    setMenuStatus('');
-    renderInvitePanel(initialInfo, initialInfo ? (initialInfo.inGame ? 'Em partida' : 'Aguardando') : `Conectando...`);
+    menuScreen.style.display = 'none';
+    document.getElementById('lobby-screen')?.classList.add('open');
+
+    renderInviteLobby(initialInfo, initialInfo ? (initialInfo.inGame ? 'Em partida' : 'Aguardando') : 'Conectando...');
     CSMultiplayer.watchRoom?.(code, {
-      onStatus: (msg) => renderInvitePanel(state.invitedRoomInfo, msg),
+      onStatus: (msg) => renderInviteLobby(state.invitedRoomInfo, msg),
       onUpdate: (info) => {
         state.invitedRoomInfo = info;
-        renderInvitePanel(info, info ? (info.inGame ? 'Em partida' : 'Aguardando') : 'Encerrada');
+        renderInviteLobby(info, info ? (info.inGame ? 'Em partida' : 'Aguardando') : 'Sala encerrada');
       }
     });
   }
@@ -664,29 +610,15 @@
   function exitInviteMode() {
     state.invitedRoomCode = null;
     state.invitedRoomInfo = null;
+    state.inviteTeamManual = false;
     CSMultiplayer.stopDiscovery?.();
     try {
       const u = new URL(window.location.href);
       u.searchParams.delete('room');
       window.history.replaceState({}, '', u.toString());
     } catch {}
-    const btnPrimary = document.getElementById('btn-open-create-modal');
-    const btnSecondary = document.getElementById('btn-open-server-browser');
-    if (btnPrimary) {
-      const sp = btnPrimary.querySelector('span');
-      if (sp) sp.textContent = 'Criar Sala';
-    }
-    if (btnSecondary) {
-      const sp = btnSecondary.querySelector('span');
-      if (sp) sp.textContent = 'Lista de Salas';
-      btnSecondary.classList.remove('danger-outline');
-    }
-    const charCanvas = document.getElementById('menu-character-canvas');
-    const invitePanel = document.getElementById('invite-room-panel');
-    if (invitePanel) invitePanel.hidden = true;
-    if (charCanvas) charCanvas.hidden = false;
-    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(true);
-    setMenuStatus('');
+    const startBtn = document.getElementById('btn-lobby-start');
+    if (startBtn) startBtn.textContent = 'Iniciar Partida';
   }
 
   function handleMultiplayerMessage(msg) {
@@ -992,23 +924,12 @@
     });
   }
 
-  // Botões de abrir/fechar Pop-up Criar Sala e Lista de Salas (ou Entrar/Sair em modo convite ?room=XXXX)
-  document.getElementById('btn-open-create-modal')?.addEventListener('click', () => {
-    if (state.invitedRoomCode) {
-      CSAudio.init();
-      joinRoomByCode(state.invitedRoomCode, state.invitedTeam);
-      return;
-    }
-    window.CSUI?.openModal('create-room-modal');
-  });
+  // Botões de abrir/fechar Pop-up Criar Sala e Lista de Salas
+  document.getElementById('btn-open-create-modal')?.addEventListener('click', () => window.CSUI?.openModal('create-room-modal'));
   document.getElementById('btn-close-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
   document.getElementById('btn-cancel-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
 
   document.getElementById('btn-open-server-browser')?.addEventListener('click', () => {
-    if (state.invitedRoomCode) {
-      exitInviteMode();
-      return;
-    }
     window.CSUI?.openModal('server-browser-modal');
     startRoomsBrowser();
   });
@@ -1058,18 +979,47 @@
     joinRoomByCode(roomInput.value);
   });
 
-  document.getElementById('btn-lobby-swap')?.addEventListener('click', () => {
-    state.myTeam = state.myTeam === 'alpha' ? 'bravo' : 'alpha';
-    if (state.players[state.playerId]) state.players[state.playerId].team = state.myTeam;
+  function setLobbyTeam(team) {
+    const next = team === 'alpha' ? 'alpha' : 'bravo';
+    state.myTeam = next;
+    if (state.invitedRoomCode && !CSMultiplayer.isConnected()) {
+      state.invitedTeam = next;
+      state.inviteTeamManual = true;
+      renderInviteLobby(state.invitedRoomInfo);
+      return;
+    }
+    if (state.players[state.playerId]) state.players[state.playerId].team = next;
+    syncHostRoomBroadcast();
     if (window.CSUI) {
       CSUI.updateLobby({
         roomCode: state.roomCode, roomName: state.roomName, maxPlayers: state.roomMaxPlayers,
         players: state.players, playerId: state.playerId, isHost: state.isHost, statusText: 'Conectado'
       });
     }
+  }
+
+  document.getElementById('btn-lobby-swap')?.addEventListener('click', () => {
+    CSAudio.playUiSelect?.();
+    setLobbyTeam(state.myTeam === 'alpha' ? 'bravo' : 'alpha');
+  });
+  document.getElementById('lobby-alpha-list')?.closest('.ca-team-box')?.addEventListener('click', () => {
+    CSAudio.playUiSelect?.();
+    setLobbyTeam('alpha');
+  });
+  document.getElementById('lobby-bravo-list')?.closest('.ca-team-box')?.addEventListener('click', () => {
+    CSAudio.playUiSelect?.();
+    setLobbyTeam('bravo');
   });
 
   document.getElementById('btn-lobby-start')?.addEventListener('click', () => {
+    // Se está em modo convite (ainda não conectado na sala), conecta no time escolhido!
+    if (state.invitedRoomCode && !CSMultiplayer.isConnected()) {
+      const code = state.invitedRoomCode;
+      const chosen = state.invitedTeam || state.myTeam || 'bravo';
+      CSAudio.init();
+      joinRoomByCode(code, chosen);
+      return;
+    }
     document.getElementById('lobby-screen')?.classList.remove('open');
     if (state.mode === 'multi' && state.isHost) {
       CSMultiplayer.send({ type: 'START_MATCH', roomCode: state.roomCode, roomName: state.roomName, maxPlayers: state.roomMaxPlayers });
@@ -1077,6 +1027,7 @@
     launchGame('multi', state.roomCode, { preservePlayers: true });
   });
   document.getElementById('btn-lobby-leave')?.addEventListener('click', () => {
+    exitInviteMode();
     CSMultiplayer.disconnect();
     document.getElementById('lobby-screen')?.classList.remove('open');
     menuScreen.style.display = 'flex';
