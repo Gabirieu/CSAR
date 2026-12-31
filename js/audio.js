@@ -230,8 +230,25 @@ window.CSAudio = (() => {
     }
   }
 
+  let reloadSfxTimer = null;
+
+  function cancelReloadSound() {
+    if (reloadSfxTimer) {
+      clearTimeout(reloadSfxTimer);
+      reloadSfxTimer = null;
+    }
+  }
+
   function playDryFire() { playSample('shop-deny', { rate: 1.35, volScale: 0.7 }); }
-  function playReload()  { playSample('gear-equip', { rate: 1.05, volScale: 0.9 }); }
+  function playReload(ms = 1500) {
+    cancelReloadSound();
+    playSample('gear-equip', { rate: 0.96, volScale: 0.85 });
+    const lockAt = Math.max(260, Math.round(Number(ms || 1500) * 0.72));
+    reloadSfxTimer = setTimeout(() => {
+      reloadSfxTimer = null;
+      playSample('ui-click', { rate: 1.18, volScale: 0.95 });
+    }, lockAt);
+  }
   function playEquip()   { playSample('gear-equip'); }
   function playBuy()     { playSample('shop-buy'); }
   function playDeny()    { playSample('shop-deny'); }
@@ -259,7 +276,7 @@ window.CSAudio = (() => {
     init, startMenuMusic, stopMenuMusic, toggleMusic, toggleSfx,
     setMasterVolume, setMusicEnabled, setSfxEnabled,
     isMusicEnabled: () => musicEnabled, isSfxEnabled: () => sfxEnabled,
-    playShot, playDryFire, playReload, playEquip, playBuy, playDeny,
+    playShot, playDryFire, playReload, cancelReloadSound, playEquip, playBuy, playDeny,
     playUiClick, playUiSelect, playRoundStart, playVictory, playDefeat,
     playHit, playDamage
   };

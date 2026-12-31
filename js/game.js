@@ -313,6 +313,7 @@
     stopAutoFire();
     setScoped(false);
     const w = currentWeaponCfg();
+    CSAudio.cancelReloadSound?.();
     CSAudio.playEquip();
     updateHUD();
     if (window.CSWeapon3D) {
@@ -445,7 +446,7 @@
     stopAutoFire();
     setScoped(false);
     state.reloading = true;
-    CSAudio.playReload();
+    CSAudio.playReload(w.reloadMs);
     if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(w.reloadMs);
 
     reloadProg.style.display = 'block';
@@ -572,6 +573,7 @@
 
   function exitGame() {
     state.inGame = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
+    CSAudio.cancelReloadSound?.();
     CSVision.stop();
     CSCombat.resetMatchState();
     CSMultiplayer.disconnect();

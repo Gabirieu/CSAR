@@ -723,7 +723,7 @@ class Weapon3DEngine {
     this.playAction('draw', false, () => this.playAction('idle', true));
   }
 
-  playAction(type, loop = false, onFinish = null) {
+  playAction(type, loop = false, onFinish = null, options = {}) {
     if (!this.current) return false;
     const { namedActions, reverseSlots } = this.current;
     const nextAction = namedActions[type];
@@ -732,27 +732,43 @@ class Weapon3DEngine {
     clearTimeout(this._actionTimer);
 
     const isReverse = reverseSlots?.has(type);
+    const isIdle = type === 'idle' && loop;
     nextAction.enabled = true;
     nextAction.reset();
-    nextAction.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+
+    // Idle usa LoopPingPong em câmera lenta (0.25x): respiração linear e suave sem saltos em TODAS as armas
+    if (isIdle) {
+      nextAction.setLoop(THREE.LoopPingPong, Infinity);
+    } else {
+      nextAction.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    }
     nextAction.clampWhenFinished = !loop;
 
+    const clipDur = nextAction.getClip()?.duration || 0.5;
     if (isReverse) {
-      nextAction.time = nextAction.getClip().duration;
+      nextAction.time = clipDur;
       nextAction.timeScale = -1.6;
+    } else if (isIdle) {
+      nextAction.timeScale = 0.25;
+    } else if (options.targetMs && options.targetMs > 120) {
+      // Sincroniza exatamente a duração do clipe 3D com o tempo oficial da recarga/ação
+      nextAction.timeScale = THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 0.45, 2.2);
     } else {
-      nextAction.timeScale = 1.0;
+      nextAction.timeScale = type === 'fire' ? 1.15 : 1.0;
     }
 
+    const fadeSec = isIdle ? 0.22 : (type === 'reload' ? 0.16 : 0.10);
     if (this.current.activeAction && this.current.activeAction !== nextAction) {
-      this.current.activeAction.crossFadeTo(nextAction, 0.12, true);
+      this.current.activeAction.crossFadeTo(nextAction, fadeSec, true);
     }
     nextAction.play();
     this.current.activeAction = nextAction;
 
     if (!loop && onFinish) {
       const speed = Math.abs(nextAction.timeScale) || 1;
-      const durMs = Math.max(120, ((nextAction.getClip().duration || 0.4) / speed) * 1000 - 80);
+      const durMs = options.targetMs
+        ? Math.max(150, options.targetMs - 140)
+        : Math.max(120, (clipDur / speed) * 1000 - 80);
       this._actionTimer = setTimeout(() => {
         if (this.current?.activeAction === nextAction) {
           onFinish();
@@ -807,9 +823,11 @@ class Weapon3DEngine {
   }
 
   triggerReload(ms) {
+    const dur = Math.max(600, Number(ms) || 1500);
+    clearTimeout(this._reloadDipTimer);
     this.reloadDip = 1.0;
-    this.playAction('reload', false, () => this.playAction('idle', true));
-    setTimeout(() => { this.reloadDip = 0; }, ms);
+    this.playAction('reload', false, () => this.playAction('idle', true), { targetMs: dur });
+    this._reloadDipTimer = setTimeout(() => { this.reloadDip = 0; }, dur);
   }
 
   animate() {
@@ -846,17 +864,17 @@ class Weapon3DEngine {
       this.shakeAmount = 0;
     }
 
-    // Sway procedural suave + recuperação de recuo + inclinação de recarga
-    this.recoilZ = THREE.MathUtils.lerp(this.recoilZ, 0, dt * 16);
-    this.recoilPitch = THREE.MathUtils.lerp(this.recoilPitch, 0, dt * 14);
-    const targetDipY = this.reloadDip ? -0.18 : 0;
-    const targetDipRot = this.reloadDip ? -0.26 : 0;
+    // Sway procedural calmo + recuperação suave de recuo + leve assentamento na recarga
+    this.recoilZ = THREE.MathUtils.lerp(this.recoilZ, 0, dt * 15);
+    this.recoilPitch = THREE.MathUtils.lerp(this.recoilPitch, 0, dt * 13);
+    const targetDipY = this.reloadDip ? -0.03 : 0;
+    const targetDipRot = this.reloadDip ? -0.05 : 0;
 
-    this.pivot.position.x = Math.sin(t * 1.6) * 0.007;
-    this.pivot.position.y = THREE.MathUtils.lerp(this.pivot.position.y, Math.cos(t * 3.2) * 0.005 + targetDipY, dt * 8);
+    this.pivot.position.x = Math.sin(t * 1.1) * 0.0045;
+    this.pivot.position.y = THREE.MathUtils.lerp(this.pivot.position.y, Math.cos(t * 2.2) * 0.003 + targetDipY, dt * 7);
     this.pivot.position.z = this.recoilZ;
     this.pivot.rotation.x = this.recoilPitch;
-    this.pivot.rotation.z = THREE.MathUtils.lerp(this.pivot.rotation.z, targetDipRot, dt * 8);
+    this.pivot.rotation.z = THREE.MathUtils.lerp(this.pivot.rotation.z, targetDipRot, dt * 7);
 
     this.renderer.render(this.scene, this.camera);
   }
