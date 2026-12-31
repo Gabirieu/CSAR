@@ -13,8 +13,10 @@ window.CSMultiplayer = (() => {
   let discoveryPruneTimer = null;
   let publicRooms = new Map();
   let roomCode = null;
+  let roomMeta = { name: 'Arena Tática', maxPlayers: 8, hasPassword: false, password: '' };
   let myId = null;
   let myName = 'Jogador';
+  let myTeam = 'alpha';
   let playersCount = 1;
   let isHost = false;
   let brokerIndex = 0;
@@ -33,7 +35,17 @@ window.CSMultiplayer = (() => {
     try {
       const payload = closed
         ? { code: roomCode, closed: true }
-        : { code: roomCode, host: myName, players: playersCount, ts: Date.now(), closed: false };
+        : {
+            code: roomCode,
+            name: roomMeta.name || `Sala ${roomCode}`,
+            host: myName,
+            players: playersCount,
+            maxPlayers: roomMeta.maxPlayers || 8,
+            hasPassword: Boolean(roomMeta.hasPassword),
+            status: 'Aberta',
+            ts: Date.now(),
+            closed: false
+          };
       client.publish(`${PUBLIC_TOPIC_PREFIX}/${roomCode}`, JSON.stringify(payload), { qos: 0 });
     } catch (e) {}
   }
@@ -118,13 +130,20 @@ window.CSMultiplayer = (() => {
     tryDisc();
   }
 
-  function connect({ room, playerId, playerName, host = false, onConnected, onError, onMessage, onStatus }) {
+  function connect({ room, playerId, playerName, host = false, roomName = '', maxPlayers = 8, password = '', onConnected, onError, onMessage, onStatus }) {
     disconnect();
     stopDiscovery();
     roomCode = room.toUpperCase();
     myId = playerId;
     myName = playerName;
     isHost = Boolean(host);
+    myTeam = host ? 'alpha' : 'bravo';
+    roomMeta = {
+      name: (roomName || `Sala ${roomCode}`).trim(),
+      maxPlayers: Number(maxPlayers) || 8,
+      hasPassword: Boolean(password && password.trim().length > 0),
+      password: (password || '').trim()
+    };
     playersCount = 1;
     callbacks = { onConnected, onError, onMessage, onStatus };
     brokerIndex = 0;
@@ -256,6 +275,7 @@ window.CSMultiplayer = (() => {
     discoverRooms,
     stopDiscovery,
     setPlayersCount,
+    getRoomMeta: () => ({ ...roomMeta }),
     isConnected: () => connected
   };
 })();

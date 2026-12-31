@@ -14,7 +14,7 @@
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:url" content="https://csar.fgdhub.com/" />
   <meta property="og:title" content="CSAR — Ação em Realidade Aumentada" />
-  <meta property="og:description" content="Experiência mobile com câmera, 10 modelos 3D, catálogo tático e partidas multiplayer em tempo real." />
+  <meta property="og:description" content="Experiência mobile com câmera, modelos 3D, catálogo tático e partidas multiplayer em tempo real." />
   <meta property="og:image" content="https://csar.fgdhub.com/assets/og/og-image.jpg" />
   <meta property="og:image:secure_url" content="https://csar.fgdhub.com/assets/og/og-image.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
@@ -25,7 +25,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="CSAR — Ação em Realidade Aumentada" />
-  <meta name="twitter:description" content="Experiência mobile com câmera, 10 modelos 3D, catálogo tático e partidas multiplayer em tempo real." />
+  <meta name="twitter:description" content="Experiência mobile com câmera, modelos 3D, catálogo tático e partidas multiplayer em tempo real." />
   <meta name="twitter:image" content="https://csar.fgdhub.com/assets/og/og-image.jpg" />
 
   <link rel="manifest" href="manifest.json" />
@@ -34,9 +34,14 @@
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <title>CSAR — Tactical 3D AR</title>
 
-  <link rel="stylesheet" href="css/style.css?v=230" />
+  <!-- Fontes esportivas/industriais inspiradas no estilo Hellhop -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <!-- Three.js Importmap para renderização real dos 10 modelos .GLB -->
+  <link rel="stylesheet" href="css/style.css?v=307" />
+
+  <!-- Three.js Importmap -->
   <script type="importmap">
   {
     "imports": {
@@ -53,12 +58,17 @@
 </head>
 <body>
 
-  <!-- TELA DE CARREGAMENTO -->
+  <!-- ================= TELA DE CARREGAMENTO COM BARRA INFERIOR E DICAS ================= -->
   <div id="loading-screen" role="status" aria-live="polite">
-    <div class="loading-inner">
-      <img src="assets/icons/logo-square.png" alt="CSAR" class="loading-logo" />
+    <div class="loading-center">
+      <img src="assets/icons/logo-wide.png" alt="CSAR" class="loading-logo" />
+    </div>
+    <div class="loading-bottom">
+      <div class="loading-tip-row">
+        <span><strong>Dica</strong><span id="loading-tip">Pressione B durante a partida para abrir o Catálogo Tático.</span></span>
+        <span class="loading-pct" id="loading-pct">15%</span>
+      </div>
       <div class="loading-track"><div class="loading-fill" id="loading-fill"></div></div>
-      <p class="loading-text" id="loading-text">Inicializando interface e recursos...</p>
     </div>
   </div>
 
@@ -71,12 +81,11 @@
     <button type="button" class="btn btn-ghost btn-sm" id="btn-ignore-rotate">Continuar assim</button>
   </div>
 
-  <!-- ================= MENU PRINCIPAL CINEMATOGRÁFICO ================= -->
+  <!-- ================= MENU PRINCIPAL (ESTILO HELLHOP + PERSONAGEM 3D) ================= -->
   <main id="menu-screen" aria-label="Menu Principal">
     <header class="menu-topbar">
       <div class="brand-lockup">
         <img src="assets/icons/logo-wide.png" alt="CSAR" class="brand-logo-wide" />
-        <span class="brand-edition">3D AR</span>
       </div>
       <div class="topbar-right">
         <span class="conn-pill" id="menu-conn-pill"><span class="dot"></span><span id="menu-conn-text">Pronto</span></span>
@@ -90,75 +99,43 @@
     </header>
 
     <div class="menu-stage">
-      <!-- NAVEGAÇÃO VERTICAL AAA -->
-      <nav class="menu-nav-col" aria-label="Menu do jogo">
-        <span class="nav-section-label">Jogar</span>
-        <button type="button" class="nav-item primary" id="btn-create-room">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      <!-- BLOCO DE MENU SÓLIDO ESTILO HELLHOP -->
+      <nav class="hellhop-menu-card" aria-label="Menu do jogo">
+        <button type="button" class="hh-btn hero" id="btn-open-create-modal">
           <span>Criar Sala</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
-        <button type="button" class="nav-item" id="btn-focus-join">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-          <span>Entrar em Sala</span>
+        <button type="button" class="hh-btn" id="btn-open-server-browser">
+          <span>Lista de Salas</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         </button>
-        <button type="button" class="nav-item" id="btn-solo-mode">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <button type="button" class="hh-btn" id="btn-solo-mode">
           <span>Modo Solo</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
         </button>
-
-        <span class="nav-section-label">Sistema</span>
-        <button type="button" class="nav-item" id="btn-open-settings">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <button type="button" class="hh-btn" id="btn-open-settings">
           <span>Configurações</span>
-        </button>
-        <button type="button" class="nav-item" id="btn-open-help">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Como Jogar</span>
-        </button>
-        <button type="button" class="nav-item" id="btn-open-credits">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <span>Créditos</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </nav>
 
-      <!-- PAINEL DIREITO DINÂMICO: OPERADOR OU SALAS ABERTAS -->
-      <section class="menu-right-col" aria-label="Painel principal">
-        <!-- VIEW 1: PERFIL DO OPERADOR -->
-        <div class="operator-card right-panel-view active" id="panel-operator">
-          <div class="op-card-head">
-            <h2>Identificação do Operador</h2>
-          </div>
-
-          <div>
-            <label class="field-label" for="input-name">Codinome</label>
-            <input class="m-input" id="input-name" type="text" maxlength="14" value="Sniper01" autocomplete="off" />
-          </div>
-
-          <div id="menu-status" aria-live="polite"></div>
-        </div>
-
-        <!-- VIEW 2: GRADE DE SALAS ABERTAS (AO CLICAR EM ENTRAR EM SALA) -->
-        <div class="operator-card right-panel-view" id="panel-rooms">
-          <div class="op-card-head">
-            <h2>Salas Abertas</h2>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Atualizar</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-back-operator">Voltar</button>
+      <!-- PALCO DO PERSONAGEM 3D À DIREITA + CODINOME ACIMA DA CABEÇA -->
+      <div class="menu-char-stage">
+        <div class="char-column">
+          <div class="operator-overhead">
+            <label for="input-name">Identificação do Operador</label>
+            <div class="operator-input-wrap">
+              <input class="m-input" id="input-name" type="text" maxlength="14" value="Sniper01" autocomplete="off" />
             </div>
-          </div>
-
-          <div id="rooms-browser-status" style="font-size:0.74rem;color:var(--text-secondary);">Buscando salas ativas...</div>
-          <div class="rooms-browser-list" id="rooms-browser-list"></div>
-
-          <div>
-            <label class="field-label" for="input-room">Ou entre direto pelo código</label>
-            <div class="join-row">
-              <input class="m-input code" id="input-room" type="text" maxlength="6" placeholder="CÓDIGO" autocomplete="off" />
-              <button type="button" class="btn btn-primary" id="btn-join-room">Entrar</button>
+            <div class="operator-edit-actions" id="operator-edit-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-name">Confirmar</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-name">Cancelar</button>
             </div>
+            <div id="menu-status" aria-live="polite"></div>
           </div>
+          <canvas id="menu-character-canvas"></canvas>
         </div>
-      </section>
+      </div>
     </div>
 
     <footer class="menu-footer">
@@ -173,40 +150,119 @@
         </button>
       </div>
       <span class="footer-center">Desenvolvido pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a></span>
-      <span class="footer-version">CSAR v2.3.0</span>
+      <span class="footer-version">CSAR v3.0</span>
     </footer>
   </main>
 
-  <!-- ================= LOBBY DEDICADO DA SALA ================= -->
-  <section id="lobby-screen" aria-label="Lobby da Sala">
-    <div class="lobby-shell">
-      <div class="lobby-head">
-        <div class="lobby-title-group">
-          <h2 id="lobby-title">Sala Multiplayer</h2>
+  <!-- ================= POP-UP CRIAR SALA ================= -->
+  <div class="modal-backdrop" id="create-room-modal" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+    <div class="modal-box sm">
+      <div class="modal-head">
+        <h3 id="create-room-title">Criar Nova Sala</h3>
+        <button type="button" class="btn-close-x" id="btn-close-create" aria-label="Fechar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="create-room-name">Nome da Sala</label>
+          <input class="m-input" id="create-room-name" type="text" maxlength="24" value="Arena Tática" autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label" for="create-room-max">Máximo de Jogadores</label>
+          <select class="m-input" id="create-room-max">
+            <option value="2">2 Jogadores (1 vs 1)</option>
+            <option value="4">4 Jogadores (2 vs 2)</option>
+            <option value="6">6 Jogadores (3 vs 3)</option>
+            <option value="8" selected>8 Jogadores (4 vs 4)</option>
+            <option value="12">12 Jogadores (6 vs 6)</option>
+            <option value="16">16 Jogadores (8 vs 8)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="create-room-pass">Senha (opcional)</label>
+          <input class="m-input" id="create-room-pass" type="password" maxlength="16" placeholder="Deixe vazio para sala aberta" autocomplete="new-password" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-create">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-create-room">Gerar Sala</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LISTA DE SALAS / SERVIDORES (ESTILO CS 1.6 / CROSSFIRE) ================= -->
+  <div class="modal-backdrop" id="server-browser-modal" role="dialog" aria-modal="true" aria-labelledby="sb-browser-title">
+    <div class="modal-box xl">
+      <div class="modal-head">
+        <h3 id="sb-browser-title">Lista de Salas</h3>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-rooms">Atualizar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-browser-create">Criar Sala</button>
+          <button type="button" class="btn-close-x" id="btn-close-browser" aria-label="Fechar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="sb-meta-bar">
+          <span id="rooms-browser-status">Buscando salas ativas...</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input class="m-input code" id="input-room" type="text" maxlength="6" placeholder="CÓDIGO" style="width:120px;padding:5px 8px;font-size:0.78rem;" />
+            <button type="button" class="btn btn-cyan btn-sm" id="btn-join-room">Entrar</button>
+          </div>
+        </div>
+        <table class="sb-table">
+          <thead>
+            <tr>
+              <th>Cód.</th>
+              <th>Nome da Sala</th>
+              <th>Anfitrião</th>
+              <th class="num">Jogadores</th>
+              <th class="num">Acesso</th>
+              <th class="num">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="rooms-browser-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SALA / ROOM ESTILO COMBAT ARMS (ALPHA vs BRAVO) ================= -->
+  <section id="lobby-screen" aria-label="Sala Multiplayer">
+    <div class="ca-room-shell">
+      <div class="ca-room-header">
+        <div class="ca-room-title">
+          <h2 id="lobby-title">Arena Tática</h2>
+          <span class="lobby-code-pill" id="lobby-code-display">----</span>
           <span class="conn-pill online" id="lobby-conn-pill"><span class="dot"></span><span id="lobby-conn-text">Conectado</span></span>
         </div>
-        <span class="lobby-code-pill" id="lobby-code-display">----</span>
+        <div style="font-size:0.78rem;color:var(--text-secondary);">
+          Jogadores: <strong id="lobby-count" style="color:var(--text-primary);">1</strong> / <strong id="lobby-max" style="color:var(--text-primary);">8</strong>
+        </div>
       </div>
 
-      <div class="lobby-grid">
-        <div>
-          <span class="field-label">Participantes Conectados (<span id="lobby-count">1</span>)</span>
-          <div class="lobby-participants" id="lobby-participants"></div>
+      <div class="ca-teams-grid">
+        <div class="ca-team-col alpha">
+          <div class="ca-team-head"><span>ALPHA</span><span id="alpha-count">1</span></div>
+          <div class="ca-slot-list" id="lobby-alpha-list"></div>
         </div>
+        <div class="ca-team-col bravo">
+          <div class="ca-team-head"><span>BRAVO</span><span id="bravo-count">0</span></div>
+          <div class="ca-slot-list" id="lobby-bravo-list"></div>
+        </div>
+      </div>
 
-        <div class="lobby-side">
-          <div>
-            <span class="field-label">Convite da Sessão</span>
-            <p style="font-size:0.76rem;color:var(--text-secondary);line-height:1.45;">Compartilhe o código ou link para convidar outros participantes para esta sala.</p>
-          </div>
-          <div class="lobby-actions">
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-lobby-copy">Copiar Código</button>
-            <button type="button" class="btn btn-cyan btn-sm" id="btn-lobby-share">Compartilhar Link</button>
-          </div>
-          <div class="lobby-actions" style="margin-top:8px;">
-            <button type="button" class="btn btn-primary btn-lg" id="btn-lobby-start">Entrar na Partida</button>
-            <button type="button" class="btn btn-danger btn-lg" id="btn-lobby-leave">Sair da Sala</button>
-          </div>
+      <div class="ca-room-footer">
+        <div class="ca-room-footer-group">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-lobby-swap">Trocar Time</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-lobby-copy">Copiar Código</button>
+          <button type="button" class="btn btn-cyan btn-sm" id="btn-lobby-share">Compartilhar Link</button>
+        </div>
+        <div class="ca-room-footer-group">
+          <button type="button" class="btn btn-danger btn-sm" id="btn-lobby-leave">Sair da Sala</button>
+          <button type="button" class="btn btn-primary" id="btn-lobby-start">Iniciar Partida</button>
         </div>
       </div>
     </div>
@@ -224,7 +280,7 @@
     <!-- TOP HUD -->
     <div class="hud-top">
       <div class="radar-box">
-        <canvas id="radar-canvas" width="96" height="96"></canvas>
+        <canvas id="radar-canvas" width="140" height="140"></canvas>
         <div class="pill-xs" id="pill-ai"><span class="dot"></span><span id="pill-ai-text">IA...</span></div>
       </div>
 
@@ -279,39 +335,48 @@
         </button>
         <button type="button" class="ctrl-btn" id="btn-switch">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span id="switch-weapon-label">MK-I</span>
+          <span id="switch-weapon-label">USP-S</span>
         </button>
         <button type="button" class="ctrl-btn" id="btn-scope">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
           <span>Scope</span>
         </button>
       </div>
-      <div class="vitals-pill">
-        <span class="vital-item hp">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M19 10h-5V5h-4v5H5v4h5v5h4v-5h5z"/></svg>
-          <span id="hp-val">100</span>
-        </span>
-        <span class="vital-item ar">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span id="armor-val">100</span>
-        </span>
+      <div class="vitals-panel">
+        <div class="vital-block">
+          <div class="vital-head hp">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 10h-5V5h-4v5H5v4h5v5h4v-5h5z"/></svg>
+            <span id="hp-val">100</span>
+          </div>
+          <div class="vital-bar-track"><div class="vital-bar-fill hp" id="hp-bar-fill"></div></div>
+        </div>
+        <div class="vital-block">
+          <div class="vital-head ar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="armor-val">100</span>
+          </div>
+          <div class="vital-bar-track"><div class="vital-bar-fill ar" id="armor-bar-fill"></div></div>
+        </div>
       </div>
     </div>
 
     <!-- CONTROLES DIREITA -->
     <div class="hud-right">
       <button type="button" id="btn-fire">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
         <span>Atirar</span>
       </button>
-      <div class="ammo-pill">
-        <span class="wtag" id="ammo-wtag">NOVA</span>
-        <span id="ammo-mag">30</span> <small id="ammo-reserve">/ 90</small>
+      <div class="ammo-panel">
+        <div class="ammo-panel-head">
+          <span class="wtag" id="ammo-wtag">M4 NOVA</span>
+          <div class="ammo-readout"><span id="ammo-mag">30</span> <small id="ammo-reserve">/ 90</small></div>
+        </div>
+        <div class="ammo-bar-track"><div class="ammo-bar-fill" id="ammo-bar-fill"></div></div>
         <div id="reload-progress"><div id="reload-progress-fill"></div></div>
       </div>
     </div>
 
-    <!-- ================= LOJA VIRTUAL (CATÁLOGO AAA) ================= -->
+    <!-- ================= LOJA VIRTUAL (CATÁLOGO AAA POR CATEGORIA) ================= -->
     <div class="modal-backdrop" id="shop-modal" role="dialog" aria-modal="true" aria-labelledby="shop-title">
       <div class="modal-box xl">
         <div class="modal-head">
@@ -319,14 +384,19 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             Catálogo Tático
           </h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-shop">Fechar</button>
+          <button type="button" class="btn-close-x" id="btn-close-shop" aria-label="Fechar loja">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
 
         <div class="shop-cats" id="shop-cats" role="tablist">
           <div class="shop-cats-tabs">
             <button type="button" class="tab-btn active" data-cat="all">Todos</button>
             <button type="button" class="tab-btn" data-cat="pistol">Pistolas</button>
+            <button type="button" class="tab-btn" data-cat="smg">SMGs</button>
+            <button type="button" class="tab-btn" data-cat="shotgun">Shotguns</button>
             <button type="button" class="tab-btn" data-cat="rifle">Rifles</button>
+            <button type="button" class="tab-btn" data-cat="heavy">Pesadas</button>
             <button type="button" class="tab-btn" data-cat="sniper">Snipers</button>
             <button type="button" class="tab-btn" data-cat="supply">Suprimentos</button>
           </div>
@@ -341,12 +411,13 @@
               <div style="margin-top:12px;">
                 <span class="field-label" id="insp-cat">Categoria</span>
                 <div class="insp-title" id="insp-name">Selecione um item</div>
-                <p class="insp-desc" id="insp-desc">Clique em qualquer item do catálogo para ver detalhes, estatísticas e equipar.</p>
+                <p class="insp-desc" id="insp-desc">Clique em qualquer item para inspecionar em 360° e equipar.</p>
               </div>
               <div class="stat-bars" id="insp-stats" style="margin-top:12px;"></div>
             </div>
-            <div>
-              <button type="button" class="btn btn-primary btn-lg" id="btn-shop-action">Equipar / Adquirir</button>
+            <div class="insp-actions-row">
+              <button type="button" class="btn btn-ghost" id="btn-close-shop-bottom">Fechar</button>
+              <button type="button" class="btn btn-primary" id="btn-shop-action">Equipar / Adquirir</button>
             </div>
           </aside>
         </div>
@@ -357,11 +428,10 @@
     <div class="modal-backdrop" id="scoreboard-modal" role="dialog" aria-modal="true" aria-labelledby="sb-title">
       <div class="modal-box">
         <div class="modal-head">
-          <h3 id="sb-title">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            Classificação da Partida
-          </h3>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sb">Fechar</button>
+          <h3 id="sb-title">Classificação da Partida</h3>
+          <button type="button" class="btn-close-x" id="btn-close-sb" aria-label="Fechar placar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <div class="modal-body">
           <div class="sb-meta-bar">
@@ -371,14 +441,7 @@
           </div>
           <table class="sb-table">
             <thead>
-              <tr>
-                <th>#</th>
-                <th>Codinome</th>
-                <th class="num">Pontos</th>
-                <th class="num">Mortes</th>
-                <th class="num">K/D</th>
-                <th class="num">Latência</th>
-              </tr>
+              <tr><th>#</th><th>Codinome</th><th class="num">Pontos</th><th class="num">Mortes</th><th class="num">K/D</th><th class="num">Latência</th></tr>
             </thead>
             <tbody id="sb-body"></tbody>
           </table>
@@ -406,13 +469,11 @@
       </div>
     </div>
 
-    <!-- ================= CONFIRMAÇÃO DE SAÍDA ================= -->
+    <!-- CONFIRMAÇÃO DE SAÍDA -->
     <div class="modal-backdrop" id="confirm-exit-modal" role="dialog" aria-modal="true">
       <div class="modal-box sm">
         <div class="modal-head"><h3>Confirmar Saída</h3></div>
-        <div class="modal-body">
-          <p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.5;">Deseja encerrar sua sessão atual e retornar ao menu principal?</p>
-        </div>
+        <div class="modal-body"><p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.5;">Deseja encerrar sua sessão atual e retornar ao menu principal?</p></div>
         <div class="modal-foot">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-exit">Cancelar</button>
           <button type="button" class="btn btn-danger btn-sm" id="btn-confirm-exit">Sair da Partida</button>
@@ -420,7 +481,7 @@
       </div>
     </div>
 
-    <!-- ================= RESULTADO DA PARTIDA ================= -->
+    <!-- RESULTADO DA PARTIDA -->
     <div class="modal-backdrop" id="results-modal" role="dialog" aria-modal="true">
       <div class="modal-box sm">
         <div class="modal-head"><h3>Resultado do Round</h3></div>
@@ -446,15 +507,14 @@
     </div>
   </div>
 
-  <!-- ================= CONFIGURAÇÕES (5 ABAS) ================= -->
+  <!-- ================= CONFIGURAÇÕES (INCLUINDO COMO JOGAR E CRÉDITOS) ================= -->
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-box">
       <div class="modal-head">
-        <h3 id="settings-title">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          Configurações
-        </h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-settings">Fechar</button>
+        <h3 id="settings-title">Configurações</h3>
+        <button type="button" class="btn-close-x" id="btn-close-settings" aria-label="Fechar configurações">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <div class="settings-layout">
@@ -465,10 +525,11 @@
           <button type="button" class="settings-tab" data-stab="graphics">Gráficos</button>
           <button type="button" class="settings-tab" data-stab="interface">Interface</button>
           <button type="button" class="settings-tab" data-stab="controls">Controles</button>
+          <button type="button" class="settings-tab" data-stab="help">Como Jogar</button>
+          <button type="button" class="settings-tab" data-stab="credits">Créditos</button>
         </div>
 
         <div class="settings-content">
-          <!-- GERAL -->
           <div class="settings-pane active" data-spane="general">
             <div class="setting-row">
               <div class="setting-info"><strong>Tela Cheia</strong><span>Alterna o modo tela cheia do navegador.</span></div>
@@ -480,7 +541,6 @@
             </div>
           </div>
 
-          <!-- ÁUDIO -->
           <div class="settings-pane" data-spane="audio">
             <div class="setting-row">
               <div class="setting-info"><strong>Música do Menu</strong><span>Trilha sonora na tela inicial.</span></div>
@@ -496,19 +556,14 @@
             </div>
           </div>
 
-          <!-- MIRA (CROSSHAIR) -->
           <div class="settings-pane" data-spane="crosshair">
             <div class="ch-preview-box" aria-label="Prévia da mira">
               <div class="ch-preview-reticle">
-                <div class="ch-seg ch-t"></div>
-                <div class="ch-seg ch-b"></div>
-                <div class="ch-seg ch-l"></div>
-                <div class="ch-seg ch-r"></div>
-                <div class="ch-dot"></div>
+                <div class="ch-seg ch-t"></div><div class="ch-seg ch-b"></div><div class="ch-seg ch-l"></div><div class="ch-seg ch-r"></div><div class="ch-dot"></div>
               </div>
             </div>
             <div class="setting-row">
-              <div class="setting-info"><strong>Cor da Mira</strong><span>Escolha uma cor predefinida ou personalizada.</span></div>
+              <div class="setting-info"><strong>Cor da Mira</strong><span>Cor predefinida ou personalizada.</span></div>
               <div class="color-swatches" id="ch-color-swatches">
                 <button type="button" class="color-swatch active" data-color="#22c55e" style="background:#22c55e" aria-label="Verde"></button>
                 <button type="button" class="color-swatch" data-color="#22d3ee" style="background:#22d3ee" aria-label="Ciano"></button>
@@ -536,7 +591,6 @@
             </div>
           </div>
 
-          <!-- GRÁFICOS -->
           <div class="settings-pane" data-spane="graphics">
             <div class="setting-row">
               <div class="setting-info"><strong>Qualidade Visual</strong><span>Controla desfoques e acabamento da interface.</span></div>
@@ -548,7 +602,6 @@
             </div>
           </div>
 
-          <!-- INTERFACE -->
           <div class="settings-pane" data-spane="interface">
             <div class="setting-row">
               <div class="setting-info"><strong>Escala do HUD (<span id="set-hud-scale-val">100%</span>)</strong><span>Ajusta o tamanho dos controles e indicadores.</span></div>
@@ -559,7 +612,7 @@
               <input type="range" id="set-hud-op" min="50" max="100" step="5" value="100" />
             </div>
             <div class="setting-row">
-              <div class="setting-info"><strong>Tamanho dos Textos</strong><span>Escala tipográfica global para leitura confortável.</span></div>
+              <div class="setting-info"><strong>Tamanho dos Textos</strong><span>Escala tipográfica global.</span></div>
               <select id="set-font-size"><option value="0.92">Compacto</option><option value="1" selected>Padrão</option><option value="1.1">Ampliado</option></select>
             </div>
             <div class="setting-row">
@@ -568,17 +621,208 @@
             </div>
           </div>
 
-          <!-- CONTROLES -->
           <div class="settings-pane" data-spane="controls">
-            <div class="keybind-grid">
-              <div class="keybind-item"><span>Loja Tática</span><kbd>B</kbd></div>
-              <div class="keybind-item"><span>Placar</span><kbd>TAB</kbd></div>
-              <div class="keybind-item"><span>Menu de Pausa</span><kbd>ESC</kbd></div>
-              <div class="keybind-item"><span>Recarregar</span><kbd>R</kbd></div>
-              <div class="keybind-item"><span>Trocar Slot</span><kbd>Q</kbd></div>
-              <div class="keybind-item"><span>Disparar</span><kbd>ESPAÇO</kbd></div>
+            <div class="subtabs-bar" role="tablist">
+              <button type="button" class="subtab-btn active" data-subtab="ctrl-desktop">Teclado &amp; Mouse</button>
+              <button type="button" class="subtab-btn" data-subtab="ctrl-mobile">Mobile (Touch)</button>
             </div>
-            <p style="font-size:0.74rem;color:var(--text-secondary);">Em dispositivos móveis, utilize os botões táteis em modo paisagem.</p>
+
+            <div class="subtab-pane active" data-subpane="ctrl-desktop">
+              <span class="ctrl-section-title">Combate e Armamento</span>
+              <div class="keybind-grid">
+                <div class="keybind-item"><span>Disparar</span><kbd>ESPAÇO</kbd></div>
+                <div class="keybind-item"><span>Recarregar Arma</span><kbd>R</kbd></div>
+                <div class="keybind-item"><span>Alternar Primária / Secundária</span><kbd>Q</kbd></div>
+                <div class="keybind-item"><span>Abrir Catálogo Tático</span><kbd>B</kbd></div>
+              </div>
+              <span class="ctrl-section-title">Navegação e Partida</span>
+              <div class="keybind-grid">
+                <div class="keybind-item"><span>Placar da Partida</span><kbd>TAB</kbd></div>
+                <div class="keybind-item"><span>Menu de Pausa</span><kbd>ESC</kbd></div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-subpane="ctrl-mobile">
+              <div class="guide-banner">
+                <div class="guide-banner-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><line x1="15" y1="10" x2="18" y2="10"/><line x1="15" y1="14" x2="18" y2="14"/></svg>
+                </div>
+                <div>
+                  <h4>Ergonomia em Modo Paisagem</h4>
+                  <p>Os controles táteis foram distribuídos para uso com os dois polegares, mantendo a área central da mira totalmente livre.</p>
+                </div>
+              </div>
+              <div class="guide-cards">
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">E</span><h5>Polegar Esquerdo</h5></div>
+                  <p>Botões de Recarga, Troca rápida de arma e Scope (2.2x em Snipers), além do painel de Vida e Colete.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">D</span><h5>Polegar Direito</h5></div>
+                  <p>Gatilho principal de disparo com resposta imediata e painel digital de munição + barra de recarga.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">T</span><h5>Barra Superior</h5></div>
+                  <p>Radar tático à esquerda com status da IA logo abaixo; no topo direito, atalhos para Loja, Placar, Pausa e Sair.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">A</span><h5>Ajuste Fino</h5></div>
+                  <p>Na aba Interface você ajusta a escala (80% a 120%) e opacidade do HUD para o tamanho exato da sua tela.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-pane" data-spane="help">
+            <div class="subtabs-bar" role="tablist">
+              <button type="button" class="subtab-btn active" data-subtab="help-rooms">Salas &amp; Modos</button>
+              <button type="button" class="subtab-btn" data-subtab="help-shop">Catálogo Tático</button>
+              <button type="button" class="subtab-btn" data-subtab="help-hud">HUD &amp; Radar</button>
+              <button type="button" class="subtab-btn" data-subtab="help-tips">Dicas Táticas</button>
+            </div>
+
+            <div class="subtab-pane active" data-subpane="help-rooms">
+              <div class="guide-banner">
+                <div class="guide-banner-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div>
+                  <h4>Multiplayer em Tempo Real e Modo Solo</h4>
+                  <p>Crie sua própria sala privada ou pública, navegue pelas salas abertas ou treine imediatamente no Modo Solo.</p>
+                </div>
+              </div>
+              <div class="guide-cards">
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">01</span><h5>Criar Sala</h5></div>
+                  <p>Defina o nome da sala, o limite de jogadores (2 a 12) e uma senha opcional. Ao gerar, você entra no Lobby como anfitrião.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">02</span><h5>Lista de Salas</h5></div>
+                  <p>Visualize todas as salas ativas em tempo real, atualize a grade ou informe diretamente um código de acesso de 6 dígitos.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">03</span><h5>Lobby Alpha vs Bravo</h5></div>
+                  <p>Compartilhe o código da sala com amigos ou inicie a partida imediatamente mesmo sozinho para aquecer no mapa AR.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">04</span><h5>Modo Solo</h5></div>
+                  <p>Inicia instantaneamente uma sessão individual completa com catálogo liberado, radar ativo e cronômetro de round.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-subpane="help-shop">
+              <div class="guide-banner">
+                <div class="guide-banner-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                </div>
+                <div>
+                  <h4>Equipamentos, Créditos e Inspeção 360°</h4>
+                  <p>Pressione B ou toque em Loja durante a partida para gerenciar seu arsenal com créditos virtuais.</p>
+                </div>
+              </div>
+              <div class="guide-cards">
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">01</span><h5>Slots Primária e Secundária</h5></div>
+                  <p>Carregue simultaneamente uma arma primária (SMG, Shotgun, Rifle, Pesada ou Sniper) e uma pistola secundária.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">02</span><h5>Preview 3D Interativo</h5></div>
+                  <p>Clique em qualquer item para girar o modelo 3D em 360° e comparar dano, cadência, carregador e tempo de recarga.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">03</span><h5>Suprimentos Táticos</h5></div>
+                  <p>Na categoria Suprimentos, recarregue Colete + Capacete (100%) ou reabasteça toda a munição reserva.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">04</span><h5>Economia da Partida</h5></div>
+                  <p>Você inicia com $16.000 em créditos virtuais e acumula bônus conforme sua pontuação no round.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-subpane="help-hud">
+              <div class="guide-banner">
+                <div class="guide-banner-icon">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+                </div>
+                <div>
+                  <h4>Leitura Rápida do HUD em Combate</h4>
+                  <p>Todos os indicadores foram posicionados nas bordas para máxima visibilidade da câmera e dos modelos 3D.</p>
+                </div>
+              </div>
+              <div class="guide-cards">
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">01</span><h5>Radar e Status da IA</h5></div>
+                  <p>No canto superior esquerdo, o radar exibe a orientação e detecções em tempo real; logo abaixo, o indicador mostra se a IA está ativa.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">02</span><h5>Vida e Colete</h5></div>
+                  <p>No canto inferior esquerdo, acompanhe em tempo real sua integridade (verde) e blindagem do colete (ciano).</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">03</span><h5>Painel de Munição</h5></div>
+                  <p>No canto inferior direito, veja o nome da arma ativa, balas no carregador, reserva e progresso visual da recarga.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">04</span><h5>Scope Óptico 2.2x</h5></div>
+                  <p>Ao equipar Snipers, o botão Scope habilita zoom óptico de 2.2x diretamente na visão da câmera com retículo dedicado.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="subtab-pane" data-subpane="help-tips">
+              <div class="guide-cards">
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">01</span><h5>Personalize sua Mira</h5></div>
+                  <p>Abra a aba Mira para escolher cor, espessura, abertura e ponto central com prévia instantânea antes de entrar em ação.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">02</span><h5>Jogue na Horizontal</h5></div>
+                  <p>Em celulares, gire o aparelho para modo paisagem e ative Tela Cheia para melhor campo de visão e ergonomia.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">03</span><h5>Desempenho Adaptável</h5></div>
+                  <p>Se notar queda de FPS em celulares mais simples, mude a Qualidade Visual para Desempenho na aba Gráficos.</p>
+                </div>
+                <div class="guide-card">
+                  <div class="guide-card-head"><span class="guide-step-num">04</span><h5>Privacidade Local</h5></div>
+                  <p>A câmera roda 100% no seu navegador. Nenhuma imagem de vídeo é enviada ou armazenada em servidores externos.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-pane" data-spane="credits">
+            <div class="credits-hero">
+              <div class="credits-brand-box">
+                <img src="assets/icons/logo-wide.png" alt="CSAR" />
+                <h4>CSAR — Tactical 3D AR <span style="color:var(--accent-amber);">v3.0</span></h4>
+                <p>Desenvolvido pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a> • <a href="https://csar.fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link">csar.fgdhub.com</a></p>
+              </div>
+              <div class="credits-grid">
+                <div class="credits-tile">
+                  <span>Motor 3D</span>
+                  <strong>Three.js + GLTFLoader</strong>
+                  <small>Renderização WebGL em tempo real</small>
+                </div>
+                <div class="credits-tile">
+                  <span>Multiplayer</span>
+                  <strong>MQTT over WSS</strong>
+                  <small>Salas em tempo real sem backend próprio</small>
+                </div>
+                <div class="credits-tile">
+                  <span>Áudio &amp; Visão</span>
+                  <strong>Web Audio API + COCO-SSD</strong>
+                  <small>Síntese procedural e detecção local</small>
+                </div>
+                <div class="credits-tile">
+                  <span>Modelos 3D</span>
+                  <strong>DJMaesen (Sketchfab)</strong>
+                  <small>Licença CC-BY-4.0 • Catálogo calibrado</small>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -590,39 +834,14 @@
     </div>
   </div>
 
-  <!-- ================= COMO JOGAR ================= -->
-  <div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true">
-    <div class="modal-box sm">
-      <div class="modal-head"><h3>Como Jogar</h3><button type="button" class="btn btn-ghost btn-sm" id="btn-close-help">Fechar</button></div>
-      <div class="modal-body" style="font-size:0.82rem;color:var(--text-secondary);line-height:1.55;">
-        <p><strong style="color:var(--text-primary);">1. Escolha o modo:</strong> Inicie no Modo Solo para treino imediato ou crie/entre em uma sala multiplayer com código.</p>
-        <p><strong style="color:var(--text-primary);">2. Catálogo Tático:</strong> Abra a Loja (botão Loja ou tecla B) para equipar modelos 3D com créditos virtuais.</p>
-        <p><strong style="color:var(--text-primary);">3. Orientação:</strong> No celular, utilize o aparelho na horizontal para melhor ergonomia dos botões.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= CRÉDITOS ================= -->
-  <div class="modal-backdrop" id="credits-modal" role="dialog" aria-modal="true">
-    <div class="modal-box sm">
-      <div class="modal-head"><h3>Créditos</h3><button type="button" class="btn btn-ghost btn-sm" id="btn-close-credits">Fechar</button></div>
-      <div class="modal-body" style="font-size:0.82rem;color:var(--text-secondary);line-height:1.55;text-align:center;">
-        <img src="assets/icons/logo-wide.png" alt="CSAR" style="height:36px;margin:0 auto 6px;display:block;" />
-        <p><strong style="color:var(--text-primary);">CSAR — Tactical 3D AR</strong> (v2.2.0)</p>
-        <p>Desenvolvido pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a>.</p>
-        <p style="font-size:0.72rem;color:var(--text-muted);">Tecnologias: HTML5, CSS3, WebGL / Three.js, Web Audio API.</p>
-      </div>
-    </div>
-  </div>
-
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/audio.js?v=231"></script>
-  <script src="js/weapons.js?v=231"></script>
-  <script src="js/multiplayer.js?v=231"></script>
-  <script type="module" src="js/weapon3d.js?v=231"></script>
-  <script src="js/ui.js?v=231"></script>
-  <script src="js/game.js?v=231"></script>
+  <script src="js/audio.js?v=303"></script>
+  <script src="js/weapons.js?v=303"></script>
+  <script src="js/multiplayer.js?v=303"></script>
+  <script type="module" src="js/weapon3d.js?v=308"></script>
+  <script src="js/ui.js?v=305"></script>
+  <script src="js/game.js?v=303"></script>
 </body>
 </html>

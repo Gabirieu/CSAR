@@ -10,6 +10,11 @@
     Permissions-Policy = "camera=(self), fullscreen=(self), microphone=(), geolocation=()"
 
 [[headers]]
-  for = "/assets/models-3d/*"
+  for = "/assets/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, immutable"
+
+[[headers]]
+  for = "/assets/backgrounds/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, immutable"

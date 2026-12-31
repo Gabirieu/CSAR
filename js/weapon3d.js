@@ -95,7 +95,9 @@ class Weapon3DEngine {
     this.cache = new Map();
     this.loadingPromises = new Map();
     this.thumbnails = new Map();
+    this.thumbQueueRunning = false;
     this.preview = null; // { renderer, scene, camera, root, rafId, activeId }
+    this.menuChar = null; // { renderer, scene, camera, mixer, root, clock, rafId, mouseX }
     this.current = null; // { id, group, mixer, namedActions, activeAction, cfg }
     this.clock = new THREE.Clock();
 
@@ -280,6 +282,239 @@ class Weapon3DEngine {
     }
   }
 
+  _resolvePreviewCfg(itemId) {
+    if (window.CSWeapons?.[itemId]) return window.CSWeapons[itemId];
+    const supplies = {
+      supply_armor: { file: 'assets/models/supplies/armor-kit.glb', previewScale: 1.42, isSupply: true },
+      supply_ammo: { file: 'assets/models/supplies/ammo-crate.glb', previewScale: 1.38, isSupply: true }
+    };
+    return supplies[itemId] || null;
+  }
+
+  /**
+   * Ajusta a câmera para enquadrar 100% da esfera envolvente do modelo em qualquer ângulo 360°,
+   * aceitando raio explícito (essencial para SkinnedMesh cujo Box3 padrão ignora a pose).
+   */
+  _fitCameraToObject(cam, object, padding = 1.24, yBias = 0.12, explicitRadius = null) {
+    let r = explicitRadius;
+    if (!r) {
+      const box = new THREE.Box3().setFromObject(object);
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      r = Math.max(sphere.radius, 0.05);
+    }
+    const vFov = THREE.MathUtils.degToRad(cam.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * cam.aspect);
+    const distV = (r * padding) / Math.sin(vFov / 2);
+    const distH = (r * padding) / Math.sin(hFov / 2);
+    const dist = Math.max(distV, distH);
+    cam.position.set(0, r * yBias, dist);
+    cam.lookAt(0, 0, 0);
+    cam.updateProjectionMatrix();
+  }
+
+  /**
+   * Pré-carrega miniaturas 3D reais para TODAS as armas e suprimentos da Loja em segundo plano
+   * usando enquadramento exato por esfera envolvente (zero cortes).
+   */
+  async preloadAllThumbnails() {
+    if (this.thumbQueueRunning) return;
+    this.thumbQueueRunning = true;
+
+    const allIds = [...Object.keys(window.CSWeapons || {}), 'supply_armor', 'supply_ammo']
+      .filter((id) => !this.thumbnails.has(id));
+    if (allIds.length === 0) {
+      this.thumbQueueRunning = false;
+      return;
+    }
+
+    const tw = 320, th = 210;
+    const offRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    offRenderer.setPixelRatio(1);
+    offRenderer.setSize(tw, th);
+    offRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    offRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    offRenderer.toneMappingExposure = 1.3;
+
+    const offScene = new THREE.Scene();
+    offScene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.65));
+    const kLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    kLight.position.set(2, 3, 2.5);
+    offScene.add(kLight);
+    const rLight = new THREE.DirectionalLight(0xf97316, 1.0);
+    rLight.position.set(-2.5, 1, -2);
+    offScene.add(rLight);
+
+    const offCam = new THREE.PerspectiveCamera(34, tw / th, 0.05, 60);
+
+    for (const id of allIds) {
+      if (this.thumbnails.has(id)) continue;
+      const cfg = this._resolvePreviewCfg(id);
+      if (!cfg) continue;
+      try {
+        const gltf = await new Promise((resolve, reject) => {
+          this.loader.load(cfg.file, resolve, undefined, reject);
+        });
+        const model = gltf.scene;
+        if (!cfg.isSupply) {
+          this._sanitizeModel(model, cfg);
+          const { mixer: m, namedActions: acts } = this._buildStandardActions(model, gltf, cfg);
+          if (acts.idle) { acts.idle.reset().play(); m.update(0.05); }
+        }
+
+        const box = cfg.isSupply ? new THREE.Box3().setFromObject(model) : this._computeVisibleBox(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scale = 1.0 / maxDim;
+
+        const pivot = new THREE.Group();
+        model.scale.setScalar(scale);
+        model.position.sub(center.multiplyScalar(scale));
+        pivot.add(model);
+        pivot.rotation.set(cfg.isSupply ? 0.16 : 0.06, cfg.isSupply ? Math.PI * 0.24 : Math.PI * 0.44, 0);
+        offScene.add(pivot);
+
+        // Enquadramento matemático exato (usa raio real pós-normalização, compatível com SkinnedMesh)
+        const normRadius = Math.max(0.55, (size.length() * scale) * 0.56);
+        this._fitCameraToObject(offCam, pivot, cfg.isSupply ? 1.15 : 1.26, 0.1, normRadius);
+        offRenderer.render(offScene, offCam);
+        const dataUrl = offRenderer.domElement.toDataURL('image/png');
+        this.thumbnails.set(id, dataUrl);
+        window.dispatchEvent(new CustomEvent('cs-thumb-ready', { detail: { weaponId: id } }));
+
+        offScene.remove(pivot);
+      } catch {
+        // segue para próximo item
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+
+    offRenderer.dispose();
+    this.thumbQueueRunning = false;
+  }
+
+  /**
+   * Renderiza o personagem 3D animado (assets/models/characters/operator.glb) no Menu Principal.
+   */
+  async initMenuCharacter(canvasEl) {
+    if (!canvasEl || this.menuChar) return;
+    const w = canvasEl.clientWidth || 460;
+    const h = canvasEl.clientHeight || 540;
+
+    const mRenderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    mRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    mRenderer.setSize(w, h, false);
+    mRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    mRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    mRenderer.toneMappingExposure = 1.25;
+
+    const mScene = new THREE.Scene();
+    mScene.add(new THREE.HemisphereLight(0xf1f5f9, 0x0f172a, 1.35));
+    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    key.position.set(2.2, 3.5, 3.0);
+    mScene.add(key);
+    const rimOrange = new THREE.DirectionalLight(0xf97316, 1.45);
+    rimOrange.position.set(-2.5, 1.8, -1.5);
+    mScene.add(rimOrange);
+    const rimCyan = new THREE.DirectionalLight(0x22d3ee, 0.75);
+    rimCyan.position.set(2.5, 0.8, -2.0);
+    mScene.add(rimCyan);
+
+    const mCam = new THREE.PerspectiveCamera(36, w / h, 0.1, 50);
+    mCam.position.set(0, 1.0, 3.45);
+    mCam.lookAt(0, 0.96, 0);
+
+    const stateObj = { renderer: mRenderer, scene: mScene, camera: mCam, mixer: null, root: null, clock: new THREE.Clock(), rafId: null, mouseX: 0, active: true };
+    this.menuChar = stateObj;
+
+    window.addEventListener('pointermove', (e) => {
+      if (!stateObj.active) return;
+      stateObj.mouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 0.45;
+    });
+
+    window.addEventListener('resize', () => {
+      if (!stateObj.active || !canvasEl.clientWidth || !canvasEl.clientHeight) return;
+      mCam.aspect = canvasEl.clientWidth / canvasEl.clientHeight;
+      mCam.updateProjectionMatrix();
+      mRenderer.setSize(canvasEl.clientWidth, canvasEl.clientHeight, false);
+    });
+
+    try {
+      const gltf = await new Promise((resolve, reject) => {
+        this.loader.load('assets/models/characters/operator.glb', resolve, undefined, reject);
+      });
+      const root = gltf.scene;
+      const box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const scale = 1.92 / (size.y || 1);
+      root.scale.setScalar(scale);
+      root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+
+      const pivot = new THREE.Group();
+      pivot.add(root);
+      pivot.rotation.y = -0.28;
+      mScene.add(pivot);
+      stateObj.root = pivot;
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        const mixer = new THREE.AnimationMixer(root);
+        const base = gltf.animations[0];
+        const idleClip = THREE.AnimationUtils.subclip(base, 'menu_idle', 0, Math.min(140, Math.round(base.duration * 30)), 30);
+        const act = mixer.clipAction(idleClip && idleClip.duration > 0 ? idleClip : base);
+        act.setLoop(THREE.LoopRepeat, Infinity);
+        act.play();
+        mixer.update(0.05);
+        stateObj.mixer = mixer;
+      }
+
+      // Garante enquadramento exato cabeça-aos-pés com folga vertical (zero corte)
+      const posedBox = new THREE.Box3().setFromObject(pivot);
+      const posedSize = posedBox.getSize(new THREE.Vector3());
+      const posedCenter = posedBox.getCenter(new THREE.Vector3());
+      const vFov = THREE.MathUtils.degToRad(mCam.fov);
+      const neededDist = ((posedSize.y * 1.14) / 2) / Math.tan(vFov / 2);
+      mCam.position.set(0, posedCenter.y + 0.04, Math.max(3.15, neededDist));
+      mCam.lookAt(0, posedCenter.y, 0);
+      mCam.updateProjectionMatrix();
+
+      const loop = () => {
+        if (!stateObj.active) return;
+        const dt = Math.min(stateObj.clock.getDelta(), 0.05);
+        if (stateObj.mixer) stateObj.mixer.update(dt);
+        if (stateObj.root) {
+          stateObj.root.rotation.y = THREE.MathUtils.lerp(stateObj.root.rotation.y, -0.28 + stateObj.mouseX, dt * 4);
+        }
+        mRenderer.render(mScene, mCam);
+        stateObj.rafId = requestAnimationFrame(loop);
+      };
+      stateObj.rafId = requestAnimationFrame(loop);
+    } catch {
+      // fallback silencioso
+    }
+  }
+
+  setMenuCharacterActive(flag) {
+    if (!this.menuChar) return;
+    this.menuChar.active = Boolean(flag);
+    if (!flag && this.menuChar.rafId) {
+      cancelAnimationFrame(this.menuChar.rafId);
+      this.menuChar.rafId = null;
+    } else if (flag && !this.menuChar.rafId && this.menuChar.root) {
+      this.menuChar.clock.getDelta();
+      const st = this.menuChar;
+      const loop = () => {
+        if (!st.active) return;
+        const dt = Math.min(st.clock.getDelta(), 0.05);
+        if (st.mixer) st.mixer.update(dt);
+        if (st.root) st.root.rotation.y = THREE.MathUtils.lerp(st.root.rotation.y, -0.28 + st.mouseX, dt * 4);
+        st.renderer.render(st.scene, st.camera);
+        st.rafId = requestAnimationFrame(loop);
+      };
+      st.rafId = requestAnimationFrame(loop);
+    }
+  }
+
   /**
    * Retorna a miniatura PNG já capturada de uma arma (se disponível).
    */
@@ -292,41 +527,51 @@ class Weapon3DEngine {
    * e captura automaticamente uma miniatura PNG para o card da Loja.
    */
   async renderShopPreview(weaponId, containerEl) {
-    const cfg = window.CSWeapons?.[weaponId];
+    const cfg = this._resolvePreviewCfg(weaponId);
     if (!cfg || !containerEl) return;
+
+    const pw = Math.max(240, Math.round(containerEl.clientWidth || 340));
+    const ph = Math.max(180, Math.round(containerEl.clientHeight || 230));
 
     if (!this.preview) {
       const pRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
       pRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      pRenderer.setSize(300, 112);
+      pRenderer.setSize(pw, ph, false);
       pRenderer.outputColorSpace = THREE.SRGBColorSpace;
       pRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-      pRenderer.toneMappingExposure = 1.2;
+      pRenderer.toneMappingExposure = 1.28;
 
       const pScene = new THREE.Scene();
-      pScene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.5));
-      const pKey = new THREE.DirectionalLight(0xffffff, 2.0);
+      pScene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.6));
+      const pKey = new THREE.DirectionalLight(0xffffff, 2.15);
       pKey.position.set(2, 3, 2.5);
       pScene.add(pKey);
-      const pRim = new THREE.DirectionalLight(0xf97316, 0.9);
+      const pRim = new THREE.DirectionalLight(0xf97316, 1.0);
       pRim.position.set(-2.5, 1, -2);
       pScene.add(pRim);
 
-      const pCam = new THREE.PerspectiveCamera(36, 300 / 112, 0.05, 40);
-      pCam.position.set(0, 0.14, 1.55);
-      pCam.lookAt(0, 0, 0);
+      const pCam = new THREE.PerspectiveCamera(35, pw / ph, 0.05, 60);
 
       this.preview = { renderer: pRenderer, scene: pScene, camera: pCam, root: null, rafId: null, activeId: null };
+    } else {
+      this.preview.renderer.setSize(pw, ph, false);
+      this.preview.camera.aspect = pw / ph;
+      this.preview.camera.updateProjectionMatrix();
     }
 
     this.preview.activeId = weaponId;
+    // Limpa imediatamente o modelo anterior para não ficar "fantasma" durante o carregamento
+    if (this.preview.root) {
+      this.preview.scene.remove(this.preview.root);
+      this.preview.root = null;
+      this.preview.renderer.render(this.preview.scene, this.preview.camera);
+    }
     containerEl.innerHTML = '';
     this.preview.renderer.domElement.style.width = '100%';
     this.preview.renderer.domElement.style.height = '100%';
-    this.preview.renderer.domElement.style.objectFit = 'contain';
+    this.preview.renderer.domElement.style.display = 'block';
     containerEl.appendChild(this.preview.renderer.domElement);
 
-    // Carrega o GLB sob demanda para o preview (sem afetar a arma equipada)
     try {
       const gltf = await new Promise((resolve, reject) => {
         this.loader.load(cfg.file, resolve, undefined, reject);
@@ -338,26 +583,31 @@ class Weapon3DEngine {
       }
 
       const model = gltf.scene;
-      this._sanitizeModel(model, cfg);
-      const { mixer: pMixer, namedActions: pActs } = this._buildStandardActions(model, gltf, cfg);
-      if (pActs.idle) {
-        pActs.idle.reset().play();
-        pMixer.update(0.05);
+      if (!cfg.isSupply) {
+        this._sanitizeModel(model, cfg);
+        const { mixer: pMixer, namedActions: pActs } = this._buildStandardActions(model, gltf, cfg);
+        if (pActs.idle) {
+          pActs.idle.reset().play();
+          pMixer.update(0.05);
+        }
       }
 
-      const box = this._computeVisibleBox(model);
+      const box = cfg.isSupply ? new THREE.Box3().setFromObject(model) : this._computeVisibleBox(model);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const pScale = (cfg.previewScale || 1.35) / maxDim;
+      const pScale = 1.0 / maxDim;
       const pivot = new THREE.Group();
       model.scale.setScalar(pScale);
       model.position.sub(center.multiplyScalar(pScale));
       pivot.add(model);
-      // Enquadramento lateral 3/4 de vitrine
-      pivot.rotation.set(0.08, Math.PI * 0.42, 0);
+      pivot.rotation.set(cfg.isSupply ? 0.16 : 0.06, cfg.isSupply ? Math.PI * 0.24 : Math.PI * 0.42, 0);
       this.preview.scene.add(pivot);
       this.preview.root = pivot;
+
+      // Enquadramento matemático exato pela esfera envolvente (compatível com SkinnedMesh em 360°)
+      const normRadius = Math.max(0.55, (size.length() * pScale) * 0.58);
+      this._fitCameraToObject(this.preview.camera, pivot, cfg.isSupply ? 1.18 : 1.32, 0.1, normRadius);
 
       // Renderiza 1 frame e salva miniatura real para os cards da loja
       this.preview.renderer.render(this.preview.scene, this.preview.camera);

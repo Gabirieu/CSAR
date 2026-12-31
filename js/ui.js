@@ -221,9 +221,9 @@ window.CSUI = (() => {
       ].filter(Boolean).join(' ');
 
       const badgeText = item.equipped ? 'EQUIPADA' : (item.owned ? 'DISPONÍVEL' : `$${item.price}`);
-      const thumb = item.kind === 'weapon' && window.CSWeapon3D?.getThumbnail?.(item.id);
+      const thumb = window.CSWeapon3D?.getThumbnail?.(item.id);
       const visual = thumb
-        ? `<img src="${thumb}" alt="${escapeHtml(item.name)}" style="max-height:44px;max-width:100%;object-fit:contain;" />`
+        ? `<img src="${thumb}" alt="${escapeHtml(item.name)}" class="shop-card-thumb" />`
         : item.silhouette;
       return `
         <button type="button" class="${cls}" data-shop-id="${item.id}">
@@ -251,7 +251,7 @@ window.CSUI = (() => {
     if (!item) return;
     const previewEl = document.getElementById('insp-preview');
     previewEl.innerHTML = item.silhouette;
-    if (item.kind === 'weapon' && window.CSWeapon3D?.renderShopPreview) {
+    if (window.CSWeapon3D?.renderShopPreview) {
       window.CSWeapon3D.renderShopPreview(item.id, previewEl);
     } else if (window.CSWeapon3D?.stopShopPreview) {
       window.CSWeapon3D.stopShopPreview();
@@ -318,25 +318,112 @@ window.CSUI = (() => {
     }).join('');
   }
 
-  // ================= LOBBY DEDICADO =================
-  function updateLobby({ roomCode, players, playerId, isHost, statusText }) {
+  // ================= SALA ESTILO COMBAT ARMS (ALPHA vs BRAVO) =================
+  function updateLobby({ roomCode, roomName, maxPlayers, players, playerId, isHost, statusText }) {
+    const titleEl = document.getElementById('lobby-title');
     const codeEl = document.getElementById('lobby-code-display');
     const countEl = document.getElementById('lobby-count');
-    const listEl = document.getElementById('lobby-participants');
+    const maxEl = document.getElementById('lobby-max');
+    const alphaEl = document.getElementById('lobby-alpha-list');
+    const bravoEl = document.getElementById('lobby-bravo-list');
+    const alphaCnt = document.getElementById('alpha-count');
+    const bravoCnt = document.getElementById('bravo-count');
     const connEl = document.getElementById('lobby-conn-text');
+
+    if (titleEl && roomName) titleEl.textContent = roomName;
     if (codeEl) codeEl.textContent = roomCode || '----';
+    if (maxEl) maxEl.textContent = String(maxPlayers || 8);
     if (connEl && statusText) connEl.textContent = statusText;
 
-    const rows = Object.entries(players || {}).map(([id, p]) => ({ id, ...p }));
+    const rows = Object.entries(players || {}).map(([id, p], idx) => ({
+      id,
+      ...p,
+      team: p.team || (idx % 2 === 0 ? 'alpha' : 'bravo')
+    }));
     if (countEl) countEl.textContent = String(rows.length);
-    if (listEl) {
-      listEl.innerHTML = rows.map((p, idx) => `
-        <div class="lobby-player-row ${p.id === playerId ? 'me' : ''}">
+
+    const alpha = rows.filter(r => r.team === 'alpha');
+    const bravo = rows.filter(r => r.team === 'bravo');
+    const slotsPerTeam = Math.max(2, Math.ceil((maxPlayers || 8) / 2));
+
+    if (alphaCnt) alphaCnt.textContent = `${alpha.length}/${slotsPerTeam}`;
+    if (bravoCnt) bravoCnt.textContent = `${bravo.length}/${slotsPerTeam}`;
+
+    const renderTeam = (teamRows) => {
+      let html = teamRows.map((p) => `
+        <div class="ca-slot-row ${p.id === playerId ? 'me' : ''}">
           <span><strong>${escapeHtml(p.name)}</strong>${p.id === playerId ? ' (Você)' : ''}</span>
-          ${(idx === 0 || (p.id === playerId && isHost)) ? '<span class="role-tag">Anfitrião</span>' : '<span style="font-size:0.7rem;color:var(--success);">Pronto</span>'}
-        </div>
-      `).join('');
-    }
+          ${(p.isHost || (p.id === playerId && isHost)) ? '<span class="role-tag">Anfitrião</span>' : '<span style="font-size:0.7rem;color:var(--success);">Pronto</span>'}
+        </div>`).join('');
+      for (let i = teamRows.length; i < slotsPerTeam; i++) {
+        html += '<div class="ca-slot-row empty"><span>Slot disponível</span></div>';
+      }
+      return html;
+    };
+
+    if (alphaEl) alphaEl.innerHTML = renderTeam(alpha);
+    if (bravoEl) bravoEl.innerHTML = renderTeam(bravo);
+  }
+
+  const customSelectSyncers = [];
+
+  function upgradeCustomSelects() {
+    document.querySelectorAll('select').forEach((sel) => {
+      if (sel.dataset.csUpgraded) return;
+      sel.dataset.csUpgraded = '1';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'cs-select';
+      sel.parentNode.insertBefore(wrap, sel);
+      sel.classList.add('cs-select-native');
+      wrap.appendChild(sel);
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'cs-select-trigger';
+      const labelSpan = document.createElement('span');
+      trigger.appendChild(labelSpan);
+      trigger.insertAdjacentHTML('beforeend', '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>');
+      wrap.appendChild(trigger);
+
+      const menu = document.createElement('div');
+      menu.className = 'cs-select-menu';
+      wrap.appendChild(menu);
+
+      const sync = () => {
+        const currentOpt = sel.options[sel.selectedIndex];
+        labelSpan.textContent = currentOpt ? currentOpt.textContent : '';
+        menu.innerHTML = [...sel.options].map((opt) => `
+          <button type="button" class="cs-select-option ${opt.value === sel.value ? 'selected' : ''}" data-val="${escapeHtml(opt.value)}">${escapeHtml(opt.textContent)}</button>
+        `).join('');
+        menu.querySelectorAll('.cs-select-option').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sel.value = btn.dataset.val;
+            wrap.classList.remove('open');
+            sync();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        });
+      };
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = wrap.classList.contains('open');
+        document.querySelectorAll('.cs-select.open').forEach((el) => el.classList.remove('open'));
+        if (!isOpen) wrap.classList.add('open');
+      });
+
+      customSelectSyncers.push(sync);
+      sync();
+    });
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.cs-select.open').forEach((el) => el.classList.remove('open'));
+    });
+  }
+
+  function syncAllCustomSelects() {
+    customSelectSyncers.forEach((fn) => fn());
   }
 
   function initSettingsBindings() {
@@ -376,6 +463,7 @@ window.CSUI = (() => {
       document.querySelectorAll('#ch-color-swatches .color-swatch').forEach(sw => {
         sw.classList.toggle('active', sw.dataset.color.toLowerCase() === (prefs.chColor || '').toLowerCase());
       });
+      syncAllCustomSelects();
     };
 
     const readAndApply = () => {
@@ -443,10 +531,45 @@ window.CSUI = (() => {
       showToast('Configurações restauradas para o padrão.');
     });
 
-    document.getElementById('btn-open-help')?.addEventListener('click', () => openModal('help-modal'));
-    document.getElementById('btn-close-help')?.addEventListener('click', () => closeModal('help-modal'));
-    document.getElementById('btn-open-credits')?.addEventListener('click', () => openModal('credits-modal'));
-    document.getElementById('btn-close-credits')?.addEventListener('click', () => closeModal('credits-modal'));
+    // Codinome com Confirmar / Cancelar que só aparecem ao editar
+    const nameInput = document.getElementById('input-name');
+    const editActions = document.getElementById('operator-edit-actions');
+    const savedName = localStorage.getItem('csar_operator_name') || 'Sniper01';
+    let confirmedName = savedName;
+    if (nameInput) {
+      nameInput.value = confirmedName;
+      nameInput.addEventListener('input', () => {
+        const changed = nameInput.value.trim() !== confirmedName && nameInput.value.trim().length > 0;
+        editActions?.classList.toggle('visible', changed);
+      });
+    }
+    document.getElementById('btn-confirm-name')?.addEventListener('click', () => {
+      if (!nameInput) return;
+      const val = nameInput.value.trim() || 'Operador';
+      confirmedName = val;
+      nameInput.value = val;
+      try { localStorage.setItem('csar_operator_name', val); } catch { /* noop */ }
+      editActions?.classList.remove('visible');
+      showToast(`Codinome atualizado: ${val}`);
+    });
+    document.getElementById('btn-cancel-name')?.addEventListener('click', () => {
+      if (!nameInput) return;
+      nameInput.value = confirmedName;
+      editActions?.classList.remove('visible');
+    });
+
+    // Sub-abas internas dentro das páginas de Configurações (Controles, Como Jogar, etc.)
+    document.querySelectorAll('.subtabs-bar').forEach(bar => {
+      bar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-subtab]');
+        if (!btn) return;
+        const pane = bar.closest('.settings-pane');
+        if (!pane) return;
+        const target = btn.dataset.subtab;
+        bar.querySelectorAll('.subtab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        pane.querySelectorAll('.subtab-pane').forEach(p => p.classList.toggle('active', p.dataset.subpane === target));
+      });
+    });
 
     // Categorias da loja
     document.getElementById('shop-cats')?.addEventListener('click', (e) => {
@@ -463,26 +586,57 @@ window.CSUI = (() => {
       const thumb = wid && window.CSWeapon3D?.getThumbnail?.(wid);
       const cardSil = document.querySelector(`[data-shop-id="${wid}"] .shop-card-sil`);
       if (thumb && cardSil) {
-        cardSil.innerHTML = `<img src="${thumb}" alt="" style="max-height:44px;max-width:100%;object-fit:contain;" />`;
+        cardSil.innerHTML = `<img src="${thumb}" alt="" class="shop-card-thumb" />`;
       }
     });
 
+    upgradeCustomSelects();
     syncForm();
     applyPrefs();
   }
 
+  const LOADING_TIPS = [
+    'Pressione B durante a partida para abrir o Catálogo Tático.',
+    'Personalize cor, espessura e abertura da mira na aba Mira em Configurações.',
+    'Na Sniper, ative o Scope para zoom óptico de 2.2x na câmera.',
+    'Você pode iniciar uma sala sozinho para treinar enquanto outros jogadores entram.'
+  ];
+
   function finishLoading() {
     const fill = document.getElementById('loading-fill');
-    const text = document.getElementById('loading-text');
+    const pct = document.getElementById('loading-pct');
+    const tip = document.getElementById('loading-tip');
     const screen = document.getElementById('loading-screen');
-    if (fill) fill.style.width = '100%';
-    if (text) text.textContent = 'Pronto.';
-    setTimeout(() => { if (screen) screen.classList.add('hidden'); }, 240);
+    if (tip) tip.textContent = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+
+    let progress = 25;
+    const step = setInterval(() => {
+      progress = Math.min(100, progress + 25);
+      if (fill) fill.style.width = `${progress}%`;
+      if (pct) pct.textContent = `${progress}%`;
+      if (progress >= 100) {
+        clearInterval(step);
+        setTimeout(() => { if (screen) screen.classList.add('hidden'); }, 220);
+      }
+    }, 180);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     initSettingsBindings();
     finishLoading();
+
+    // Inicializa personagem 3D do menu e pré-carrega miniaturas da Loja assim que Three.js estiver pronto
+    const startMenu3D = () => {
+      const charCanvas = document.getElementById('menu-character-canvas');
+      if (window.CSWeapon3D?.initMenuCharacter && charCanvas) {
+        window.CSWeapon3D.initMenuCharacter(charCanvas);
+      }
+      if (window.CSWeapon3D?.preloadAllThumbnails) {
+        setTimeout(() => window.CSWeapon3D.preloadAllThumbnails(), 700);
+      }
+    };
+    if (window.CSWeapon3D) startMenu3D();
+    else window.addEventListener('cs-weapon3d-ready', startMenu3D, { once: true });
   });
 
   return {

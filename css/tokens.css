@@ -36,9 +36,9 @@
   --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.62);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
 
-  /* Typography */
-  --font-display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
-  --font-ui: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  /* Typography (Hellhop-inspired bold geometric FPS display + clean UI) */
+  --font-display: 'Russo One', 'Chakra Petch', 'Bahnschrift', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Chakra Petch', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   /* Radii */

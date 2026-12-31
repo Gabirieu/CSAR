@@ -14,9 +14,13 @@
     matchTimerId: null,
 
     // Equipped slots (Primary + Secondary)
-    slots: { primary: 'csar-3d-07', secondary: 'csar-3d-01' },
+    slots: { primary: 'm4-nova', secondary: 'usps-mk1' },
     activeSlot: 'primary',
-    owned: new Set(['csar-3d-01', 'csar-3d-07']),
+    owned: new Set(['usps-mk1', 'm4-nova']),
+    roomName: 'Arena Tática',
+    roomMaxPlayers: 8,
+    isHost: false,
+    myTeam: 'alpha',
     ammo: {},
     scoped: false,
     reloading: false,
@@ -147,7 +151,7 @@
     if (state.inGame) {
       equipActiveWeapon();
       if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
-        window.CSWeapon3D.preloadWeapons(['csar-3d-01', 'csar-3d-07', 'csar-3d-05', 'csar-3d-09']);
+        window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
       }
     }
   });
@@ -210,6 +214,12 @@
     ammoResEl.textContent = `/ ${a.reserve}`;
     hpValEl.textContent = state.hp;
     armorValEl.textContent = state.armor;
+    const hpBar = document.getElementById('hp-bar-fill');
+    const arBar = document.getElementById('armor-bar-fill');
+    const amBar = document.getElementById('ammo-bar-fill');
+    if (hpBar) hpBar.style.width = `${Math.max(0, Math.min(100, state.hp))}%`;
+    if (arBar) arBar.style.width = `${Math.max(0, Math.min(100, state.armor))}%`;
+    if (amBar) amBar.style.width = `${Math.max(0, Math.min(100, (a.mag / Math.max(1, w.magSize)) * 100))}%`;
     hudMoney.textContent = `$${state.money}`;
     shopBalance.textContent = `$${state.money}`;
     hudKills.textContent = state.kills;
@@ -669,6 +679,7 @@
     state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
 
     CSAudio.stopMenuMusic();
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
     menuScreen.style.display = 'none';
     gameScreen.style.display = 'block';
     hudRoomCode.textContent = code;
@@ -679,7 +690,7 @@
     initCameraAndAI();
     equipActiveWeapon();
     if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
-      window.CSWeapon3D.preloadWeapons(['csar-3d-01', 'csar-3d-07', 'csar-3d-05', 'csar-3d-09']);
+      window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
     }
   }
 
@@ -692,6 +703,7 @@
     if (window.CSUI) CSUI.closeAllModals();
     document.getElementById('lobby-screen')?.classList.remove('open');
     menuScreen.style.display = 'flex'; setMenuStatus(''); CSAudio.startMenuMusic();
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(true);
   }
 
   // EVENTS
@@ -710,34 +722,31 @@
     if (span) span.textContent = on ? 'SFX: ON' : 'SFX: OFF';
   });
 
-  function openLobbyForRoom(code, isHost) {
+  function openLobbyForRoom(code, isHost, roomName = '', maxPlayers = 8) {
     state.mode = 'multi';
     state.roomCode = code;
+    state.isHost = Boolean(isHost);
+    state.roomName = roomName || `Sala ${code}`;
+    state.roomMaxPlayers = Number(maxPlayers) || 8;
+    state.myTeam = isHost ? 'alpha' : 'bravo';
     state.playerName = nameInput.value.trim() || 'Operador';
-    state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
+    state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, team: state.myTeam, isHost: state.isHost, lastSeen: Date.now() } };
+    if (window.CSUI) CSUI.closeAllModals();
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
     menuScreen.style.display = 'none';
     document.getElementById('lobby-screen')?.classList.add('open');
     if (window.CSUI) {
       CSUI.setMenuConnStatus('online', `Sala ${code}`);
-      CSUI.updateLobby({ roomCode: code, players: state.players, playerId: state.playerId, isHost, statusText: 'Conectado' });
+      CSUI.updateLobby({
+        roomCode: code, roomName: state.roomName, maxPlayers: state.roomMaxPlayers,
+        players: state.players, playerId: state.playerId, isHost: state.isHost, statusText: 'Conectado'
+      });
     }
   }
 
-  // Navegador de Salas Abertas (Entrar em Sala)
-  const panelOperator = document.getElementById('panel-operator');
-  const panelRooms = document.getElementById('panel-rooms');
-  const roomsListEl = document.getElementById('rooms-browser-list');
+  // Lista de Salas / Servidores (Modal estilo CS 1.6 / Crossfire)
+  const roomsTbody = document.getElementById('rooms-browser-tbody');
   const roomsStatusEl = document.getElementById('rooms-browser-status');
-
-  function showMenuRightPanel(which) {
-    panelOperator?.classList.toggle('active', which === 'operator');
-    panelRooms?.classList.toggle('active', which === 'rooms');
-    if (which === 'rooms') {
-      startRoomsBrowser();
-    } else {
-      CSMultiplayer.stopDiscovery?.();
-    }
-  }
 
   function joinRoomByCode(code) {
     const clean = String(code || '').trim().toUpperCase();
@@ -752,64 +761,106 @@
       onMessage: msg => {
         handleMultiplayerMessage(msg);
         if (document.getElementById('lobby-screen')?.classList.contains('open') && window.CSUI) {
-          CSUI.updateLobby({ roomCode: clean, players: state.players, playerId: state.playerId, isHost: false, statusText: 'Conectado' });
+          CSUI.updateLobby({
+            roomCode: clean, roomName: state.roomName, maxPlayers: state.roomMaxPlayers,
+            players: state.players, playerId: state.playerId, isHost: false, statusText: 'Conectado'
+          });
         }
       },
-      onConnected: () => openLobbyForRoom(clean, false)
+      onConnected: () => openLobbyForRoom(clean, false, `Sala ${clean}`, 8)
     });
   }
 
   function startRoomsBrowser() {
-    if (!roomsListEl || !roomsStatusEl) return;
+    if (!roomsTbody || !roomsStatusEl) return;
     CSMultiplayer.discoverRooms?.({
       onStatus: (msg) => { roomsStatusEl.textContent = msg; },
       onUpdate: (list) => {
         if (!list || list.length === 0) {
-          roomsListEl.innerHTML = '<div class="rooms-empty">Nenhuma sala aberta no momento. Crie uma nova sala ou entre usando um código.</div>';
+          roomsTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary);">Nenhuma sala aberta no momento. Clique em Criar Sala ou entre com um código.</td></tr>';
           return;
         }
-        roomsListEl.innerHTML = list.map(r => `
-          <div class="room-browser-card">
-            <div class="room-browser-info">
-              <strong>SALA ${escapeHtml(r.code)}</strong>
-              <small>Anfitrião: ${escapeHtml(r.host || 'Operador')} • ${r.players || 1} online</small>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" data-quick-join="${escapeHtml(r.code)}">Entrar</button>
-          </div>
+        roomsTbody.innerHTML = list.map(r => `
+          <tr>
+            <td style="font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;">${escapeHtml(r.code)}</td>
+            <td><strong>${escapeHtml(r.name || 'Sala ' + r.code)}</strong></td>
+            <td>${escapeHtml(r.host || 'Operador')}</td>
+            <td class="num">${r.players || 1}/${r.maxPlayers || 8}</td>
+            <td class="num">${r.hasPassword ? 'Com Senha' : 'Aberta'}</td>
+            <td class="num"><button type="button" class="btn btn-primary btn-sm" data-quick-join="${escapeHtml(r.code)}">Entrar</button></td>
+          </tr>
         `).join('');
-        roomsListEl.querySelectorAll('[data-quick-join]').forEach(btn => {
+        roomsTbody.querySelectorAll('[data-quick-join]').forEach(btn => {
           btn.addEventListener('click', () => { CSAudio.init(); joinRoomByCode(btn.dataset.quickJoin); });
         });
       }
     });
   }
 
-  document.getElementById('btn-focus-join')?.addEventListener('click', () => showMenuRightPanel('rooms'));
-  document.getElementById('btn-back-operator')?.addEventListener('click', () => showMenuRightPanel('operator'));
+  // Botões de abrir/fechar Pop-up Criar Sala e Lista de Salas
+  document.getElementById('btn-open-create-modal')?.addEventListener('click', () => window.CSUI?.openModal('create-room-modal'));
+  document.getElementById('btn-close-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
+  document.getElementById('btn-cancel-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
+
+  document.getElementById('btn-open-server-browser')?.addEventListener('click', () => {
+    window.CSUI?.openModal('server-browser-modal');
+    startRoomsBrowser();
+  });
+  document.getElementById('btn-close-browser')?.addEventListener('click', () => {
+    CSMultiplayer.stopDiscovery?.();
+    window.CSUI?.closeModal('server-browser-modal');
+  });
+  document.getElementById('btn-browser-create')?.addEventListener('click', () => {
+    CSMultiplayer.stopDiscovery?.();
+    window.CSUI?.closeModal('server-browser-modal');
+    window.CSUI?.openModal('create-room-modal');
+  });
   document.getElementById('btn-refresh-rooms')?.addEventListener('click', () => startRoomsBrowser());
 
+  // Gerar Sala (pop-up Criar Sala)
   btnCreate.addEventListener('click', () => {
-    CSAudio.init(); const code = generateRoomCode(); const name = nameInput.value.trim() || 'Operador';
-    showMenuRightPanel('operator');
-    setMenuStatus(`Criando sala ${code}...`);
+    CSAudio.init();
+    const code = generateRoomCode();
+    const name = nameInput.value.trim() || 'Operador';
+    const rName = document.getElementById('create-room-name')?.value.trim() || `Sala ${code}`;
+    const rMax = Number(document.getElementById('create-room-max')?.value || 8);
+    const rPass = document.getElementById('create-room-pass')?.value || '';
+
+    window.CSUI?.closeModal('create-room-modal');
+    setMenuStatus(`Gerando sala ${code}...`);
     if (window.CSUI) CSUI.setMenuConnStatus('warn', 'Conectando...');
     CSMultiplayer.connect({
       room: code, playerId: state.playerId, playerName: name, host: true,
+      roomName: rName, maxPlayers: rMax, password: rPass,
       onStatus: s => { setMenuStatus(s); if (window.CSUI) CSUI.setMenuConnStatus('warn', s); },
       onError: e => { setMenuStatus(e, true); if (window.CSUI) CSUI.setMenuConnStatus('error', 'Erro de conexão'); },
       onMessage: msg => {
         handleMultiplayerMessage(msg);
         if (document.getElementById('lobby-screen')?.classList.contains('open') && window.CSUI) {
-          CSUI.updateLobby({ roomCode: code, players: state.players, playerId: state.playerId, isHost: true, statusText: 'Conectado' });
+          CSUI.updateLobby({
+            roomCode: code, roomName: state.roomName, maxPlayers: state.roomMaxPlayers,
+            players: state.players, playerId: state.playerId, isHost: true, statusText: 'Conectado'
+          });
         }
       },
-      onConnected: () => openLobbyForRoom(code, true)
+      onConnected: () => openLobbyForRoom(code, true, rName, rMax)
     });
   });
 
   btnJoin.addEventListener('click', () => {
     CSAudio.init();
     joinRoomByCode(roomInput.value);
+  });
+
+  document.getElementById('btn-lobby-swap')?.addEventListener('click', () => {
+    state.myTeam = state.myTeam === 'alpha' ? 'bravo' : 'alpha';
+    if (state.players[state.playerId]) state.players[state.playerId].team = state.myTeam;
+    if (window.CSUI) {
+      CSUI.updateLobby({
+        roomCode: state.roomCode, roomName: state.roomName, maxPlayers: state.roomMaxPlayers,
+        players: state.players, playerId: state.playerId, isHost: state.isHost, statusText: 'Conectado'
+      });
+    }
   });
 
   document.getElementById('btn-lobby-start')?.addEventListener('click', () => {
@@ -820,6 +871,7 @@
     CSMultiplayer.disconnect();
     document.getElementById('lobby-screen')?.classList.remove('open');
     menuScreen.style.display = 'flex';
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(true);
     if (window.CSUI) CSUI.setMenuConnStatus('', 'Pronto');
   });
   document.getElementById('btn-lobby-copy')?.addEventListener('click', async () => {
@@ -839,7 +891,9 @@
   btnScope.addEventListener('pointerdown', e => { e.preventDefault(); setScoped(!state.scoped); });
 
   btnOpenShop.addEventListener('click', () => { stopAutoFire(); renderShop(); shopModal.classList.add('open'); });
-  btnCloseShop.addEventListener('click', () => { if (window.CSUI) CSUI.closeModal('shop-modal'); else shopModal.classList.remove('open'); });
+  const closeShop = () => { if (window.CSUI) CSUI.closeModal('shop-modal'); else shopModal.classList.remove('open'); };
+  btnCloseShop.addEventListener('click', closeShop);
+  document.getElementById('btn-close-shop-bottom')?.addEventListener('click', closeShop);
 
   btnExit.addEventListener('click', () => { stopAutoFire(); if (window.CSUI) CSUI.openModal('confirm-exit-modal'); else exitGame(); });
   document.getElementById('btn-cancel-exit')?.addEventListener('click', () => window.CSUI?.closeModal('confirm-exit-modal'));

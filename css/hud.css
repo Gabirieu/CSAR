@@ -76,17 +76,18 @@
 
 .radar-box {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   pointer-events: auto;
 }
 #radar-canvas {
-  width: 78px;
-  height: 78px;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: rgba(8, 13, 22, 0.76);
-  border: 1.5px solid var(--border-strong);
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.24), 0 8px 20px rgba(0, 0, 0, 0.45);
+  background: rgba(8, 13, 22, 0.8);
+  border: 2px solid var(--border-strong);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28), 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 .pill-xs {
@@ -252,126 +253,231 @@
   white-space: nowrap;
 }
 
-/* BOTTOM CONTROLS (mais para dentro e mais confortáveis) */
+/* BOTTOM CONTROLS — Arco ergonômico de polegares (estilo FPS mobile AAA) */
 .hud-left {
   position: absolute;
-  left: max(26px, env(safe-area-inset-left));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  left: max(24px, env(safe-area-inset-left));
+  bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 26;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-start;
   transform: scale(var(--hud-scale));
   transform-origin: bottom left;
+  pointer-events: none;
 }
-.left-btns { display: flex; gap: 11px; }
+.hud-left > * { pointer-events: auto; }
+.left-btns {
+  position: relative;
+  width: 260px;
+  height: 215px;
+  pointer-events: none;
+}
+.left-btns .ctrl-btn { pointer-events: auto; }
 
 .ctrl-btn {
-  width: 60px;
-  height: 60px;
+  position: absolute;
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
-  background: var(--bg-glass);
-  border: 1.5px solid var(--border-strong);
+  background: linear-gradient(165deg, rgba(16, 24, 38, 0.88), rgba(8, 12, 20, 0.94));
+  border: 2.5px solid var(--border-strong);
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 0.56rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   cursor: pointer;
-  transition: transform 0.1s, border-color 0.14s;
+  transition: transform 0.1s, border-color 0.14s, background 0.14s;
 }
-.ctrl-btn:active { transform: scale(0.9); }
-#btn-reload { border-color: var(--accent-border); color: #fed7aa; }
-#btn-switch { border-color: var(--cyan-border); color: #a5f3fc; }
-#btn-scope { border-color: rgba(16, 185, 129, 0.65); color: #a7f3d0; display: none; }
-#btn-scope.active { background: rgba(16, 185, 129, 0.32); border-color: var(--success); color: #fff; }
+.ctrl-btn svg { width: 24px; height: 24px; }
+.ctrl-btn:active { transform: scale(0.91); }
 
-.vitals-pill {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  padding: 4px 10px;
+/* Posicionamento em arco: Recarga (superior esquerdo), Troca de arma (grande, mais ao centro) e Scope */
+#btn-reload {
+  left: 24px;
+  bottom: 112px;
+  width: 88px;
+  height: 88px;
+  border-color: var(--accent-border);
+  color: #fed7aa;
+}
+#btn-switch {
+  left: 132px;
+  bottom: 8px;
+  width: 108px;
+  height: 108px;
+  font-size: 0.78rem;
+  border-color: var(--cyan-border);
+  color: #a5f3fc;
+}
+#btn-switch svg { width: 28px; height: 28px; }
+#btn-scope {
+  left: 136px;
+  bottom: 132px;
+  width: 78px;
+  height: 78px;
+  font-size: 0.68rem;
+  border-color: rgba(16, 185, 129, 0.75);
+  color: #a7f3d0;
+  display: none;
+}
+#btn-scope.active { background: rgba(16, 185, 129, 0.35); border-color: var(--success); color: #fff; }
+
+/* Painel Profissional de Vida & Colete com barras de progresso */
+.vitals-panel {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, rgba(10, 15, 24, 0.86), rgba(14, 21, 34, 0.78));
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--success);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.vital-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 82px;
+}
+.vital-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 6px;
   font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.92rem;
   font-variant-numeric: tabular-nums;
 }
-.vitals-pill .vital-item { display: inline-flex; align-items: center; gap: 4px; }
-.vitals-pill .hp { color: var(--success); }
-.vitals-pill .ar { color: var(--cyan); }
+.vital-head.hp { color: var(--success); }
+.vital-head.ar { color: var(--cyan); }
+.vital-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.vital-bar-fill { height: 100%; width: 100%; transition: width 0.2s var(--ease-out); }
+.vital-bar-fill.hp { background: linear-gradient(90deg, #10b981, #34d399); }
+.vital-bar-fill.ar { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
 
 .hud-right {
   position: absolute;
-  right: max(26px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
   z-index: 26;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
+  gap: 14px;
   transform: scale(var(--hud-scale));
   transform-origin: bottom right;
+  pointer-events: none;
 }
+.hud-right > * { pointer-events: auto; }
 
 #btn-fire {
-  width: 82px;
-  height: 82px;
+  width: 116px;
+  height: 116px;
+  margin-right: clamp(58px, 6.5vw, 118px);
+  margin-bottom: clamp(16px, 2.8vh, 34px);
   border-radius: 50%;
-  border: 2px solid rgba(249, 115, 22, 0.88);
-  background: radial-gradient(circle, rgba(249, 115, 22, 0.68) 0%, rgba(154, 52, 18, 0.82) 100%);
+  border: 3px solid rgba(251, 146, 60, 0.96);
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.82) 0%, rgba(154, 52, 18, 0.92) 100%);
   color: #fff;
   font-family: var(--font-display);
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.9px;
+  font-size: 0.82rem;
+  letter-spacing: 1.2px;
   text-transform: uppercase;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  box-shadow: 0 0 24px rgba(249, 115, 22, 0.36);
+  gap: 5px;
+  box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.2), 0 12px 32px rgba(249, 115, 22, 0.45);
   cursor: pointer;
 }
-#btn-fire:active, #btn-fire.firing { transform: scale(0.91); background: rgba(249, 115, 22, 0.94); }
+#btn-fire svg { width: 34px; height: 34px; }
+#btn-fire:active, #btn-fire.firing { transform: scale(0.91); background: rgba(249, 115, 22, 0.98); }
 
-.ammo-pill {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-sm);
-  padding: 4px 10px;
+/* Painel Profissional de Munição & Arma */
+.ammo-panel {
+  min-width: 158px;
+  padding: 8px 14px;
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, rgba(10, 15, 24, 0.88), rgba(16, 24, 38, 0.8));
+  border: 1px solid var(--border-strong);
+  border-right: 3px solid var(--accent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
   text-align: right;
-  font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  min-width: 82px;
 }
-.ammo-pill .wtag { display: block; font-size: 0.58rem; color: var(--accent-amber); letter-spacing: 1px; }
-.ammo-pill small { font-size: 0.68rem; color: var(--text-secondary); }
-#reload-progress { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 2px; margin-top: 4px; overflow: hidden; display: none; }
-#reload-progress-fill { width: 0%; height: 100%; background: var(--accent); }
+.ammo-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ammo-panel .wtag {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  color: var(--accent-amber);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.ammo-readout {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.ammo-readout small { font-size: 0.78rem; color: var(--text-secondary); }
+.ammo-bar-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.ammo-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-amber));
+  transition: width 0.12s ease-out;
+}
+#reload-progress { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 2px; margin-top: 5px; overflow: hidden; display: none; }
+#reload-progress-fill { width: 0%; height: 100%; background: var(--cyan); }
 
 /* Mobile Landscape Ergonomics (16:9 & 20:9) */
 @media (max-height: 440px) and (orientation: landscape) {
   .hud-top { top: max(8px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); }
-  .hud-left { left: max(18px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); }
-  .hud-right { right: max(18px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
-  #radar-canvas { width: 62px; height: 62px; }
+  .hud-left { left: max(16px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hud-right { right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  #radar-canvas { width: 78px; height: 78px; }
   .match-strip { padding: 3px 10px; gap: 8px; font-size: 0.7rem; }
-  .ctrl-btn { width: 52px; height: 52px; font-size: 0.5rem; }
-  .left-btns { gap: 8px; }
-  #btn-fire { width: 70px; height: 70px; font-size: 0.56rem; }
-  .vitals-pill, .ammo-pill { padding: 3px 8px; font-size: 0.74rem; }
+  .left-btns { width: 205px; height: 158px; }
+  .ctrl-btn { font-size: 0.56rem; }
+  .ctrl-btn svg { width: 19px; height: 19px; }
+  #btn-reload { left: 12px; bottom: 82px; width: 68px; height: 68px; }
+  #btn-switch { left: 96px; bottom: 4px; width: 84px; height: 84px; font-size: 0.62rem; }
+  #btn-switch svg { width: 22px; height: 22px; }
+  #btn-scope { left: 100px; bottom: 96px; width: 60px; height: 60px; font-size: 0.54rem; }
+  #btn-fire { width: 92px; height: 92px; margin-right: 44px; margin-bottom: 10px; font-size: 0.66rem; }
+  #btn-fire svg { width: 26px; height: 26px; }
+  .vitals-panel { padding: 6px 10px; }
+  .vital-block { min-width: 68px; }
+  .ammo-panel { min-width: 132px; padding: 6px 10px; }
 }
