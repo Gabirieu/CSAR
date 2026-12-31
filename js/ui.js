@@ -303,19 +303,27 @@ window.CSUI = (() => {
     if (timeEl) timeEl.textContent = timerText || '03:00';
     if (cntEl) cntEl.textContent = String(rows.length);
 
-    tbody.innerHTML = rows.map((p, idx) => {
+    tbody.replaceChildren(...rows.map((p, idx) => {
       const kd = p.deaths > 0 ? (p.kills / p.deaths).toFixed(2) : String(p.kills || 0);
       const lat = typeof p.latency === 'number' ? `${p.latency} ms` : '--';
-      return `
-        <tr class="${p.id === playerId ? 'me' : ''}">
-          <td>#${idx + 1}</td>
-          <td>${escapeHtml(p.name)}${p.id === playerId ? ' (Você)' : ''}</td>
-          <td class="num">${p.kills || 0}</td>
-          <td class="num">${p.deaths || 0}</td>
-          <td class="num">${kd}</td>
-          <td class="num">${lat}</td>
-        </tr>`;
-    }).join('');
+      const tr = document.createElement('tr');
+      if (p.id === playerId) tr.className = 'me';
+      const cells = [
+        [`#${idx + 1}`, ''],
+        [`${p.name || 'Operador'}${p.id === playerId ? ' (Você)' : ''}`, ''],
+        [String(p.kills || 0), 'num'],
+        [String(p.deaths || 0), 'num'],
+        [kd, 'num'],
+        [lat, 'num']
+      ];
+      cells.forEach(([txt, cls]) => {
+        const td = document.createElement('td');
+        if (cls) td.className = cls;
+        td.textContent = txt;
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
   }
 
   // ================= SALA ESTILO COMBAT ARMS (ALPHA vs BRAVO) =================
@@ -350,19 +358,38 @@ window.CSUI = (() => {
     if (bravoCnt) bravoCnt.textContent = `${bravo.length}/${slotsPerTeam}`;
 
     const renderTeam = (teamRows) => {
-      let html = teamRows.map((p) => `
-        <div class="ca-slot-row ${p.id === playerId ? 'me' : ''}">
-          <span><strong>${escapeHtml(p.name)}</strong>${p.id === playerId ? ' (Você)' : ''}</span>
-          ${(p.isHost || (p.id === playerId && isHost)) ? '<span class="role-tag">Anfitrião</span>' : '<span style="font-size:0.7rem;color:var(--success);">Pronto</span>'}
-        </div>`).join('');
+      const nodes = teamRows.map((p) => {
+        const row = document.createElement('div');
+        row.className = `ca-slot-row${p.id === playerId ? ' me' : ''}`;
+        const sp = document.createElement('span');
+        const st = document.createElement('strong');
+        st.textContent = p.name || 'Operador';
+        sp.appendChild(st);
+        if (p.id === playerId) sp.appendChild(document.createTextNode(' (Você)'));
+        const badge = document.createElement('span');
+        if (p.isHost || (p.id === playerId && isHost)) {
+          badge.className = 'role-tag';
+          badge.textContent = 'Anfitrião';
+        } else {
+          badge.style.cssText = 'font-size:0.7rem;color:var(--success);';
+          badge.textContent = 'Pronto';
+        }
+        row.append(sp, badge);
+        return row;
+      });
       for (let i = teamRows.length; i < slotsPerTeam; i++) {
-        html += '<div class="ca-slot-row empty"><span>Slot disponível</span></div>';
+        const empty = document.createElement('div');
+        empty.className = 'ca-slot-row empty';
+        const sp = document.createElement('span');
+        sp.textContent = 'Slot disponível';
+        empty.appendChild(sp);
+        nodes.push(empty);
       }
-      return html;
+      return nodes;
     };
 
-    if (alphaEl) alphaEl.innerHTML = renderTeam(alpha);
-    if (bravoEl) bravoEl.innerHTML = renderTeam(bravo);
+    if (alphaEl) alphaEl.replaceChildren(...renderTeam(alpha));
+    if (bravoEl) bravoEl.replaceChildren(...renderTeam(bravo));
   }
 
   const customSelectSyncers = [];
@@ -766,7 +793,11 @@ window.CSUI = (() => {
       const thumb = wid && window.CSWeapon3D?.getThumbnail?.(wid);
       const cardSil = document.querySelector(`[data-shop-id="${wid}"] .shop-card-sil`);
       if (thumb && cardSil) {
-        cardSil.innerHTML = `<img src="${thumb}" alt="" class="shop-card-thumb" />`;
+        const img = document.createElement('img');
+        img.src = thumb;
+        img.alt = '';
+        img.className = 'shop-card-thumb';
+        cardSil.replaceChildren(img);
       }
     });
 

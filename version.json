@@ -1,15 +1,15 @@
 {
-  "version": "a8cae2fa9",
-  "build": 9,
-  "builtAt": "2026-12-31T22:12:06.329Z",
-  "label": "31/12/2026 19:12",
+  "version": "9a9d3414d",
+  "build": 10,
+  "builtAt": "2026-12-31T22:21:14.358Z",
+  "label": "31/12/2026 19:21",
   "integrity": {
-    "js/game.js": "446f699a8a8c2600",
-    "js/multiplayer.js": "99379e9a5ac1d001",
+    "js/game.js": "f70622835eb12de9",
+    "js/multiplayer.js": "0322b59a4a92d9f2",
     "js/audio.js": "dda0902c2808854a",
     "js/weapon3d.js": "884673640e9085ca",
     "js/weapons.js": "e63fdade5f312765",
-    "js/updater.js": "4df210737e5eab1f",
+    "js/updater.js": "53409beacf0e7b18",
     "js/shield.js": "0cf3bbcdd8145d79"
   }
 }

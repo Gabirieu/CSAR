@@ -1,37 +1,35 @@
-# Guia de Execução Local e Publicação — CSAR
+# CSAR — Guia de Publicação (Cloudflare Pages e Netlify)
 
-## 1. Execução Local (Windows)
+**Produção:** https://csar.fgdhub.com  
+**Repositório:** https://github.com/Gabirieu/CSAR (`main`)  
+**Assinatura:** Desenvolvido pela FGDeveloper’s
 
-**Nunca abra `index.html` diretamente via `file://`**, pois o navegador bloqueia ES Modules (`js/weapon3d.js`) e o carregamento dos `.glb` por política de CORS.
+## 1. Cloudflare Pages (Principal)
 
-Execute:
-```bat
-INICIAR.bat
-```
-- O script detecta automaticamente Python 3 ou Node.js, inicia o servidor HTTP em `http://127.0.0.1:4173` e abre o navegador.
+No painel do projeto em **Settings → Builds & deployments**:
+- **Production branch:** `main`
+- **Build command:** `npm run build`
+- **Build output directory:** `.`
+- **Node.js version:** `22` (ou padrão >= 22.18)
+
+O comando `npm run build` executa `scripts/gerar-versao.mjs`, que:
+1. Lê `CF_PAGES_COMMIT_SHA` (hash do commit), contagem de commits e data/hora em `America/Sao_Paulo`.
+2. Gera `version.json` com hashes SHA-256 dos módulos principais.
+3. Atualiza `<meta name="fgd-versao">`, os `?v=<hash>` no `index.html` e `CACHE_NAME` no `sw.js`.
+
+## 2. Netlify (Compatibilidade)
+
+Já configurado em `netlify.toml` (`command = "npm run build"`, `publish = "."`) com todos os headers de segurança e cache equivalentes ao `_headers`.
+
+## 3. Política de Cache em Produção
+
+- `/version.json` e `/sw.js`: `no-store, no-cache, must-revalidate` (detecção imediata de novas versões).
+- `/index.html`, `/js/*`, `/css/*`: `no-cache, must-revalidate` + query `?v=<hash>`.
+- `/assets/*` (`.glb`, `.mp3`, `.webp`, `.png`): `public, max-age=604800, immutable` + `Cross-Origin-Resource-Policy: same-origin`.
+
+## 4. Recuperação / Rollback
+
+Em caso de regressão em produção, basta acionar **Rollback to this deployment** no painel do Cloudflare Pages (instantâneo); o `version.json` do deploy anterior dispara automaticamente a pílula de atualização nos clientes abertos.
 
 ---
-
-## 2. Publicação no Cloudflare Pages (`csar.fgdhub.com`)
-
-O projeto é 100% estático e não requer etapa de build nem backend:
-
-- **Framework preset:** `None`
-- **Build command:** *(vazio)*
-- **Build output directory:** `.` (raiz do repositório)
-- **Domínio personalizado:** `csar.fgdhub.com`
-
-Arquivos aplicados automaticamente pelo Cloudflare Pages:
-- **`_headers`:** CSP liberando Three.js, TensorFlow.js, COCO-SSD e brokers MQTT WSS; `Permissions-Policy: camera=(self), fullscreen=(self)`; cache imutável de 7 dias para `/assets/models-3d/*`.
-- **`_redirects`:** fallback estático.
-- **Open Graph:** `assets/og/og-image.jpg` (1200×630) configurado em `index.html` para `https://csar.fgdhub.com/assets/og/og-image.jpg`.
-
----
-
-## 3. Compatibilidade com Netlify
-
-O arquivo `netlify.toml` na raiz já define `publish = "."` e os cabeçalhos de segurança e cache equivalentes.
-
----
-
-Desenvolvido pela [FGDeveloper’s](https://fgdhub.com).
+*Desenvolvido pela FGDeveloper’s.*

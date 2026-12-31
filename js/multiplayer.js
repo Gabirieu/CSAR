@@ -54,18 +54,109 @@ window.CSMultiplayer = (() => {
     return JSON.stringify({ e2e: 1, iv: b64(iv), ct: b64(ct) });
   }
 
+  const MAX_PAYLOAD_BYTES = 4096;
+  const ALLOWED_TYPES = new Set(['JOIN', 'SYNC', 'START_MATCH', 'HIT', 'ELIMINATED', 'PING', 'LEAVE']);
+  const rateBuckets = new Map();
+
+  function cleanStr(v, maxLen = 24, fallback = '') {
+    if (typeof v !== 'string') return fallback;
+    return v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen) || fallback;
+  }
+  function cleanId(v) {
+    if (typeof v !== 'string') return '';
+    return v.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+  }
+  function clampNum(v, min, max, fallback = 0) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  }
+  function hasDangerousKey(raw) {
+    return /"(?:__proto__|constructor|prototype)"\s*:/i.test(raw);
+  }
+  function checkRateLimit(senderKey) {
+    const now = Date.now();
+    const key = senderKey || '_anon';
+    let b = rateBuckets.get(key);
+    if (!b || now - b.win > 1000) { b = { win: now, count: 0 }; rateBuckets.set(key, b); }
+    b.count++;
+    if (rateBuckets.size > 64) {
+      for (const [k, val] of rateBuckets) if (now - val.win > 5000) rateBuckets.delete(k);
+    }
+    return b.count <= 25;
+  }
+  function sanitizeEventMessage(msg) {
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return null;
+    if (!ALLOWED_TYPES.has(msg.type)) return null;
+    const id = cleanId(msg.id || msg.shooterId || msg.victimId);
+    if (!checkRateLimit(id)) return null;
+    const out = Object.create(null);
+    out.type = msg.type;
+    if (msg.id) out.id = cleanId(msg.id);
+    if (msg.name) out.name = cleanStr(msg.name, 16, 'Operador');
+    if (msg.team === 'alpha' || msg.team === 'bravo') out.team = msg.team;
+    if (typeof msg.isHost === 'boolean') out.isHost = msg.isHost;
+    if (typeof msg.inGame === 'boolean') out.inGame = msg.inGame;
+    if (msg.roomCode) out.roomCode = cleanStr(msg.roomCode, 8).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (msg.roomName) out.roomName = cleanStr(msg.roomName, 24);
+    if (msg.maxPlayers !== undefined) out.maxPlayers = clampNum(msg.maxPlayers, 2, 16, 8);
+    if (msg.kills !== undefined) out.kills = Math.round(clampNum(msg.kills, 0, 999, 0));
+    if (msg.deaths !== undefined) out.deaths = Math.round(clampNum(msg.deaths, 0, 999, 0));
+    if (msg.damage !== undefined) out.damage = Math.round(clampNum(msg.damage, 1, 150, 25));
+    if (msg.category) out.category = cleanStr(msg.category, 14, 'rifle');
+    if (msg.shooterId) out.shooterId = cleanId(msg.shooterId);
+    if (msg.shooterName) out.shooterName = cleanStr(msg.shooterName, 16, 'Operador');
+    if (msg.victimId) out.victimId = cleanId(msg.victimId);
+    if (msg.victimName) out.victimName = cleanStr(msg.victimName, 16, 'Operador');
+    if (msg.weapon) out.weapon = cleanStr(msg.weapon, 16, 'ARMA');
+    if (typeof msg.headshot === 'boolean') out.headshot = msg.headshot;
+    if (msg.elimId) out.elimId = cleanStr(msg.elimId, 40);
+    if (msg.ts !== undefined) out.ts = clampNum(msg.ts, 0, Date.now() + 60000, Date.now());
+    return out;
+  }
+  function sanitizePublicRoom(rawStr) {
+    if (typeof rawStr !== 'string' || rawStr.length > MAX_PAYLOAD_BYTES || hasDangerousKey(rawStr)) return null;
+    const d = JSON.parse(rawStr);
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+    const code = cleanStr(String(d.code || ''), 8).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length < 3) return null;
+    if (d.closed) return { code, closed: true };
+    const rawList = Array.isArray(d.playerList) ? d.playerList.slice(0, 16) : [];
+    const playerList = rawList.map((p) => ({
+      name: cleanStr(p?.name, 16, 'Operador'),
+      team: p?.team === 'bravo' ? 'bravo' : 'alpha',
+      isHost: Boolean(p?.isHost),
+      kills: Math.round(clampNum(p?.kills, 0, 999, 0))
+    }));
+    return {
+      code,
+      name: cleanStr(d.name, 24, `Sala ${code}`),
+      host: cleanStr(d.host, 16, 'Operador'),
+      players: Math.round(clampNum(d.players, 1, 16, 1)),
+      maxPlayers: Math.round(clampNum(d.maxPlayers, 2, 16, 8)),
+      hasPassword: Boolean(d.hasPassword),
+      status: cleanStr(d.status, 16, 'Aberta'),
+      inGame: Boolean(d.inGame),
+      playerList,
+      closed: false,
+      seenAt: Date.now()
+    };
+  }
+
   async function decryptPayload(raw) {
+    if (typeof raw !== 'string' || raw.length > MAX_PAYLOAD_BYTES || hasDangerousKey(raw)) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed) return null;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     if (parsed.e2e === 1) {
-      if (!e2eKey) return null;
+      if (!e2eKey || typeof parsed.iv !== 'string' || typeof parsed.ct !== 'string') return null;
       const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
       const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(parsed.iv) }, e2eKey, fromB64(parsed.ct));
-      return JSON.parse(new TextDecoder().decode(pt));
+      const decoded = new TextDecoder().decode(pt);
+      if (decoded.length > MAX_PAYLOAD_BYTES || hasDangerousKey(decoded)) return null;
+      return sanitizeEventMessage(JSON.parse(decoded));
     }
     // Se a sala exige senha (e2eKey ativa), descarta pacotes não cifrados
     if (e2eKey) return null;
-    return parsed;
+    return sanitizeEventMessage(parsed);
   }
 
   const PUBLIC_TOPIC_PREFIX = 'csar-fps-2026/public-rooms';
@@ -163,10 +254,10 @@ window.CSMultiplayer = (() => {
 
       discoveryClient.on('message', (_t, payload) => {
         try {
-          const d = JSON.parse(payload.toString());
-          if (!d || !d.code) return;
+          const d = sanitizePublicRoom(payload.toString());
+          if (!d) return;
           if (d.closed) publicRooms.delete(d.code);
-          else publicRooms.set(d.code, { ...d, seenAt: Date.now() });
+          else publicRooms.set(d.code, d);
           onUpdate && onUpdate([...publicRooms.values()].sort((a, b) => (b.players || 1) - (a.players || 1)));
         } catch (e) {}
       });
@@ -383,14 +474,14 @@ window.CSMultiplayer = (() => {
 
       discoveryClient.on('message', (_t, payload) => {
         try {
-          const d = JSON.parse(payload.toString());
-          if (!d || String(d.code || '').toUpperCase() !== clean) return;
+          const d = sanitizePublicRoom(payload.toString());
+          if (!d || d.code !== clean) return;
           if (d.closed) {
             lastRoom = null;
             onStatus && onStatus(`A sala ${clean} foi encerrada pelo anfitrião.`);
             onUpdate && onUpdate(null);
           } else {
-            lastRoom = { ...d, seenAt: Date.now() };
+            lastRoom = d;
             onStatus && onStatus(d.inGame ? 'Partida em andamento' : 'Aguardando no lobby');
             onUpdate && onUpdate(lastRoom);
           }

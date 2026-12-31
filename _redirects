@@ -1,1 +1,13 @@
+# Bloqueio de arquivos de desenvolvimento/infra na distribuição pública (Cloudflare Pages / Netlify)
+/old/* /404.html 404
+/scripts/* /404.html 404
+/docs/* /404.html 404
+/.github/* /404.html 404
+/package.json /404.html 404
+/INICIAR.bat /404.html 404
+/INSTALAR.bat /404.html 404
+/VALIDAR.bat /404.html 404
+/iniciador* /404.html 404
+
+# Fallback SPA
 /* /index.html 200

@@ -1,5 +1,5 @@
-// Validação rápida do CSAR (sintaxe JS, manifesto de áudio, modelos 3D e regras FGD).
-// Desenvolvido por FGDeveloper's.
+// Validação técnica, segurança e integridade do CSAR (sintaxe, assets, SRI, CSP, DOM e anti-segredos).
+// Desenvolvido pela FGDeveloper's.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,12 +12,12 @@ function ok(msg) { console.log(`[OK] ${msg}`); }
 function err(msg) { console.error(`[ERRO] ${msg}`); falhas++; }
 
 // 1. Arquivos obrigatórios na raiz
-for (const arq of ['index.html', 'manifest.json', 'sw.js', '_headers', '_redirects', 'netlify.toml']) {
+for (const arq of ['index.html', '404.html', 'manifest.json', 'sw.js', 'version.json', '_headers', '_redirects', 'netlify.toml']) {
   if (existsSync(join(raiz, arq))) ok(`Raiz: ${arq}`);
   else err(`Arquivo obrigatório ausente: ${arq}`);
 }
 
-// 2. Sintaxe JS em js/*.js
+// 2. Sintaxe JS em js/*.js e scripts/*.mjs
 const pastaJs = join(raiz, 'js');
 const jsFiles = readdirSync(pastaJs).filter((f) => f.endsWith('.js'));
 for (const f of jsFiles) {
@@ -54,7 +54,48 @@ for (const g of glbs) {
 }
 if (!glbFaltando) ok(`Modelos 3D: ${glbs.length} armas verificadas`);
 
-// 5. Verificação de emojis na UI (proibido pelo padrão FGD, exceto selo oficial OK do fgd-kit em updater.js)
+// 5. Verificação de segurança: SRI em scripts externos, CSP sem unsafe-eval, _redirects bloqueando /scripts/* e /old/*
+const indexSrc = readFileSync(join(raiz, 'index.html'), 'utf8');
+const extScripts = [...indexSrc.matchAll(/<script\b[^>]*src="https:\/\/[^"]+"[^>]*>/g)].map((m) => m[0]);
+const semSri = extScripts.filter((tag) => !/integrity="sha384-[A-Za-z0-9+/=]+"/.test(tag));
+if (semSri.length === 0 && extScripts.length > 0) ok(`Segurança SRI: ${extScripts.length} scripts CDN protegidos com SHA-384`);
+else err(`Scripts externos sem SRI SHA-384: ${semSri.length}`);
+
+const headersSrc = readFileSync(join(raiz, '_headers'), 'utf8');
+if (!/unsafe-eval/i.test(headersSrc) && /Cross-Origin-Resource-Policy:\s*same-origin/i.test(headersSrc) && /Strict-Transport-Security:/i.test(headersSrc)) {
+  ok('Segurança HTTP (_headers): CSP sem unsafe-eval, CORP same-origin e HSTS ativos');
+} else {
+  err('Configuração de segurança incompleta em _headers');
+}
+
+const redirectsSrc = readFileSync(join(raiz, '_redirects'), 'utf8');
+if (/\/old\/\*\s+\/404\.html\s+404/.test(redirectsSrc) && /\/scripts\/\*\s+\/404\.html\s+404/.test(redirectsSrc)) {
+  ok('Distribuição pública (_redirects): /old/* e /scripts/* bloqueados com 404');
+} else {
+  err('Bloqueio de arquivos internos ausente em _redirects');
+}
+
+// 6. Segurança DOM: sem innerHTML em arquivos de rede/atualização (game.js, multiplayer.js, updater.js)
+let domErr = 0;
+for (const f of ['game.js', 'multiplayer.js', 'updater.js']) {
+  const src = readFileSync(join(pastaJs, f), 'utf8');
+  if (/\.\s*innerHTML\s*=/.test(src)) {
+    err(`Uso de innerHTML detectado em js/${f}`);
+    domErr++;
+  }
+}
+if (!domErr) ok('Segurança DOM: zero innerHTML em game.js, multiplayer.js e updater.js');
+
+// 7. Varredura anti-segredos versionados
+const secretRe = /(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----|cloudflare[_-]?api[_-]?token\s*[:=]\s*['"][^'"]{12,})/i;
+let segredos = 0;
+for (const arq of ['index.html', '_headers', ...jsFiles.map((f) => `js/${f}`)]) {
+  const txt = readFileSync(join(raiz, arq), 'utf8');
+  if (secretRe.test(txt)) { err(`Possível segredo exposto em ${arq}`); segredos++; }
+}
+if (!segredos) ok('Segredos: nenhum segredo hardcoded detectado');
+
+// 8. Verificação de emojis na UI (proibido pelo padrão FGD, exceto selo oficial OK do fgd-kit em updater.js)
 const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
 let comEmoji = 0;
 for (const arq of ['index.html', ...jsFiles.filter((f) => f !== 'updater.js').map((f) => `js/${f}`)]) {

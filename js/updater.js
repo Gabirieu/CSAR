@@ -27,19 +27,38 @@ window.CSUpdater = (() => {
     return el;
   }
 
+  function buildSpinnerSvg() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'csar-upd-ring');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('class', 'csar-upd-track');
+    c.setAttribute('cx', '12'); c.setAttribute('cy', '12'); c.setAttribute('r', '9'); c.setAttribute('stroke-width', '3');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('class', 'csar-upd-arc');
+    path.setAttribute('d', 'M21 12a9 9 0 0 0-9-9'); path.setAttribute('stroke-width', '3'); path.setAttribute('stroke-linecap', 'round');
+    svg.append(c, path);
+    return svg;
+  }
+
   function showUpdating(pct, texto = 'Atualizando') {
     const el = ensurePill();
     clearTimeout(hideTimer);
     const p = Math.max(1, Math.min(100, Math.round(pct)));
     el.className = 'csar-upd-pill is-updating is-visible';
     el.hidden = false;
-    el.innerHTML =
-      `<svg class="csar-upd-ring" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">` +
-        `<circle class="csar-upd-track" cx="12" cy="12" r="9" stroke-width="3"></circle>` +
-        `<path class="csar-upd-arc" d="M21 12a9 9 0 0 0-9-9" stroke-width="3" stroke-linecap="round"></path>` +
-      `</svg>` +
-      `<span class="csar-upd-pct">${p}%</span>` +
-      `<span class="csar-upd-msg">${texto}</span>`;
+    const spPct = document.createElement('span');
+    spPct.className = 'csar-upd-pct';
+    spPct.textContent = `${p}%`;
+    const spMsg = document.createElement('span');
+    spMsg.className = 'csar-upd-msg';
+    spMsg.textContent = texto;
+    el.replaceChildren(buildSpinnerSvg(), spPct, spMsg);
   }
 
   function showUpdatedOk(version, label) {
@@ -48,7 +67,10 @@ window.CSUpdater = (() => {
     el.className = 'csar-upd-pill is-ok is-visible';
     el.dataset.fgdAtualizacao = 'ok';
     el.hidden = false;
-    el.innerHTML = `<span class="csar-upd-ok-badge">OK 👍</span>`;
+    const okSpan = document.createElement('span');
+    okSpan.className = 'csar-upd-ok-badge';
+    okSpan.textContent = 'OK 👍';
+    el.replaceChildren(okSpan);
     setTimeout(() => {
       if (!el.isConnected || el.hidden) return;
       const verSpan = document.createElement('span');

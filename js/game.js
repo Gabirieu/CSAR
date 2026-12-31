@@ -190,8 +190,19 @@
   function addKillFeed(killer, victim, weaponShort, isHS) {
     const item = document.createElement('div');
     item.className = 'kf-item';
-    const tag = isHS ? '<span style="color:#ef4444;font-weight:900;">HS</span>' : '<span style="color:#94a3b8;">&gt;</span>';
-    item.innerHTML = `<span style="color:#22d3ee">${escapeHtml(killer)}</span><span style="color:#f59e0b">[${escapeHtml(weaponShort)}]</span>${tag}<span style="color:#f87171">${escapeHtml(victim)}</span>`;
+    const mkSpan = (txt, color, bold = false) => {
+      const s = document.createElement('span');
+      s.style.color = color;
+      if (bold) s.style.fontWeight = '900';
+      s.textContent = String(txt ?? '');
+      return s;
+    };
+    item.append(
+      mkSpan(killer, '#22d3ee'),
+      mkSpan(`[${weaponShort}]`, '#f59e0b'),
+      isHS ? mkSpan('HS', '#ef4444', true) : mkSpan('>', '#94a3b8'),
+      mkSpan(victim, '#f87171')
+    );
     killFeedEl.prepend(item);
     while (killFeedEl.children.length > 3) killFeedEl.lastChild.remove();
     setTimeout(() => item.remove(), 4500);
@@ -246,13 +257,18 @@
       return;
     }
     const rows = Object.entries(state.players).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.kills - a.kills);
-    sbBody.innerHTML = rows.map(p => `
-      <tr class="${p.id === state.playerId ? 'me' : ''}">
-        <td>${escapeHtml(p.name)}${p.id === state.playerId ? ' (Você)' : ''}</td>
-        <td>${p.kills}</td>
-        <td>${p.deaths}</td>
-      </tr>
-    `).join('');
+    sbBody.replaceChildren(...rows.map(p => {
+      const tr = document.createElement('tr');
+      if (p.id === state.playerId) tr.className = 'me';
+      const tdName = document.createElement('td');
+      tdName.textContent = `${p.name || 'Operador'}${p.id === state.playerId ? ' (Você)' : ''}`;
+      const tdKills = document.createElement('td');
+      tdKills.textContent = String(p.kills || 0);
+      const tdDeaths = document.createElement('td');
+      tdDeaths.textContent = String(p.deaths || 0);
+      tr.append(tdName, tdKills, tdDeaths);
+      return tr;
+    }));
   }
 
   // ================= BUY MENU (LOJA DE ARMAS E ITENS) =================
@@ -503,7 +519,12 @@
         statusEl.textContent = statusMsg || 'Aguardando sinal da sala...';
         statusEl.className = 'invite-pill' + (/encerrada|sem resposta|erro/i.test(statusMsg || '') ? ' offline' : '');
       }
-      if (listEl) listEl.innerHTML = `<li class="invite-player-empty">${escapeHtml(statusMsg || 'Aguardando dados da sala...')}</li>`;
+      if (listEl) {
+        const li = document.createElement('li');
+        li.className = 'invite-player-empty';
+        li.textContent = statusMsg || 'Aguardando dados da sala...';
+        listEl.replaceChildren(li);
+      }
       return;
     }
     if (nameEl) nameEl.textContent = info.name || `Sala ${info.code}`;
@@ -517,15 +538,26 @@
       const players = Array.isArray(info.playerList) && info.playerList.length > 0
         ? info.playerList
         : [{ name: info.host || 'Anfitrião', team: 'alpha', isHost: true, kills: 0 }];
-      listEl.innerHTML = players.map(p => `
-        <li class="invite-player-row">
-          <span>${escapeHtml(p.name || 'Operador')}</span>
-          <span class="invite-player-badges">
-            ${p.isHost ? '<span class="invite-badge-host">Anfitrião</span>' : ''}
-            <span class="invite-badge-team ${p.team === 'bravo' ? 'bravo' : ''}">${p.team === 'bravo' ? 'Bravo' : 'Alpha'}</span>
-          </span>
-        </li>
-      `).join('');
+      listEl.replaceChildren(...players.map(p => {
+        const li = document.createElement('li');
+        li.className = 'invite-player-row';
+        const spName = document.createElement('span');
+        spName.textContent = p.name || 'Operador';
+        const badges = document.createElement('span');
+        badges.className = 'invite-player-badges';
+        if (p.isHost) {
+          const bHost = document.createElement('span');
+          bHost.className = 'invite-badge-host';
+          bHost.textContent = 'Anfitrião';
+          badges.appendChild(bHost);
+        }
+        const bTeam = document.createElement('span');
+        bTeam.className = `invite-badge-team${p.team === 'bravo' ? ' bravo' : ''}`;
+        bTeam.textContent = p.team === 'bravo' ? 'Bravo' : 'Alpha';
+        badges.appendChild(bTeam);
+        li.append(spName, badges);
+        return li;
+      }));
     }
   }
 
@@ -730,7 +762,7 @@
     menuScreen.style.display = 'none';
     gameScreen.style.display = 'block';
     hudRoomCode.textContent = code;
-    killFeedEl.innerHTML = '';
+    killFeedEl.replaceChildren();
 
     startMatchTimer();
     CSAudio.playRoundStart();
@@ -842,22 +874,43 @@
       onStatus: (msg) => { roomsStatusEl.textContent = msg; },
       onUpdate: (list) => {
         if (!list || list.length === 0) {
-          roomsTbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary);">Nenhuma sala aberta no momento. Clique em Criar Sala ou entre com um código.</td></tr>';
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.style.cssText = 'text-align:center;padding:24px;color:var(--text-secondary);';
+          td.textContent = 'Nenhuma sala aberta no momento. Clique em Criar Sala ou entre com um código.';
+          tr.appendChild(td);
+          roomsTbody.replaceChildren(tr);
           return;
         }
-        roomsTbody.innerHTML = list.map(r => `
-          <tr>
-            <td style="font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;">${escapeHtml(r.code)}</td>
-            <td><strong>${escapeHtml(r.name || 'Sala ' + r.code)}</strong></td>
-            <td>${escapeHtml(r.host || 'Operador')}</td>
-            <td class="num">${r.players || 1}/${r.maxPlayers || 8}</td>
-            <td class="num">${r.hasPassword ? 'Com Senha' : 'Aberta'}</td>
-            <td class="num"><button type="button" class="btn btn-primary btn-sm" data-quick-join="${escapeHtml(r.code)}">Entrar</button></td>
-          </tr>
-        `).join('');
-        roomsTbody.querySelectorAll('[data-quick-join]').forEach(btn => {
-          btn.addEventListener('click', () => { CSAudio.init(); joinRoomByCode(btn.dataset.quickJoin); });
-        });
+        roomsTbody.replaceChildren(...list.map(r => {
+          const tr = document.createElement('tr');
+          const tdCode = document.createElement('td');
+          tdCode.style.cssText = 'font-family:var(--font-mono);color:var(--accent-amber);font-weight:700;';
+          tdCode.textContent = r.code;
+          const tdName = document.createElement('td');
+          const strong = document.createElement('strong');
+          strong.textContent = r.name || ('Sala ' + r.code);
+          tdName.appendChild(strong);
+          const tdHost = document.createElement('td');
+          tdHost.textContent = r.host || 'Operador';
+          const tdCnt = document.createElement('td');
+          tdCnt.className = 'num';
+          tdCnt.textContent = `${r.players || 1}/${r.maxPlayers || 8}`;
+          const tdAccess = document.createElement('td');
+          tdAccess.className = 'num';
+          tdAccess.textContent = r.hasPassword ? 'Com Senha' : (r.inGame ? 'Em partida' : 'Aberta');
+          const tdAct = document.createElement('td');
+          tdAct.className = 'num';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary btn-sm';
+          btn.textContent = 'Entrar';
+          btn.addEventListener('click', () => { CSAudio.init(); joinRoomByCode(r.code); });
+          tdAct.appendChild(btn);
+          tr.append(tdCode, tdName, tdHost, tdCnt, tdAccess, tdAct);
+          return tr;
+        }));
       }
     });
   }
