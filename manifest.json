@@ -1,10 +1,24 @@
 {
-  "name": "CS:AR Tactical FPS",
-  "short_name": "CS:AR FPS",
-  "description": "Jogo FPS Multiplayer com Câmera, Detecção de Pessoas por IA, AK-47 e Pistola Tática",
+  "name": "CS:AR Tactical 3D FPS",
+  "short_name": "CSAR 3D",
+  "description": "Counter-Strike / Call of Duty AR Multiplayer com modelos 3D GLB reais e detecção de pessoas por IA",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#070b10",
-  "theme_color": "#f59e0b"
+  "background_color": "#070d16",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

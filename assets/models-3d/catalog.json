@@ -1,0 +1,628 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-31T15:57:52.552Z",
+  "libraryName": "CSAR 3D Inspection Library",
+  "notes": "Biblioteca independente de modelos GLB para inspeção técnica no visualizador neutro. Os arquivos originais da pasta ZZ foram preservados intactos. | Otimização: texturas redimensionadas para no máximo 512 px; preservação integral dos dados não texturais.",
+  "summary": {
+    "totalModels": 10,
+    "validModels": 10,
+    "totalSizeMB": 29.61,
+    "duplicatesFound": 0,
+    "externalDependenciesFound": 0,
+    "totalSizeBytes": 31049392,
+    "optimization": {
+      "profile": "leve",
+      "originalBytes": 83724604,
+      "optimizedBytes": 31049392,
+      "reductionPercent": 62.91,
+      "validation": "PASS"
+    }
+  },
+  "models": [
+    {
+      "id": "csar-3d-01",
+      "name": "Unidade Compacta MK-I",
+      "category": "compacto",
+      "file": "assets/models-3d/csar-3d-01.glb",
+      "originalFileName": "animated_pistol.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 2623508,
+      "sizeMB": 2.5,
+      "sha256": "bd0630f6fb4269066642a59522a296ff09cfeaff2647f33a4541e47b54eda57b",
+      "geometry": {
+        "meshes": 8,
+        "primitives": 8,
+        "vertices": 11129,
+        "triangles": 13589
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/animated-pistol-30d1b612b2334a8294b02692b8c10cf1"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 7847184,
+        "optimizedBytes": 2623508,
+        "reductionPercent": 66.57,
+        "sourceSHA256": "e72ce0f9148ab66ab8ba937e9fe7123f6810d09216c3b1b96ed70c0d971b888f",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-02",
+      "name": "Unidade Compacta MK-II",
+      "category": "compacto",
+      "file": "assets/models-3d/csar-3d-02.glb",
+      "originalFileName": "animated_pistol (1).glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 3204516,
+      "sizeMB": 3.06,
+      "sha256": "46f0f86ffe146f3efb9c737a1c3e36b52c1c39f344ebcdb6d49467d20bf3a28a",
+      "geometry": {
+        "meshes": 13,
+        "primitives": 13,
+        "vertices": 15578,
+        "triangles": 21947
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanimations"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/animated-pistol-bd896167e7ca44f19597d3afe6a8d83f"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8509628,
+        "optimizedBytes": 3204516,
+        "reductionPercent": 62.34,
+        "sourceSHA256": "f34fa8a59e375c02e0a4963a267cce3bd05f0cb13a1528fa11dae12b28a99714",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-03",
+      "name": "Módulo Tático Alpha",
+      "category": "tatico",
+      "file": "assets/models-3d/csar-3d-03.glb",
+      "originalFileName": "animated_rifle.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 4315080,
+      "sizeMB": 4.12,
+      "sha256": "6fa0422ec5f103977c3fcce3d8c92a94651ffe5c10217aebbbfb8225d3e3e3c2",
+      "geometry": {
+        "meshes": 15,
+        "primitives": 15,
+        "vertices": 32501,
+        "triangles": 30242
+      },
+      "materials": 15,
+      "textures": {
+        "count": 4,
+        "images": 4,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 4,
+        "names": [
+          "Akito Rig|Idle",
+          "Akito Rig|Reload",
+          "Akito Rig|Shoot",
+          "Akito Rig|Take"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-15.25.0",
+        "author": "JUST (https://sketchfab.com/teenjust500)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/animated-rifle-1cfaabe4c0bd4db189d4768ead272e8a"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 6846708,
+        "optimizedBytes": 4315080,
+        "reductionPercent": 36.98,
+        "sourceSHA256": "a30dbf4a2d4a5d285d42d3332736499d6adc26bb7a639a93ba449d331caf5f46",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-04",
+      "name": "Módulo Pesado Vektor",
+      "category": "pesado",
+      "file": "assets/models-3d/csar-3d-04.glb",
+      "originalFileName": "battle_rifle_animated.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 3103192,
+      "sizeMB": 2.96,
+      "sha256": "ebdbfb25c9fbe8d7111f8b07ca1f1cc91915000372e2feff6bcf6c111af60ec8",
+      "geometry": {
+        "meshes": 9,
+        "primitives": 9,
+        "vertices": 17642,
+        "triangles": 20773
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)",
+        "source": "https://sketchfab.com/3d-models/battle-rifle-animated-83307e082fe14162960712d22d25b5e4"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8712464,
+        "optimizedBytes": 3103192,
+        "reductionPercent": 64.38,
+        "sourceSHA256": "01d6a4bb058b42a26a802225f5d5e39480afd8266c2b38b952c53f0f53b7fb01",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-05",
+      "name": "Módulo Modular Delta",
+      "category": "modular",
+      "file": "assets/models-3d/csar-3d-05.glb",
+      "originalFileName": "rifle_animated.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 2709896,
+      "sizeMB": 2.58,
+      "sha256": "908adf375219de2063bf3a27f5814a074e45ee65648ff464b5276eab387043ae",
+      "geometry": {
+        "meshes": 7,
+        "primitives": 7,
+        "vertices": 12178,
+        "triangles": 15984
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "KHR_materials_specular",
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-16.56.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/rifle-animated-90bcf5760adb4fae862288d776f51083"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8738368,
+        "optimizedBytes": 2709896,
+        "reductionPercent": 68.99,
+        "sourceSHA256": "213cfc856bfe6586f2c3b816071eb36e545dc07e2d20b594cb628845bb50e9ff",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-06",
+      "name": "Módulo Modular Echo",
+      "category": "modular",
+      "file": "assets/models-3d/csar-3d-06.glb",
+      "originalFileName": "rifle_animated (1).glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 2872244,
+      "sizeMB": 2.74,
+      "sha256": "56d43f89826e02af8d97196739f8576874859689a2fdcc9a41e2dadb255963c8",
+      "geometry": {
+        "meshes": 8,
+        "primitives": 8,
+        "vertices": 11523,
+        "triangles": 14696
+      },
+      "materials": 3,
+      "textures": {
+        "count": 9,
+        "images": 9,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanimationsloop"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/rifle-animated-55e18a2851ba4a23a207015decdbe260"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 9120432,
+        "optimizedBytes": 2872244,
+        "reductionPercent": 68.51,
+        "sourceSHA256": "3e0bcfaf2dad4c177503ca6b2bcf9142784698b3cad48450b033930d7e0839fd",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-07",
+      "name": "Módulo Modular Nova",
+      "category": "modular",
+      "file": "assets/models-3d/csar-3d-07.glb",
+      "originalFileName": "rifle_animated (2).glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 2385768,
+      "sizeMB": 2.28,
+      "sha256": "c707c264430893712ed240383727515b2ea591cc050947eb1a2f9b86a00b92ce",
+      "geometry": {
+        "meshes": 6,
+        "primitives": 6,
+        "vertices": 9243,
+        "triangles": 13446
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/rifle-animated-452f1533cdf74333aefe53b85050ddc3"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 7792232,
+        "optimizedBytes": 2385768,
+        "reductionPercent": 69.38,
+        "sourceSHA256": "4147b10c37d1d70fae08df6ee8eca94a478c1f8a23ba7b4c540b4e5e5f1128ac",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-08",
+      "name": "Módulo Dispersor Pulse",
+      "category": "dispersor",
+      "file": "assets/models-3d/csar-3d-08.glb",
+      "originalFileName": "shotgun_animated.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 3849248,
+      "sizeMB": 3.67,
+      "sha256": "f9696e30fb8cc1de74f1a32e7f926ac730d0d847cee8b8d9759ff363c223d127",
+      "geometry": {
+        "meshes": 2,
+        "primitives": 2,
+        "vertices": 16622,
+        "triangles": 22244
+      },
+      "materials": 2,
+      "textures": {
+        "count": 6,
+        "images": 6,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 8,
+        "names": [
+          "Armature|Fire",
+          "Armature|Hide",
+          "Armature|PostFire",
+          "Armature|PriorToReload",
+          "Armature|ReloadLastOne",
+          "Armature|ReloadOne",
+          "Armature|Unhide",
+          "Armature|Weild"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-15.32.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/shotgun-animated-963e540358b84ca9b72a5e4d59acd57c"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8554220,
+        "optimizedBytes": 3849248,
+        "reductionPercent": 55.0,
+        "sourceSHA256": "a06c70c00403beeec2ba23a05bab456bc06d67ac798087d9a123df1162019071",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-09",
+      "name": "Módulo de Precisão Orion-I",
+      "category": "precisao",
+      "file": "assets/models-3d/csar-3d-09.glb",
+      "originalFileName": "sniper_animated.glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 3140708,
+      "sizeMB": 3.0,
+      "sha256": "8237215be1d36abb98719c9ba064496c3d16bbeb0ac7ffebe13d5f470dd5ef66",
+      "geometry": {
+        "meshes": 12,
+        "primitives": 12,
+        "vertices": 18228,
+        "triangles": 20747
+      },
+      "materials": 4,
+      "textures": {
+        "count": 7,
+        "images": 7,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-12.66.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/sniper-animated-eae1ba5b43ae4bc89b0647fb5d8a2d27"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8675360,
+        "optimizedBytes": 3140708,
+        "reductionPercent": 63.8,
+        "sourceSHA256": "bd816bccb818a6f25851631ea781e0dc84f7b903b49b6cb053889cc0d1ad799a",
+        "validation": "PASS"
+      }
+    },
+    {
+      "id": "csar-3d-10",
+      "name": "Módulo de Precisão Orion-II",
+      "category": "precisao",
+      "file": "assets/models-3d/csar-3d-10.glb",
+      "originalFileName": "sniper_animated (1).glb",
+      "format": "glTF 2.0 (GLB v2)",
+      "valid": true,
+      "issues": [],
+      "sizeBytes": 2845232,
+      "sizeMB": 2.71,
+      "sha256": "f4184d161f5fd3932be56f1be11b38f780ab615c89d4acb7c4f618834862e4a8",
+      "geometry": {
+        "meshes": 9,
+        "primitives": 9,
+        "vertices": 13553,
+        "triangles": 16902
+      },
+      "materials": 3,
+      "textures": {
+        "count": 7,
+        "images": 7,
+        "maxResolution": 512,
+        "details": [
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)",
+          "512x512 (image/webp)"
+        ]
+      },
+      "animations": {
+        "count": 1,
+        "names": [
+          "allanims"
+        ]
+      },
+      "extensionsUsed": [
+        "KHR_materials_specular",
+        "EXT_texture_webp"
+      ],
+      "externalDependencies": [],
+      "provenance": {
+        "generator": "Sketchfab-16.56.0",
+        "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/sniper-animated-04f3b1160fb84c159030bec4e21b3780"
+      },
+      "extensionsRequired": [
+        "EXT_texture_webp"
+      ],
+      "optimization": {
+        "originalBytes": 8928008,
+        "optimizedBytes": 2845232,
+        "reductionPercent": 68.13,
+        "sourceSHA256": "9482d1fdb6c7e4129acb5433af82677119e7127bdcb4f88cf8ad975ab2ab22a1",
+        "validation": "PASS"
+      }
+    }
+  ]
+}

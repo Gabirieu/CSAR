@@ -1,21 +1,24 @@
-// ================= CS:AR TACTICAL FPS V2 — ENGINE =================
+// ================= CS:AR TACTICAL 3D FPS — GAME ENGINE =================
 (() => {
   const state = {
     mode: 'solo',
     roomCode: 'SOLO',
     playerId: 'p_' + Math.random().toString(36).slice(2, 8),
     playerName: 'Operador',
+    money: 16000,
     hp: 100,
     armor: 100,
     kills: 0,
     deaths: 0,
     matchSeconds: 180,
     matchTimerId: null,
-    currentWeapon: 'rifle',
-    ammo: {
-      rifle:  { mag: 30, reserve: 90 },
-      pistol: { mag: 12, reserve: 48 }
-    },
+
+    // Equipped slots (Primary + Secondary)
+    slots: { primary: 'csar-3d-07', secondary: 'csar-3d-01' },
+    activeSlot: 'primary',
+    owned: new Set(['csar-3d-01', 'csar-3d-07']),
+    ammo: {},
+    scoped: false,
     reloading: false,
     lockedOut: false,
     isFiring: false,
@@ -24,6 +27,7 @@
     lastHitSentTime: 0,
     ignoreRotate: false,
     inGame: false,
+
     stream: null,
     model: null,
     simulationMode: false,
@@ -34,6 +38,11 @@
     shells: [],
     players: {}
   };
+
+  // Initialize ammo for all 10 weapons
+  Object.values(CSWeapons).forEach(w => {
+    state.ammo[w.id] = { mag: w.magSize, reserve: w.maxReserve };
+  });
 
   // DOM
   const rotateOverlay = document.getElementById('rotate-overlay');
@@ -59,6 +68,7 @@
 
   const aiPill        = document.getElementById('pill-ai');
   const aiPillText    = document.getElementById('pill-ai-text');
+  const hudMoney      = document.getElementById('hud-money');
   const hudKills      = document.getElementById('hud-kills');
   const hudTimer      = document.getElementById('hud-timer');
   const hudOnline     = document.getElementById('hud-online');
@@ -68,15 +78,12 @@
   const crosshairEl   = document.getElementById('crosshair');
   const hitmarkerEl   = document.getElementById('hitmarker');
   const centerBanner  = document.getElementById('center-banner');
-
-  const weaponRig     = document.getElementById('weapon-rig');
-  const weaponImg     = document.getElementById('weapon-img');
-  const muzzleSvg     = document.getElementById('muzzle-flash-svg');
-  const muzzleGlow    = document.getElementById('muzzle-glow');
+  const scopeOverlay  = document.getElementById('scope-overlay');
   const damageVig     = document.getElementById('damage-vignette');
 
   const hpValEl       = document.getElementById('hp-val');
   const armorValEl    = document.getElementById('armor-val');
+  const ammoWTag      = document.getElementById('ammo-wtag');
   const ammoMagEl     = document.getElementById('ammo-mag');
   const ammoResEl     = document.getElementById('ammo-reserve');
   const reloadProg    = document.getElementById('reload-progress');
@@ -85,7 +92,14 @@
   const btnFire       = document.getElementById('btn-fire');
   const btnReload     = document.getElementById('btn-reload');
   const btnSwitch     = document.getElementById('btn-switch');
+  const btnScope      = document.getElementById('btn-scope');
   const switchLabel   = document.getElementById('switch-weapon-label');
+
+  const btnOpenShop   = document.getElementById('btn-open-shop');
+  const btnCloseShop  = document.getElementById('btn-close-shop');
+  const shopModal     = document.getElementById('shop-modal');
+  const shopGrid      = document.getElementById('shop-grid');
+  const shopBalance   = document.getElementById('shop-balance');
 
   const btnShareRoom  = document.getElementById('btn-share-room');
   const btnScoreboard = document.getElementById('btn-open-scoreboard');
@@ -98,11 +112,12 @@
   const respawnSub     = document.getElementById('respawn-sub');
   const respawnCount   = document.getElementById('respawn-countdown');
 
+  function currentWeaponCfg() {
+    return CSWeapons[state.slots[state.activeSlot]];
+  }
+
   function checkOrientation() {
-    if (!state.inGame || state.ignoreRotate) {
-      rotateOverlay.style.display = 'none';
-      return;
-    }
+    if (!state.inGame || state.ignoreRotate) { rotateOverlay.style.display = 'none'; return; }
     rotateOverlay.style.display = (window.innerHeight > window.innerWidth) ? 'flex' : 'none';
   }
 
@@ -112,21 +127,30 @@
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
     } catch (e) {}
-    try {
-      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
-    } catch (e) {}
+    try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
     checkOrientation();
   }
 
   window.addEventListener('resize', () => { resizeCanvas(); checkOrientation(); });
   btnIgnoreRot.addEventListener('click', () => { state.ignoreRotate = true; rotateOverlay.style.display = 'none'; });
 
-  // URL invite (?room=XXXX)
   const invitedRoom = new URLSearchParams(window.location.search).get('room');
-  if (invitedRoom) {
+  if (window.location.protocol === 'file:') {
+    setMenuStatus('Abra pelo INICIAR.bat (http://127.0.0.1:4173) para carregar as armas 3D (.GLB)!', true);
+  } else if (invitedRoom) {
     roomInput.value = invitedRoom.toUpperCase().slice(0, 6);
     setMenuStatus(`Sala ${roomInput.value} detectada! Clique em ENTRAR.`);
   }
+
+  // Se o motor 3D terminar de carregar depois de entrar na partida, equipa a arma automaticamente
+  window.addEventListener('cs-weapon3d-ready', () => {
+    if (state.inGame) {
+      equipActiveWeapon();
+      if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
+        window.CSWeapon3D.preloadWeapons(['csar-3d-01', 'csar-3d-07', 'csar-3d-05', 'csar-3d-09']);
+      }
+    }
+  });
 
   document.addEventListener('pointerdown', function firstTouch() {
     if (!state.inGame) CSAudio.startMenuMusic();
@@ -134,11 +158,11 @@
   });
 
   function setMenuStatus(msg, isErr = false) {
-    menuStatus.style.color = isErr ? '#f87171' : '#fbbf24';
+    menuStatus.style.color = isErr ? '#f87171' : '#f59e0b';
     menuStatus.textContent = msg;
   }
 
-  function showBanner(text, color = '#f59e0b', ms = 1000) {
+  function showBanner(text, color = '#00e5ff', ms = 1000) {
     centerBanner.textContent = text;
     centerBanner.style.color = color;
     centerBanner.style.opacity = '1';
@@ -160,30 +184,58 @@
   function addKillFeed(killer, victim, weaponShort, isHS) {
     const item = document.createElement('div');
     item.className = 'kf-item';
-    item.innerHTML = `<span style="color:#38bdf8">${escapeHtml(killer)}</span><span style="color:#f59e0b">[${escapeHtml(weaponShort)}]</span>${isHS ? '🎯' : '☠️'}<span style="color:#f87171">${escapeHtml(victim)}</span>`;
+    const tag = isHS ? '<span style="color:#ef4444;font-weight:900;">HS</span>' : '<span style="color:#94a3b8;">&gt;</span>';
+    item.innerHTML = `<span style="color:#22d3ee">${escapeHtml(killer)}</span><span style="color:#f59e0b">[${escapeHtml(weaponShort)}]</span>${tag}<span style="color:#f87171">${escapeHtml(victim)}</span>`;
     killFeedEl.prepend(item);
     while (killFeedEl.children.length > 3) killFeedEl.lastChild.remove();
     setTimeout(() => item.remove(), 4500);
   }
 
+  function setScoped(on) {
+    const w = currentWeaponCfg();
+    state.scoped = on && !!w.scope;
+    scopeOverlay.style.display = state.scoped ? 'block' : 'none';
+    videoEl.classList.toggle('scoped', state.scoped);
+    simBgEl.classList.toggle('scoped', state.scoped);
+    btnScope.classList.toggle('active', state.scoped);
+    if (window.CSWeapon3D) window.CSWeapon3D.setVisible(!state.scoped);
+  }
+
   function updateHUD() {
-    const w = CSWeapons[state.currentWeapon];
-    const a = state.ammo[state.currentWeapon];
+    const w = currentWeaponCfg();
+    const a = state.ammo[w.id];
+    ammoWTag.textContent = w.shortName;
     ammoMagEl.textContent = a.mag;
     ammoMagEl.style.color = a.mag === 0 ? '#ef4444' : '#ffffff';
     ammoResEl.textContent = `/ ${a.reserve}`;
     hpValEl.textContent = state.hp;
     armorValEl.textContent = state.armor;
+    hudMoney.textContent = `$${state.money}`;
+    shopBalance.textContent = `$${state.money}`;
     hudKills.textContent = state.kills;
-    switchLabel.textContent = state.currentWeapon === 'rifle' ? 'Pistola' : 'Fuzil';
-    hudOnline.textContent = Object.keys(state.players).length;
+    const onlineCount = Object.keys(state.players).length;
+    hudOnline.textContent = onlineCount;
+    if (state.mode === 'multi' && window.CSMultiplayer?.setPlayersCount) {
+      CSMultiplayer.setPlayersCount(onlineCount);
+    }
+
+    const otherSlot = state.activeSlot === 'primary' ? 'secondary' : 'primary';
+    switchLabel.textContent = CSWeapons[state.slots[otherSlot]].shortName;
+    btnScope.style.display = w.scope ? 'flex' : 'none';
     renderScoreboardTable();
   }
 
   function renderScoreboardTable() {
-    const rows = Object.entries(state.players)
-      .map(([id, p]) => ({ id, ...p }))
-      .sort((a, b) => b.kills - a.kills);
+    if (window.CSUI) {
+      CSUI.renderScoreboard({
+        players: state.players,
+        playerId: state.playerId,
+        roomCode: state.roomCode,
+        timerText: hudTimer.textContent
+      });
+      return;
+    }
+    const rows = Object.entries(state.players).map(([id, p]) => ({ id, ...p })).sort((a, b) => b.kills - a.kills);
     sbBody.innerHTML = rows.map(p => `
       <tr class="${p.id === state.playerId ? 'me' : ''}">
         <td>${escapeHtml(p.name)}${p.id === state.playerId ? ' (Você)' : ''}</td>
@@ -191,6 +243,82 @@
         <td>${p.deaths}</td>
       </tr>
     `).join('');
+  }
+
+  // ================= BUY MENU (LOJA DE ARMAS E ITENS) =================
+  function renderShop() {
+    if (window.CSUI) {
+      CSUI.renderShop({
+        state,
+        onBuyWeapon: (id) => buyOrEquipWeapon(id),
+        onBuyItem: (key) => buyItem(key)
+      });
+      return;
+    }
+    shopBalance.textContent = `$${state.money}`;
+  }
+
+  window.addEventListener('cs-shop-refresh', () => {
+    if (shopModal.classList.contains('open')) renderShop();
+  });
+
+  async function buyOrEquipWeapon(id) {
+    const w = CSWeapons[id];
+    if (!w) return;
+    if (!state.owned.has(id)) {
+      if (state.money < w.price) { showBanner('DINHEIRO INSUFICIENTE!', '#ef4444', 900); return; }
+      state.money -= w.price;
+      state.owned.add(id);
+      CSAudio.playBuy();
+    } else {
+      CSAudio.playEquip();
+    }
+    state.slots[w.slot] = id;
+    state.activeSlot = w.slot;
+    state.ammo[id] = { mag: w.magSize, reserve: w.maxReserve };
+    if (window.CSUI) CSUI.closeModal('shop-modal');
+    else shopModal.classList.remove('open');
+    await equipActiveWeapon();
+  }
+
+  function buyItem(item) {
+    if (item === 'armor') {
+      if (state.money < 1000) { showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
+      state.money -= 1000;
+      state.armor = 100;
+      state.hp = 100;
+      CSAudio.playBuy();
+      showBanner('COLETE 100%!', '#00e5ff', 900);
+    } else if (item === 'ammo') {
+      if (state.money < 400) { showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
+      state.money -= 400;
+      Object.values(CSWeapons).forEach(w => { state.ammo[w.id] = { mag: w.magSize, reserve: w.maxReserve }; });
+      CSAudio.playBuy();
+      showBanner('MUNIÇÃO CHEIA!', '#22c55e', 900);
+    }
+    updateHUD();
+    renderShop();
+  }
+
+  async function equipActiveWeapon() {
+    if (state.reloading || state.lockedOut) return;
+    stopAutoFire();
+    setScoped(false);
+    const w = currentWeaponCfg();
+    CSAudio.playEquip();
+    updateHUD();
+    if (window.CSWeapon3D) {
+      try {
+        await window.CSWeapon3D.equip(w, msg => {
+          if (msg !== '3D OK') showBanner(msg, '#00e5ff', 700);
+        });
+      } catch (err) {
+        console.error('[CSAR 3D] Erro ao carregar arma:', err);
+        showBanner('ERRO 3D: ABRA VIA INICIAR.BAT', '#ef4444', 2500);
+      }
+    } else if (window.location.protocol === 'file:') {
+      showBanner('ABRA PELO INICIAR.BAT PARA VER ARMAS 3D', '#f59e0b', 3000);
+    }
   }
 
   function startMatchTimer() {
@@ -204,48 +332,22 @@
     render();
     state.matchTimerId = setInterval(() => {
       if (state.matchSeconds > 0) { state.matchSeconds--; render(); }
-      else { state.matchSeconds = 180; showBanner('NOVO ROUND!', '#38bdf8', 1400); }
+      else { state.matchSeconds = 180; state.money += 3000; showBanner('NOVO ROUND! +$3000', '#00e5ff', 1400); updateHUD(); }
     }, 1000);
   }
 
-  // ================= WEAPONS =================
-  function equipWeapon(id) {
-    if (state.reloading || state.lockedOut) return;
-    stopAutoFire();
-    state.currentWeapon = id;
-    const w = CSWeapons[id];
-    CSAudio.playEquip();
-
-    weaponRig.classList.remove('rig-rifle', 'rig-pistol', 'equipping');
-    weaponRig.classList.add(w.rigClass);
-    weaponImg.src = w.idleImg;
-    muzzleSvg.style.top = w.muzzleTop;
-    muzzleSvg.style.left = w.muzzleLeft;
-
-    void weaponRig.offsetWidth;
-    weaponRig.classList.add('equipping');
-    updateHUD();
-  }
-
+  // ================= FIRE & RELOAD =================
   function spawnShell() {
-    state.shells.push({
-      x: fxCanvas.width * 0.66,
-      y: fxCanvas.height * 0.68,
-      vx: 3 + Math.random() * 3.5,
-      vy: -4.5 - Math.random() * 3.5,
-      rot: Math.random() * Math.PI,
-      vrot: 0.28,
-      life: 1
-    });
+    state.shells.push({ x: fxCanvas.width * 0.66, y: fxCanvas.height * 0.66, vx: 3.2 + Math.random() * 3, vy: -4.5 - Math.random() * 3, rot: Math.random() * 3, vrot: 0.28, life: 1 });
   }
 
   function triggerShot() {
     if (!state.inGame || state.reloading || state.lockedOut) return;
     const now = Date.now();
-    const w = CSWeapons[state.currentWeapon];
+    const w = currentWeaponCfg();
     if (now - state.lastShotTime < w.fireRateMs) return;
 
-    const a = state.ammo[state.currentWeapon];
+    const a = state.ammo[w.id];
     if (a.mag <= 0) {
       CSAudio.playDryFire();
       stopAutoFire();
@@ -257,28 +359,14 @@
     a.mag--;
     updateHUD();
 
-    if (state.currentWeapon === 'rifle') CSAudio.playAK47();
-    else CSAudio.playPistol();
-
-    weaponRig.classList.remove('recoil-rifle', 'recoil-pistol');
-    void weaponRig.offsetWidth;
-    weaponRig.classList.add(w.recoilClass);
-
+    CSAudio.playShot(w.sound);
+    if (window.CSWeapon3D) window.CSWeapon3D.triggerFire();
     crosshairEl.classList.add('bloom');
-    muzzleSvg.classList.add('fire');
-    muzzleGlow.style.opacity = '1';
     spawnShell();
+    if (navigator.vibrate) navigator.vibrate(w.sound === 'sniper' || w.sound === 'shotgun' ? 40 : 18);
+    setTimeout(() => crosshairEl.classList.remove('bloom'), 75);
 
-    if (navigator.vibrate) navigator.vibrate(state.currentWeapon === 'rifle' ? 16 : 26);
-
-    setTimeout(() => {
-      weaponRig.classList.remove('recoil-rifle', 'recoil-pistol');
-      crosshairEl.classList.remove('bloom');
-      muzzleSvg.classList.remove('fire');
-      muzzleGlow.style.opacity = '0';
-    }, 70);
-
-    if (state.targetLocked && (now - state.lastHitSentTime >= 180)) {
+    if (state.targetLocked && (now - state.lastHitSentTime >= 160)) {
       state.lastHitSentTime = now;
       const isHS = state.headshotLocked;
       const dmg = isHS ? w.headshotDamage : w.damage;
@@ -289,22 +377,16 @@
       setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
 
       if (state.mode === 'solo') {
-        if (isHS || Math.random() < 0.55) {
+        if (isHS || dmg >= 80 || Math.random() < 0.6) {
           state.kills++;
+          state.money += 500;
           state.players[state.playerId].kills = state.kills;
           addKillFeed(state.playerName, 'BOT', w.shortName, isHS);
-          showBanner(isHS ? 'HEADSHOT! +1' : '+1 KILL', '#22c55e', 900);
+          showBanner(isHS ? 'HEADSHOT! +$500' : '+1 KILL (+$500)', '#22c55e', 900);
           updateHUD();
         }
       } else {
-        CSMultiplayer.send({
-          type: 'HIT',
-          shooterId: state.playerId,
-          shooterName: state.playerName,
-          weapon: w.shortName,
-          damage: dmg,
-          headshot: isHS
-        });
+        CSMultiplayer.send({ type: 'HIT', shooterId: state.playerId, shooterName: state.playerName, weapon: w.shortName, damage: dmg, headshot: isHS });
         showBanner(isHS ? 'HEADSHOT! 🎯' : `-${dmg}`, isHS ? '#ef4444' : '#22c55e', 550);
       }
     }
@@ -315,8 +397,9 @@
     state.isFiring = true;
     btnFire.classList.add('firing');
     triggerShot();
-    if (CSWeapons[state.currentWeapon].auto) {
-      state.fireTimerId = setInterval(() => { if (state.isFiring) triggerShot(); }, CSWeapons[state.currentWeapon].fireRateMs);
+    const w = currentWeaponCfg();
+    if (w.auto) {
+      state.fireTimerId = setInterval(() => { if (state.isFiring) triggerShot(); }, w.fireRateMs);
     }
   }
 
@@ -328,17 +411,17 @@
 
   function reloadWeapon() {
     if (state.reloading || state.lockedOut) return;
-    const w = CSWeapons[state.currentWeapon];
-    const a = state.ammo[state.currentWeapon];
+    const w = currentWeaponCfg();
+    const a = state.ammo[w.id];
     if (a.mag >= w.magSize) return;
     if (a.reserve <= 0) a.reserve = w.maxReserve;
 
     stopAutoFire();
+    setScoped(false);
     state.reloading = true;
     CSAudio.playReload();
+    if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(w.reloadMs);
 
-    weaponImg.src = w.reloadImg;
-    weaponRig.classList.add('reloading');
     reloadProg.style.display = 'block';
     reloadFill.style.transition = 'none';
     reloadFill.style.width = '0%';
@@ -352,8 +435,6 @@
       a.reserve -= taken;
       if (a.reserve === 0) a.reserve = w.maxReserve;
       state.reloading = false;
-      weaponImg.src = w.idleImg;
-      weaponRig.classList.remove('reloading');
       reloadProg.style.display = 'none';
       updateHUD();
     }, w.reloadMs);
@@ -366,13 +447,10 @@
       if (!state.players[msg.id]) {
         state.players[msg.id] = { name: msg.name, kills: 0, deaths: 0, lastSeen: now };
         if (msg.id !== state.playerId) {
-          showBanner(`${msg.name} ENTROU!`, '#38bdf8', 1300);
+          showBanner(`${msg.name} ENTROU!`, '#00e5ff', 1200);
           CSMultiplayer.send({ type: 'SYNC', id: state.playerId, name: state.playerName, kills: state.kills, deaths: state.deaths });
         }
-      } else {
-        state.players[msg.id].name = msg.name;
-        state.players[msg.id].lastSeen = now;
-      }
+      } else { state.players[msg.id].name = msg.name; state.players[msg.id].lastSeen = now; }
       updateHUD();
     } else if (msg.type === 'SYNC') {
       state.players[msg.id] = { name: msg.name, kills: msg.kills || 0, deaths: msg.deaths || 0, lastSeen: now };
@@ -388,7 +466,8 @@
       if (state.players[msg.victimId]) state.players[msg.victimId].deaths = (state.players[msg.victimId].deaths || 0) + 1;
       if (msg.shooterId === state.playerId) {
         state.kills = state.players[state.playerId].kills;
-        showBanner(msg.headshot ? 'HEADSHOT! +1' : '+1 KILL!', '#22c55e', 1100);
+        state.money += 500;
+        showBanner(msg.headshot ? 'HEADSHOT! +$500' : '+1 KILL (+$500)', '#22c55e', 1100);
       }
       addKillFeed(msg.shooterName, msg.victimName, msg.weapon, msg.headshot);
       updateHUD();
@@ -403,8 +482,7 @@
 
     if (state.armor > 0) {
       const abs = Math.min(state.armor, Math.round(amount * 0.25));
-      state.armor -= abs;
-      amount -= abs;
+      state.armor -= abs; amount -= abs;
     }
     state.hp = Math.max(0, state.hp - amount);
     updateHUD();
@@ -412,15 +490,11 @@
     if (state.hp <= 0) {
       state.lockedOut = true;
       stopAutoFire();
+      setScoped(false);
       state.deaths++;
       if (state.players[state.playerId]) state.players[state.playerId].deaths = state.deaths;
 
-      CSMultiplayer.send({
-        type: 'ELIMINATED',
-        shooterId, shooterName,
-        victimId: state.playerId, victimName: state.playerName,
-        weapon: weaponShort, headshot: isHS
-      });
+      CSMultiplayer.send({ type: 'ELIMINATED', shooterId, shooterName, victimId: state.playerId, victimName: state.playerName, weapon: weaponShort, headshot: isHS });
 
       respawnSub.textContent = `Por ${shooterName} [${weaponShort}]`;
       respawnOverlay.style.display = 'flex';
@@ -428,12 +502,8 @@
       respawnCount.textContent = `${sec}s`;
       const t = setInterval(() => {
         sec--;
-        if (sec <= 0) {
-          clearInterval(t);
-          respawnOverlay.style.display = 'none';
-          state.hp = 100; state.armor = 100; state.lockedOut = false;
-          updateHUD();
-        } else respawnCount.textContent = `${sec}s`;
+        if (sec <= 0) { clearInterval(t); respawnOverlay.style.display = 'none'; state.hp = 100; state.armor = 100; state.lockedOut = false; updateHUD(); }
+        else respawnCount.textContent = `${sec}s`;
       }, 1000);
     }
   }
@@ -441,15 +511,12 @@
   // ================= CAMERA & AI =================
   async function initCameraAndAI() {
     resizeCanvas();
-    aiPill.className = 'ai-dot-pill';
+    aiPill.className = 'pill-xs';
     aiPillText.textContent = 'Câmera...';
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Sem câmera');
-      state.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
+      state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       videoEl.srcObject = state.stream;
       await videoEl.play();
       state.simulationMode = false;
@@ -457,44 +524,30 @@
     } catch (err) {
       state.simulationMode = true;
       simBgEl.style.display = 'block';
-      aiPill.className = 'ai-dot-pill error';
+      aiPill.className = 'pill-xs error';
       aiPillText.textContent = 'Simulação';
-      state.simTargets = [
-        { x: 0.25, y: 0.50, vx: 0.0024, w: 80, h: 155 },
-        { x: 0.75, y: 0.52, vx: -0.0019, w: 72, h: 145 }
-      ];
+      state.simTargets = [{ x: 0.25, y: 0.50, vx: 0.0024, w: 80, h: 155 }, { x: 0.75, y: 0.52, vx: -0.0019, w: 72, h: 145 }];
     }
 
     if (!state.simulationMode) {
       aiPillText.textContent = 'IA...';
       try {
         if (!state.model) state.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
-        aiPill.className = 'ai-dot-pill online';
+        aiPill.className = 'pill-xs online';
         aiPillText.textContent = 'IA OK';
-      } catch (e) {
-        aiPill.className = 'ai-dot-pill error';
-        aiPillText.textContent = 'Erro IA';
-      }
+      } catch (e) { aiPill.className = 'pill-xs error'; aiPillText.textContent = 'Erro IA'; }
     }
     runDetectionLoop();
     runRenderLoop();
   }
 
-  function resizeCanvas() {
-    fxCanvas.width = window.innerWidth;
-    fxCanvas.height = window.innerHeight;
-  }
+  function resizeCanvas() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
 
   function mapVideoBox(bbox) {
     const vw = videoEl.videoWidth || 1280, vh = videoEl.videoHeight || 720;
     const cw = fxCanvas.width, ch = fxCanvas.height;
     const scale = Math.max(cw / vw, ch / vh);
-    return {
-      x: bbox[0] * scale + (cw - vw * scale) / 2,
-      y: bbox[1] * scale + (ch - vh * scale) / 2,
-      w: bbox[2] * scale,
-      h: bbox[3] * scale
-    };
+    return { x: bbox[0] * scale + (cw - vw * scale) / 2, y: bbox[1] * scale + (ch - vh * scale) / 2, w: bbox[2] * scale, h: bbox[3] * scale };
   }
 
   async function runDetectionLoop() {
@@ -511,25 +564,52 @@
   function drawRadar() {
     const w = radarCanvas.width, h = radarCanvas.height, r = w / 2;
     radarCtx.clearRect(0, 0, w, h);
-    radarCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+
+    // Anéis concêntricos de alcance
+    radarCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
     radarCtx.lineWidth = 1;
     radarCtx.beginPath();
-    radarCtx.arc(r, r, r * 0.65, 0, Math.PI * 2);
-    radarCtx.moveTo(r, 0); radarCtx.lineTo(r, h);
-    radarCtx.moveTo(0, r); radarCtx.lineTo(w, r);
+    radarCtx.arc(r, r, r * 0.42, 0, Math.PI * 2);
+    radarCtx.arc(r, r, r * 0.78, 0, Math.PI * 2);
+    radarCtx.moveTo(r, 4); radarCtx.lineTo(r, h - 4);
+    radarCtx.moveTo(4, r); radarCtx.lineTo(w - 4, r);
     radarCtx.stroke();
 
-    radarCtx.fillStyle = '#22c55e';
-    radarCtx.beginPath(); radarCtx.arc(r, r, 3, 0, Math.PI * 2); radarCtx.fill();
+    // Cone de visão frontal (apontando para cima = frente da câmera)
+    const fovGrad = radarCtx.createRadialGradient(r, r, 2, r, r, r * 0.85);
+    fovGrad.addColorStop(0, 'rgba(249, 115, 22, 0.26)');
+    fovGrad.addColorStop(1, 'rgba(249, 115, 22, 0.02)');
+    radarCtx.fillStyle = fovGrad;
+    radarCtx.beginPath();
+    radarCtx.moveTo(r, r);
+    radarCtx.arc(r, r, r * 0.85, -Math.PI * 0.72, -Math.PI * 0.28);
+    radarCtx.closePath();
+    radarCtx.fill();
 
+    // Seta direcional do jogador (centro apontando para cima)
+    radarCtx.fillStyle = '#10b981';
+    radarCtx.beginPath();
+    radarCtx.moveTo(r, r - 6);
+    radarCtx.lineTo(r + 4.5, r + 4);
+    radarCtx.lineTo(r, r + 1.8);
+    radarCtx.lineTo(r - 4.5, r + 4);
+    radarCtx.closePath();
+    radarCtx.fill();
+
+    // Alvos mapeados no quadrante frontal
     const cw = fxCanvas.width || 1, ch = fxCanvas.height || 1;
     state.detections.forEach(box => {
       const nx = ((box.x + box.w / 2) / cw) * 2 - 1;
-      const dist = Math.max(0.22, Math.min(0.85, 1 - (box.h / ch)));
+      const dist = Math.max(0.22, Math.min(0.84, 1 - (box.h / ch)));
+      const bx = r + nx * r * 0.58;
+      const by = r - dist * r * 0.78;
       radarCtx.fillStyle = '#ef4444';
       radarCtx.beginPath();
-      radarCtx.arc(r + nx * r * 0.6, r - dist * r * 0.78, 3.5, 0, Math.PI * 2);
+      radarCtx.arc(bx, by, 4, 0, Math.PI * 2);
       radarCtx.fill();
+      radarCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      radarCtx.lineWidth = 1;
+      radarCtx.stroke();
     });
   }
 
@@ -540,10 +620,9 @@
 
     if (state.simulationMode) {
       state.detections = state.simTargets.map(t => {
-        t.x += t.vx;
-        if (t.x < 0.15 || t.x > 0.85) t.vx *= -1;
+        t.x += t.vx; if (t.x < 0.15 || t.x > 0.85) t.vx *= -1;
         const bx = t.x * cw - t.w / 2, by = t.y * ch - t.h / 2;
-        fxCtx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        fxCtx.fillStyle = 'rgba(0, 229, 255, 0.18)';
         fxCtx.beginPath(); fxCtx.arc(bx + t.w / 2, by + 20, 16, 0, Math.PI * 2); fxCtx.fill();
         fxCtx.fillRect(bx + 12, by + 40, t.w - 24, t.h - 40);
         return { x: bx, y: by, w: t.w, h: t.h, score: 0.99 };
@@ -552,18 +631,13 @@
 
     let locked = false, hsLocked = false;
     const tol = 14;
-
     state.detections.forEach(box => {
       const hit = cx >= box.x - tol && cx <= box.x + box.w + tol && cy >= box.y - tol && cy <= box.y + box.h + tol;
       const isHead = hit && cy <= box.y + box.h * 0.26;
-      if (hit) locked = true;
-      if (isHead) hsLocked = true;
-
-      const color = hit ? '#ef4444' : 'rgba(34, 197, 94, 0.75)';
-      fxCtx.strokeStyle = color;
-      fxCtx.lineWidth = hit ? 2 : 1.5;
+      if (hit) locked = true; if (isHead) hsLocked = true;
+      const color = hit ? '#ef4444' : 'rgba(0, 229, 255, 0.75)';
+      fxCtx.strokeStyle = color; fxCtx.lineWidth = hit ? 2 : 1.5;
       const len = Math.min(16, box.w * 0.2, box.h * 0.2);
-
       fxCtx.beginPath();
       fxCtx.moveTo(box.x, box.y + len); fxCtx.lineTo(box.x, box.y); fxCtx.lineTo(box.x + len, box.y);
       fxCtx.moveTo(box.x + box.w - len, box.y); fxCtx.lineTo(box.x + box.w, box.y); fxCtx.lineTo(box.x + box.w, box.y + len);
@@ -572,22 +646,16 @@
       fxCtx.stroke();
     });
 
-    state.targetLocked = locked;
-    state.headshotLocked = hsLocked;
+    state.targetLocked = locked; state.headshotLocked = hsLocked;
     crosshairEl.classList.toggle('locked', locked);
 
     for (let i = state.shells.length - 1; i >= 0; i--) {
       const s = state.shells[i];
       s.x += s.vx; s.y += s.vy; s.vy += 0.45; s.rot += s.vrot; s.life -= 0.04;
       if (s.life <= 0) { state.shells.splice(i, 1); continue; }
-      fxCtx.save();
-      fxCtx.translate(s.x, s.y);
-      fxCtx.rotate(s.rot);
-      fxCtx.fillStyle = `rgba(251, 191, 36, ${s.life})`;
-      fxCtx.fillRect(-4, -1.5, 8, 3);
-      fxCtx.restore();
+      fxCtx.save(); fxCtx.translate(s.x, s.y); fxCtx.rotate(s.rot);
+      fxCtx.fillStyle = `rgba(245, 158, 11, ${s.life})`; fxCtx.fillRect(-4, -1.5, 8, 3); fxCtx.restore();
     }
-
     drawRadar();
     requestAnimationFrame(runRenderLoop);
   }
@@ -596,7 +664,7 @@
   function launchGame(mode, code) {
     state.mode = mode; state.roomCode = code;
     state.playerName = nameInput.value.trim() || 'Operador';
-    state.hp = 100; state.armor = 100; state.kills = 0; state.deaths = 0;
+    state.money = 16000; state.hp = 100; state.armor = 100; state.kills = 0; state.deaths = 0;
     state.inGame = true;
     state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
 
@@ -606,25 +674,24 @@
     hudRoomCode.textContent = code;
     killFeedEl.innerHTML = '';
 
-    equipWeapon('rifle');
     startMatchTimer();
     requestLandscapeFullscreen();
     initCameraAndAI();
+    equipActiveWeapon();
+    if (window.CSWeapon3D && window.CSWeapon3D.preloadWeapons) {
+      window.CSWeapon3D.preloadWeapons(['csar-3d-01', 'csar-3d-07', 'csar-3d-05', 'csar-3d-09']);
+    }
   }
 
   function exitGame() {
-    state.inGame = false;
-    stopAutoFire();
-    clearInterval(state.matchTimerId);
+    state.inGame = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
     CSMultiplayer.disconnect();
     if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    gameScreen.style.display = 'none';
-    rotateOverlay.style.display = 'none';
-    sbModal.style.display = 'none';
-    menuScreen.style.display = 'flex';
-    setMenuStatus('');
-    CSAudio.startMenuMusic();
+    gameScreen.style.display = 'none'; rotateOverlay.style.display = 'none';
+    if (window.CSUI) CSUI.closeAllModals();
+    document.getElementById('lobby-screen')?.classList.remove('open');
+    menuScreen.style.display = 'flex'; setMenuStatus(''); CSAudio.startMenuMusic();
   }
 
   // EVENTS
@@ -632,44 +699,134 @@
     CSAudio.init();
     const on = CSAudio.toggleMusic();
     btnMusic.classList.toggle('active', on);
-    btnMusic.textContent = on ? '🎵 Música: ON' : '🔇 Música: OFF';
+    const span = btnMusic.querySelector('span');
+    if (span) span.textContent = on ? 'Música: ON' : 'Música: OFF';
   });
-
   btnSfx.addEventListener('click', () => {
     CSAudio.init();
     const on = CSAudio.toggleSfx();
     btnSfx.classList.toggle('active', on);
-    btnSfx.textContent = on ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    const span = btnSfx.querySelector('span');
+    if (span) span.textContent = on ? 'SFX: ON' : 'SFX: OFF';
   });
 
-  btnCreate.addEventListener('click', () => {
-    CSAudio.init();
-    const code = generateRoomCode();
+  function openLobbyForRoom(code, isHost) {
+    state.mode = 'multi';
+    state.roomCode = code;
+    state.playerName = nameInput.value.trim() || 'Operador';
+    state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
+    menuScreen.style.display = 'none';
+    document.getElementById('lobby-screen')?.classList.add('open');
+    if (window.CSUI) {
+      CSUI.setMenuConnStatus('online', `Sala ${code}`);
+      CSUI.updateLobby({ roomCode: code, players: state.players, playerId: state.playerId, isHost, statusText: 'Conectado' });
+    }
+  }
+
+  // Navegador de Salas Abertas (Entrar em Sala)
+  const panelOperator = document.getElementById('panel-operator');
+  const panelRooms = document.getElementById('panel-rooms');
+  const roomsListEl = document.getElementById('rooms-browser-list');
+  const roomsStatusEl = document.getElementById('rooms-browser-status');
+
+  function showMenuRightPanel(which) {
+    panelOperator?.classList.toggle('active', which === 'operator');
+    panelRooms?.classList.toggle('active', which === 'rooms');
+    if (which === 'rooms') {
+      startRoomsBrowser();
+    } else {
+      CSMultiplayer.stopDiscovery?.();
+    }
+  }
+
+  function joinRoomByCode(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (clean.length < 3) { setMenuStatus('Digite o código da sala!', true); return; }
     const name = nameInput.value.trim() || 'Operador';
-    setMenuStatus(`Criando sala ${code}...`);
+    setMenuStatus(`Entrando na sala ${clean}...`);
+    if (window.CSUI) CSUI.setMenuConnStatus('warn', 'Conectando...');
     CSMultiplayer.connect({
-      room: code, playerId: state.playerId, playerName: name,
-      onStatus: s => setMenuStatus(s),
-      onError: err => setMenuStatus(err, true),
-      onMessage: handleMultiplayerMessage,
-      onConnected: () => launchGame('multi', code)
+      room: clean, playerId: state.playerId, playerName: name, host: false,
+      onStatus: s => { setMenuStatus(s); if (window.CSUI) CSUI.setMenuConnStatus('warn', s); },
+      onError: e => { setMenuStatus(e, true); if (window.CSUI) CSUI.setMenuConnStatus('error', 'Erro de conexão'); },
+      onMessage: msg => {
+        handleMultiplayerMessage(msg);
+        if (document.getElementById('lobby-screen')?.classList.contains('open') && window.CSUI) {
+          CSUI.updateLobby({ roomCode: clean, players: state.players, playerId: state.playerId, isHost: false, statusText: 'Conectado' });
+        }
+      },
+      onConnected: () => openLobbyForRoom(clean, false)
+    });
+  }
+
+  function startRoomsBrowser() {
+    if (!roomsListEl || !roomsStatusEl) return;
+    CSMultiplayer.discoverRooms?.({
+      onStatus: (msg) => { roomsStatusEl.textContent = msg; },
+      onUpdate: (list) => {
+        if (!list || list.length === 0) {
+          roomsListEl.innerHTML = '<div class="rooms-empty">Nenhuma sala aberta no momento. Crie uma nova sala ou entre usando um código.</div>';
+          return;
+        }
+        roomsListEl.innerHTML = list.map(r => `
+          <div class="room-browser-card">
+            <div class="room-browser-info">
+              <strong>SALA ${escapeHtml(r.code)}</strong>
+              <small>Anfitrião: ${escapeHtml(r.host || 'Operador')} • ${r.players || 1} online</small>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-quick-join="${escapeHtml(r.code)}">Entrar</button>
+          </div>
+        `).join('');
+        roomsListEl.querySelectorAll('[data-quick-join]').forEach(btn => {
+          btn.addEventListener('click', () => { CSAudio.init(); joinRoomByCode(btn.dataset.quickJoin); });
+        });
+      }
+    });
+  }
+
+  document.getElementById('btn-focus-join')?.addEventListener('click', () => showMenuRightPanel('rooms'));
+  document.getElementById('btn-back-operator')?.addEventListener('click', () => showMenuRightPanel('operator'));
+  document.getElementById('btn-refresh-rooms')?.addEventListener('click', () => startRoomsBrowser());
+
+  btnCreate.addEventListener('click', () => {
+    CSAudio.init(); const code = generateRoomCode(); const name = nameInput.value.trim() || 'Operador';
+    showMenuRightPanel('operator');
+    setMenuStatus(`Criando sala ${code}...`);
+    if (window.CSUI) CSUI.setMenuConnStatus('warn', 'Conectando...');
+    CSMultiplayer.connect({
+      room: code, playerId: state.playerId, playerName: name, host: true,
+      onStatus: s => { setMenuStatus(s); if (window.CSUI) CSUI.setMenuConnStatus('warn', s); },
+      onError: e => { setMenuStatus(e, true); if (window.CSUI) CSUI.setMenuConnStatus('error', 'Erro de conexão'); },
+      onMessage: msg => {
+        handleMultiplayerMessage(msg);
+        if (document.getElementById('lobby-screen')?.classList.contains('open') && window.CSUI) {
+          CSUI.updateLobby({ roomCode: code, players: state.players, playerId: state.playerId, isHost: true, statusText: 'Conectado' });
+        }
+      },
+      onConnected: () => openLobbyForRoom(code, true)
     });
   });
 
   btnJoin.addEventListener('click', () => {
     CSAudio.init();
-    const code = roomInput.value.trim().toUpperCase();
-    if (code.length < 3) { setMenuStatus('Digite o código da sala!', true); return; }
-    const name = nameInput.value.trim() || 'Operador';
-    setMenuStatus(`Entrando na sala ${code}...`);
-    CSMultiplayer.connect({
-      room: code, playerId: state.playerId, playerName: name,
-      onStatus: s => setMenuStatus(s),
-      onError: err => setMenuStatus(err, true),
-      onMessage: handleMultiplayerMessage,
-      onConnected: () => launchGame('multi', code)
-    });
+    joinRoomByCode(roomInput.value);
   });
+
+  document.getElementById('btn-lobby-start')?.addEventListener('click', () => {
+    document.getElementById('lobby-screen')?.classList.remove('open');
+    launchGame('multi', state.roomCode);
+  });
+  document.getElementById('btn-lobby-leave')?.addEventListener('click', () => {
+    CSMultiplayer.disconnect();
+    document.getElementById('lobby-screen')?.classList.remove('open');
+    menuScreen.style.display = 'flex';
+    if (window.CSUI) CSUI.setMenuConnStatus('', 'Pronto');
+  });
+  document.getElementById('btn-lobby-copy')?.addEventListener('click', async () => {
+    if (navigator.clipboard) await navigator.clipboard.writeText(state.roomCode);
+    if (window.CSUI) CSUI.showToast(`Código ${state.roomCode} copiado.`);
+  });
+  document.getElementById('btn-lobby-share')?.addEventListener('click', () => btnShareRoom.click());
 
   btnSolo.addEventListener('click', () => { CSAudio.init(); launchGame('solo', 'SOLO'); });
 
@@ -678,21 +835,80 @@
   window.addEventListener('pointercancel', stopAutoFire);
 
   btnReload.addEventListener('pointerdown', e => { e.preventDefault(); reloadWeapon(); });
-  btnSwitch.addEventListener('pointerdown', e => { e.preventDefault(); equipWeapon(state.currentWeapon === 'rifle' ? 'pistol' : 'rifle'); });
+  btnSwitch.addEventListener('pointerdown', e => { e.preventDefault(); state.activeSlot = state.activeSlot === 'primary' ? 'secondary' : 'primary'; equipActiveWeapon(); });
+  btnScope.addEventListener('pointerdown', e => { e.preventDefault(); setScoped(!state.scoped); });
 
-  btnExit.addEventListener('click', exitGame);
-  btnScoreboard.addEventListener('click', () => { renderScoreboardTable(); sbModal.style.display = 'flex'; });
-  btnCloseSb.addEventListener('click', () => { sbModal.style.display = 'none'; });
+  btnOpenShop.addEventListener('click', () => { stopAutoFire(); renderShop(); shopModal.classList.add('open'); });
+  btnCloseShop.addEventListener('click', () => { if (window.CSUI) CSUI.closeModal('shop-modal'); else shopModal.classList.remove('open'); });
+
+  btnExit.addEventListener('click', () => { stopAutoFire(); if (window.CSUI) CSUI.openModal('confirm-exit-modal'); else exitGame(); });
+  document.getElementById('btn-cancel-exit')?.addEventListener('click', () => window.CSUI?.closeModal('confirm-exit-modal'));
+  document.getElementById('btn-confirm-exit')?.addEventListener('click', exitGame);
+
+  // Menu de Pausa
+  const openPause = () => {
+    if (!state.inGame) return;
+    stopAutoFire();
+    const pr = document.getElementById('pause-room-code');
+    if (pr) pr.textContent = state.roomCode;
+    const restartBtn = document.getElementById('btn-pause-restart');
+    if (restartBtn) restartBtn.style.display = state.mode === 'solo' ? 'inline-flex' : 'none';
+    const shareBtn = document.getElementById('btn-pause-share');
+    if (shareBtn) shareBtn.style.display = state.mode === 'multi' ? 'inline-flex' : 'none';
+    window.CSUI?.openModal('pause-modal');
+  };
+  document.getElementById('btn-hud-pause')?.addEventListener('click', openPause);
+  document.getElementById('btn-pause-resume')?.addEventListener('click', () => window.CSUI?.closeModal('pause-modal'));
+  document.getElementById('btn-pause-settings')?.addEventListener('click', () => {
+    window.CSUI?.closeModal('pause-modal');
+    document.getElementById('btn-open-settings')?.click();
+  });
+  document.getElementById('btn-pause-scoreboard')?.addEventListener('click', () => {
+    window.CSUI?.closeModal('pause-modal');
+    renderScoreboardTable();
+    sbModal.classList.add('open');
+  });
+  document.getElementById('btn-pause-share')?.addEventListener('click', () => btnShareRoom.click());
+  document.getElementById('btn-pause-restart')?.addEventListener('click', () => {
+    window.CSUI?.closeModal('pause-modal');
+    launchGame('solo', 'SOLO');
+  });
+  document.getElementById('btn-pause-exit')?.addEventListener('click', () => {
+    window.CSUI?.closeModal('pause-modal');
+    window.CSUI?.openModal('confirm-exit-modal');
+  });
+
+  document.getElementById('btn-results-menu')?.addEventListener('click', exitGame);
+  document.getElementById('btn-results-continue')?.addEventListener('click', () => window.CSUI?.closeModal('results-modal'));
+
+  btnScoreboard.addEventListener('click', () => { renderScoreboardTable(); sbModal.classList.add('open'); });
+  btnCloseSb.addEventListener('click', () => { sbModal.classList.remove('open'); });
+
+  // Atalhos de teclado (Desktop)
+  window.addEventListener('keydown', (e) => {
+    if (!state.inGame) return;
+    if (e.code === 'Escape') {
+      if (document.querySelector('.modal-backdrop.open')) window.CSUI?.closeAllModals();
+      else openPause();
+    } else if (e.code === 'KeyB') {
+      if (shopModal.classList.contains('open')) shopModal.classList.remove('open');
+      else { stopAutoFire(); renderShop(); shopModal.classList.add('open'); }
+    } else if (e.code === 'Tab') {
+      e.preventDefault();
+      if (sbModal.classList.contains('open')) sbModal.classList.remove('open');
+      else { renderScoreboardTable(); sbModal.classList.add('open'); }
+    } else if (e.code === 'KeyR') {
+      reloadWeapon();
+    } else if (e.code === 'KeyQ') {
+      state.activeSlot = state.activeSlot === 'primary' ? 'secondary' : 'primary';
+      equipActiveWeapon();
+    }
+  });
 
   btnShareRoom.addEventListener('click', async () => {
     if (state.mode === 'solo') return;
     const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: 'CS:AR FPS', text: `Sala ${state.roomCode}`, url }); return; } catch (e) {}
-    }
-    if (navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
-      showBanner(`LINK COPIADO (${state.roomCode})`, '#38bdf8', 1200);
-    }
+    if (navigator.share) { try { await navigator.share({ title: 'CS:AR 3D FPS', text: `Sala ${state.roomCode}`, url }); return; } catch (e) {} }
+    if (navigator.clipboard) { await navigator.clipboard.writeText(url); showBanner(`LINK COPIADO (${state.roomCode})`, '#00e5ff', 1200); }
   });
 })();

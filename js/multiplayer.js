@@ -9,23 +9,123 @@ window.CSMultiplayer = (() => {
   ];
 
   let client = null;
+  let discoveryClient = null;
+  let discoveryPruneTimer = null;
+  let publicRooms = new Map();
   let roomCode = null;
   let myId = null;
   let myName = 'Jogador';
+  let playersCount = 1;
+  let isHost = false;
   let brokerIndex = 0;
   let heartbeatTimer = null;
   let callbacks = {};
   let connected = false;
 
+  const PUBLIC_TOPIC_PREFIX = 'csar-fps-2026/public-rooms';
+
   function topicBase() {
     return `csar-fps-2026/room/${roomCode}`;
   }
 
-  function connect({ room, playerId, playerName, onConnected, onError, onMessage, onStatus }) {
+  function announcePublicRoom(closed = false) {
+    if (!client || !connected || !roomCode || !isHost) return;
+    try {
+      const payload = closed
+        ? { code: roomCode, closed: true }
+        : { code: roomCode, host: myName, players: playersCount, ts: Date.now(), closed: false };
+      client.publish(`${PUBLIC_TOPIC_PREFIX}/${roomCode}`, JSON.stringify(payload), { qos: 0 });
+    } catch (e) {}
+  }
+
+  function setPlayersCount(n) {
+    playersCount = Math.max(1, Number(n) || 1);
+    announcePublicRoom(false);
+  }
+
+  function stopDiscovery() {
+    if (discoveryPruneTimer) { clearInterval(discoveryPruneTimer); discoveryPruneTimer = null; }
+    if (discoveryClient) {
+      try { discoveryClient.end(true); } catch (e) {}
+      discoveryClient = null;
+    }
+  }
+
+  function discoverRooms({ onUpdate, onStatus }) {
+    stopDiscovery();
+    publicRooms.clear();
+    if (typeof mqtt === 'undefined') {
+      onStatus && onStatus('Biblioteca multiplayer indisponível (offline).');
+      onUpdate && onUpdate([]);
+      return;
+    }
+    onStatus && onStatus('Buscando salas abertas...');
+    let idx = 0;
+    const tryDisc = () => {
+      const url = BROKERS[idx];
+      let settled = false;
+      const tid = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          try { discoveryClient && discoveryClient.end(true); } catch (e) {}
+          if (idx + 1 < BROKERS.length) { idx++; tryDisc(); }
+          else { onStatus && onStatus('Não foi possível consultar salas abertas.'); onUpdate && onUpdate([]); }
+        }
+      }, 5000);
+
+      try {
+        discoveryClient = mqtt.connect(url, {
+          clientId: `csar_disc_${Math.random().toString(16).slice(2, 8)}`,
+          clean: true,
+          connectTimeout: 4500,
+          reconnectPeriod: 0
+        });
+      } catch (e) {
+        clearTimeout(tid);
+        onStatus && onStatus('Erro ao iniciar busca de salas.');
+        return;
+      }
+
+      discoveryClient.on('connect', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(tid);
+        discoveryClient.subscribe(`${PUBLIC_TOPIC_PREFIX}/+`, { qos: 0 }, () => {
+          onStatus && onStatus('Conectado. Exibindo salas ativas em tempo real.');
+          onUpdate && onUpdate([...publicRooms.values()]);
+        });
+      });
+
+      discoveryClient.on('message', (_t, payload) => {
+        try {
+          const d = JSON.parse(payload.toString());
+          if (!d || !d.code) return;
+          if (d.closed) publicRooms.delete(d.code);
+          else publicRooms.set(d.code, { ...d, seenAt: Date.now() });
+          onUpdate && onUpdate([...publicRooms.values()].sort((a, b) => (b.players || 1) - (a.players || 1)));
+        } catch (e) {}
+      });
+
+      discoveryPruneTimer = setInterval(() => {
+        const now = Date.now();
+        let changed = false;
+        for (const [k, v] of publicRooms.entries()) {
+          if (now - v.seenAt > 15000) { publicRooms.delete(k); changed = true; }
+        }
+        if (changed) onUpdate && onUpdate([...publicRooms.values()]);
+      }, 3000);
+    };
+    tryDisc();
+  }
+
+  function connect({ room, playerId, playerName, host = false, onConnected, onError, onMessage, onStatus }) {
     disconnect();
+    stopDiscovery();
     roomCode = room.toUpperCase();
     myId = playerId;
     myName = playerName;
+    isHost = Boolean(host);
+    playersCount = 1;
     callbacks = { onConnected, onError, onMessage, onStatus };
     brokerIndex = 0;
     tryBroker();
@@ -84,6 +184,7 @@ window.CSMultiplayer = (() => {
         }
         // Anuncia entrada na sala
         send({ type: 'JOIN', id: myId, name: myName });
+        announcePublicRoom(false);
         startHeartbeat();
         callbacks.onConnected && callbacks.onConnected();
       });
@@ -114,6 +215,7 @@ window.CSMultiplayer = (() => {
     heartbeatTimer = setInterval(() => {
       if (connected) {
         send({ type: 'PING', id: myId, name: myName, ts: Date.now() });
+        announcePublicRoom(false);
       }
     }, 3000);
   }
@@ -136,7 +238,10 @@ window.CSMultiplayer = (() => {
     stopHeartbeat();
     if (client) {
       try {
-        if (connected) send({ type: 'LEAVE', id: myId });
+        if (connected) {
+          announcePublicRoom(true);
+          send({ type: 'LEAVE', id: myId });
+        }
         client.end(true);
       } catch (e) {}
       client = null;
@@ -148,6 +253,9 @@ window.CSMultiplayer = (() => {
     connect,
     send,
     disconnect,
+    discoverRooms,
+    stopDiscovery,
+    setPlayersCount,
     isConnected: () => connected
   };
 })();
