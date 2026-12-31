@@ -461,6 +461,15 @@
 #reload-progress { width: 100%; height: 3px; background: rgba(255, 255, 255, 0.14); border-radius: 2px; margin-top: 5px; overflow: hidden; display: none; }
 #reload-progress-fill { width: 0%; height: 100%; background: var(--cyan); }
 
+/* Posição customizada salva pelo Editor de Layout HUD */
+.hud-custom-pos {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 27;
+}
+
 /* Mobile Landscape Ergonomics (16:9 & 20:9) */
 @media (max-height: 440px) and (orientation: landscape) {
   .hud-top { top: max(8px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); }

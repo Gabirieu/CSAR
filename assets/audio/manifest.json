@@ -1,0 +1,84 @@
+{
+  "version": "3.0",
+  "format": "mp3",
+  "sampleRate": 44100,
+  "bitrate": "96k",
+  "catalog": {
+    "ui-click": {
+      "category": "interface",
+      "channels": "mono",
+      "volume": 0.55,
+      "files": ["assets/audio/interface/ui-click.mp3"]
+    },
+    "ui-select": {
+      "category": "interface",
+      "channels": "mono",
+      "volume": 0.55,
+      "files": ["assets/audio/interface/ui-select.mp3"]
+    },
+    "gear-equip": {
+      "category": "equipment",
+      "channels": "mono",
+      "volume": 0.72,
+      "files": ["assets/audio/equipment/gear-equip.mp3"]
+    },
+    "shop-buy": {
+      "category": "shop",
+      "channels": "mono",
+      "volume": 0.75,
+      "files": ["assets/audio/shop/shop-buy.mp3"]
+    },
+    "shop-deny": {
+      "category": "shop",
+      "channels": "mono",
+      "volume": 0.65,
+      "files": ["assets/audio/shop/shop-deny.mp3"]
+    },
+    "target-hit": {
+      "category": "virtual-targets",
+      "channels": "mono",
+      "volume": 0.78,
+      "files": [
+        "assets/audio/virtual-targets/target-hit-1.mp3",
+        "assets/audio/virtual-targets/target-hit-2.mp3"
+      ]
+    },
+    "round-start": {
+      "category": "notifications",
+      "channels": "mono",
+      "volume": 0.78,
+      "files": [
+        "assets/audio/notifications/round-start-1.mp3",
+        "assets/audio/notifications/round-start-2.mp3"
+      ]
+    },
+    "victory": {
+      "category": "notifications",
+      "channels": "mono",
+      "volume": 0.82,
+      "files": [
+        "assets/audio/notifications/victory-1.mp3",
+        "assets/audio/notifications/victory-2.mp3"
+      ]
+    },
+    "defeat": {
+      "category": "notifications",
+      "channels": "mono",
+      "volume": 0.8,
+      "files": [
+        "assets/audio/notifications/defeat-1.mp3",
+        "assets/audio/notifications/defeat-2.mp3"
+      ]
+    },
+    "menu-ambience": {
+      "category": "ambience",
+      "channels": "stereo",
+      "loop": true,
+      "volume": 0.42,
+      "files": [
+        "assets/audio/ambience/menu-ambience-1.mp3",
+        "assets/audio/ambience/menu-ambience-2.mp3"
+      ]
+    }
+  }
+}

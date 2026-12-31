@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#080b10" />
   <meta name="description" content="CSAR — Ação em Realidade Aumentada no navegador com modelos 3D, catálogo tático e multiplayer em tempo real." />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CSAR" />
   <link rel="canonical" href="https://csar.fgdhub.com/" />
 
   <!-- Open Graph / Social Preview (csar.fgdhub.com) -->
@@ -39,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <link rel="stylesheet" href="css/style.css?v=307" />
+  <link rel="stylesheet" href="css/style.css?v=318" />
 
   <!-- Three.js Importmap -->
   <script type="importmap">
@@ -62,6 +65,7 @@
   <div id="loading-screen" role="status" aria-live="polite">
     <div class="loading-center">
       <img src="assets/icons/logo-wide.png" alt="CSAR" class="loading-logo" />
+      <div class="fgd-gyro-loader" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
     <div class="loading-bottom">
       <div class="loading-tip-row">
@@ -72,13 +76,13 @@
     </div>
   </div>
 
-  <!-- AVISO DE ORIENTAÇÃO -->
-  <div id="rotate-overlay" role="dialog" aria-modal="true">
+  <!-- BLOQUEIO OBRIGATÓRIO DE ORIENTAÇÃO PAISAGEM -->
+  <div id="rotate-overlay" role="dialog" aria-modal="true" aria-label="Gire o dispositivo para jogar">
     <img src="assets/icons/logo-square.png" alt="CSAR" class="rotate-logo" />
     <div class="rotate-icon" aria-hidden="true"></div>
-    <h2>Gire o dispositivo</h2>
-    <p>Modo paisagem recomendado para controles FPS e visualização 3D.</p>
-    <button type="button" class="btn btn-ghost btn-sm" id="btn-ignore-rotate">Continuar assim</button>
+    <h2>Gire o celular para jogar</h2>
+    <p>O CSAR foi desenvolvido exclusivamente para a orientação horizontal (paisagem). Deite o dispositivo para continuar.</p>
+    <button type="button" class="btn btn-primary btn-sm" id="btn-rotate-fullscreen">Ativar Tela Cheia</button>
   </div>
 
   <!-- ================= MENU PRINCIPAL (ESTILO HELLHOP + PERSONAGEM 3D) ================= -->
@@ -124,12 +128,16 @@
         <div class="char-column">
           <div class="operator-overhead">
             <label for="input-name">Identificação do Operador</label>
-            <div class="operator-input-wrap">
+            <div class="operator-input-wrap" id="operator-input-wrap">
               <input class="m-input" id="input-name" type="text" maxlength="14" value="Sniper01" autocomplete="off" />
-            </div>
-            <div class="operator-edit-actions" id="operator-edit-actions">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-name">Confirmar</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-name">Cancelar</button>
+              <div class="operator-edit-actions" id="operator-edit-actions">
+                <button type="button" class="op-inline-btn confirm" id="btn-confirm-name" title="Salvar codinome" aria-label="Salvar codinome">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                </button>
+                <button type="button" class="op-inline-btn cancel" id="btn-cancel-name" title="Cancelar edição" aria-label="Cancelar edição">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
             </div>
             <div id="menu-status" aria-live="polite"></div>
           </div>
@@ -335,7 +343,7 @@
         </button>
         <button type="button" class="ctrl-btn" id="btn-switch">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span id="switch-weapon-label">USP-S</span>
+          <span id="switch-weapon-label">DEAGLE</span>
         </button>
         <button type="button" class="ctrl-btn" id="btn-scope">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
@@ -536,7 +544,15 @@
               <button type="button" class="btn btn-ghost btn-sm" id="btn-set-fullscreen">Alternar</button>
             </div>
             <div class="setting-row">
-              <div class="setting-info"><strong>Aviso de Orientação</strong><span>Exibir aviso para girar o celular na horizontal.</span></div>
+              <div class="setting-info"><strong>Instalar Aplicativo (PWA)</strong><span>Adicione o CSAR à tela inicial no Android ou iPhone.</span></div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-set-install-pwa">Instalar App</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><strong>Privacidade e Termos (LGPD)</strong><span>Consulte como seus dados e permissões são tratados.</span></div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-set-lgpd">Ler Termos</button>
+            </div>
+            <div class="setting-row" style="display:none;">
+              <div class="setting-info"><strong>Aviso de Orientação</strong><span>Obrigatório em dispositivos móveis.</span></div>
               <input type="checkbox" id="set-rotate-hint" checked />
             </div>
           </div>
@@ -643,32 +659,25 @@
             </div>
 
             <div class="subtab-pane" data-subpane="ctrl-mobile">
-              <div class="guide-banner">
-                <div class="guide-banner-icon">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><line x1="15" y1="10" x2="18" y2="10"/><line x1="15" y1="14" x2="18" y2="14"/></svg>
-                </div>
+              <div class="hud-custom-head">
                 <div>
-                  <h4>Ergonomia em Modo Paisagem</h4>
-                  <p>Os controles táteis foram distribuídos para uso com os dois polegares, mantendo a área central da mira totalmente livre.</p>
+                  <h4>Layout Tátil Personalizável</h4>
+                  <p>Visualize seu layout atual e clique em <strong>Editar Layout HUD</strong> para arrastar botões, ajustar tamanho e opacidade.</p>
+                </div>
+                <div class="hud-custom-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-hud-layout">Restaurar</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-open-hud-editor">Editar Layout HUD</button>
                 </div>
               </div>
-              <div class="guide-cards">
-                <div class="guide-card">
-                  <div class="guide-card-head"><span class="guide-step-num">E</span><h5>Polegar Esquerdo</h5></div>
-                  <p>Botões de Recarga, Troca rápida de arma e Scope (2.2x em Snipers), além do painel de Vida e Colete.</p>
-                </div>
-                <div class="guide-card">
-                  <div class="guide-card-head"><span class="guide-step-num">D</span><h5>Polegar Direito</h5></div>
-                  <p>Gatilho principal de disparo com resposta imediata e painel digital de munição + barra de recarga.</p>
-                </div>
-                <div class="guide-card">
-                  <div class="guide-card-head"><span class="guide-step-num">T</span><h5>Barra Superior</h5></div>
-                  <p>Radar tático à esquerda com status da IA logo abaixo; no topo direito, atalhos para Loja, Placar, Pausa e Sair.</p>
-                </div>
-                <div class="guide-card">
-                  <div class="guide-card-head"><span class="guide-step-num">A</span><h5>Ajuste Fino</h5></div>
-                  <p>Na aba Interface você ajusta a escala (80% a 120%) e opacidade do HUD para o tamanho exato da sua tela.</p>
-                </div>
+              <div class="hud-preview-stage" id="hud-preview-stage" aria-label="Prévia do layout mobile salvo">
+                <div class="hud-prev-crosshair"></div>
+                <div class="hud-prev-anchor radar">RADAR</div>
+                <div class="hud-prev-anchor vitals">HP 100 • AR 100</div>
+                <div class="hud-prev-anchor ammo">M4 • 30/90</div>
+                <div class="hud-prev-btn reload" data-prev-btn="reload">RECARGA</div>
+                <div class="hud-prev-btn switch" data-prev-btn="switch">TROCAR</div>
+                <div class="hud-prev-btn scope" data-prev-btn="scope">SCOPE</div>
+                <div class="hud-prev-btn fire" data-prev-btn="fire">ATIRAR</div>
               </div>
             </div>
           </div>
@@ -834,14 +843,113 @@
     </div>
   </div>
 
+  <!-- EDITOR INTERATIVO DE LAYOUT HUD MOBILE (TELA CHEIA) -->
+  <div id="hud-editor-overlay" role="dialog" aria-modal="true" aria-label="Editor de Layout HUD Mobile">
+    <div class="hud-ed-bar">
+      <div class="hud-ed-info">
+        <span class="hud-ed-badge">EDITOR HUD</span>
+        <strong id="hud-ed-selected-name">Arraste qualquer botão</strong>
+      </div>
+      <div class="hud-ed-sliders">
+        <label class="hud-ed-slider">
+          <span>Tamanho (<b id="hud-ed-size-val">100%</b>)</span>
+          <input type="range" id="hud-ed-size" min="60" max="150" step="5" value="100" />
+        </label>
+        <label class="hud-ed-slider">
+          <span>Opacidade (<b id="hud-ed-opacity-val">100%</b>)</span>
+          <input type="range" id="hud-ed-opacity" min="30" max="100" step="5" value="100" />
+        </label>
+      </div>
+      <div class="hud-ed-btns">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-hud-ed-reset">Padrão</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-hud-ed-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-hud-ed-save">Salvar Layout</button>
+      </div>
+    </div>
+    <div class="hud-ed-canvas" id="hud-ed-canvas">
+      <div class="hud-ed-crosshair"></div>
+      <div class="hud-ed-ref radar">RADAR • IA OK</div>
+      <div class="hud-ed-ref vitals">HP 100 • COLETE 100</div>
+      <div class="hud-ed-ref ammo">M4 NOVA • 30 / 90</div>
+      <button type="button" class="hud-ed-item reload" data-ed-btn="reload"><span>Recarga</span></button>
+      <button type="button" class="hud-ed-item switch" data-ed-btn="switch"><span>Trocar</span></button>
+      <button type="button" class="hud-ed-item scope" data-ed-btn="scope"><span>Scope</span></button>
+      <button type="button" class="hud-ed-item fire selected" data-ed-btn="fire"><span>Atirar</span></button>
+    </div>
+  </div>
+
+  <!-- BANNER DE INSTALAÇÃO PWA (ANDROID & IPHONE/IOS) -->
+  <div id="pwa-install-banner" role="region" aria-label="Instalar aplicativo CSAR">
+    <img src="assets/icons/icon-192.png" alt="CSAR" class="pwa-icon" />
+    <div class="pwa-text">
+      <strong>Instale o CSAR no seu celular</strong>
+      <span id="pwa-install-desc">Jogue em tela cheia como aplicativo nativo, mais rápido e sem barra do navegador.</span>
+    </div>
+    <div class="pwa-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-pwa-install">Instalar</button>
+      <button type="button" class="btn-close-x" id="btn-pwa-dismiss" aria-label="Fechar aviso de instalação">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- BANNER LGPD & COOKIES -->
+  <div id="lgpd-banner" role="dialog" aria-label="Privacidade, Cookies e LGPD">
+    <div class="lgpd-text">
+      <strong>Privacidade, Cookies e LGPD</strong>
+      <span>Utilizamos armazenamento local (cookies/localStorage) apenas para salvar preferências, mira e layout HUD. A câmera opera 100% no seu dispositivo — nenhuma imagem é gravada ou enviada a servidores externos (Lei nº 13.709/2018).</span>
+    </div>
+    <div class="lgpd-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-open-lgpd-modal">Termos e LGPD</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-accept-lgpd">Aceitar e Entrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL COMPLETO DE PRIVACIDADE, COOKIES E TERMOS (LGPD) -->
+  <div class="modal-backdrop" id="lgpd-modal" role="dialog" aria-modal="true" aria-labelledby="lgpd-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="lgpd-modal-title">Política de Privacidade, Cookies e Termos (LGPD)</h3>
+        <button type="button" class="btn-close-x" id="btn-close-lgpd" aria-label="Fechar termos">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body lgpd-body">
+        <div class="lgpd-section">
+          <h4>1. Controlador e Conformidade (Lei nº 13.709/2018 — LGPD)</h4>
+          <p>O <strong>CSAR</strong> é disponibilizado pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a> em <a href="https://csar.fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link">csar.fgdhub.com</a> sem cadastro obrigatório e sem banco de dados de usuários.</p>
+        </div>
+        <div class="lgpd-section">
+          <h4>2. Uso da Câmera e Privacidade Visual</h4>
+          <p>O acesso à câmera do dispositivo ocorre exclusivamente mediante sua permissão explícita no navegador e é processado <strong>100% localmente</strong> em tempo real. Nenhuma foto, vídeo ou dado biométrico é transmitido, gravado ou armazenado em servidores externos.</p>
+        </div>
+        <div class="lgpd-section">
+          <h4>3. Cookies e Armazenamento Local (localStorage)</h4>
+          <p>Armazenamos localmente no seu navegador apenas dados técnicos essenciais: codinome temporário, configurações de áudio/gráficos, personalização de mira, layout HUD mobile e registro do seu consentimento LGPD. Não utilizamos cookies de rastreamento publicitário de terceiros.</p>
+        </div>
+        <div class="lgpd-section">
+          <h4>4. Multiplayer e Sessões Compartilhadas</h4>
+          <p>Ao criar ou entrar em uma sala multiplayer, apenas informações efêmeras de partida (codinome temporário, código da sala, pontuação e eventos do jogo) trafegam via conexão criptografada (WSS) durante a sessão ativa.</p>
+        </div>
+        <div class="lgpd-section">
+          <h4>5. Seus Direitos como Titular</h4>
+          <p>Você pode revogar permissões de câmera, limpar o armazenamento local do navegador ou encerrar sua sessão a qualquer momento. Dúvidas podem ser encaminhadas pelo portal oficial <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">fgdhub.com</a>.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-lgpd-modal-accept">Li e Concordo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/audio.js?v=303"></script>
-  <script src="js/weapons.js?v=303"></script>
-  <script src="js/multiplayer.js?v=303"></script>
-  <script type="module" src="js/weapon3d.js?v=308"></script>
-  <script src="js/ui.js?v=305"></script>
-  <script src="js/game.js?v=303"></script>
+  <script src="js/audio.js?v=316"></script>
+  <script src="js/weapons.js?v=317"></script>
+  <script src="js/multiplayer.js?v=312"></script>
+  <script type="module" src="js/weapon3d.js?v=314"></script>
+  <script src="js/ui.js?v=318"></script>
+  <script src="js/game.js?v=316"></script>
 </body>
 </html>

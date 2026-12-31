@@ -1,4 +1,4 @@
-// ================= CS:AR AUDIO ENGINE (WEB AUDIO API) =================
+// ================= CSAR 3.0 — AUDIO ENGINE (WEB AUDIO API + SAMPLES TÁTICOS REAIS) =================
 window.CSAudio = (() => {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
@@ -6,8 +6,26 @@ window.CSAudio = (() => {
   let masterVolume = 1.0;
   let musicEnabled = true;
   let sfxEnabled = true;
-  let musicTimer = null;
-  let step = 0;
+
+  // Catálogo centralizado de áudios otimizados (assets/audio/manifest.json)
+  const SOUNDS = {
+    'ui-click':      { vol: 0.52, files: ['assets/audio/interface/ui-click.mp3'] },
+    'ui-select':     { vol: 0.52, files: ['assets/audio/interface/ui-select.mp3'] },
+    'gear-equip':    { vol: 0.72, files: ['assets/audio/equipment/gear-equip.mp3'] },
+    'shop-buy':      { vol: 0.75, files: ['assets/audio/shop/shop-buy.mp3'] },
+    'shop-deny':     { vol: 0.65, files: ['assets/audio/shop/shop-deny.mp3'] },
+    'target-hit':    { vol: 0.80, files: ['assets/audio/virtual-targets/target-hit-1.mp3', 'assets/audio/virtual-targets/target-hit-2.mp3'] },
+    'round-start':   { vol: 0.78, files: ['assets/audio/notifications/round-start-2.mp3', 'assets/audio/notifications/round-start-1.mp3'] },
+    'victory':       { vol: 0.82, files: ['assets/audio/notifications/victory-1.mp3', 'assets/audio/notifications/victory-2.mp3'] },
+    'defeat':        { vol: 0.80, files: ['assets/audio/notifications/defeat-1.mp3', 'assets/audio/notifications/defeat-2.mp3'] },
+    'menu-ambience': { vol: 0.42, loop: true, files: ['assets/audio/ambience/menu-ambience-1.mp3', 'assets/audio/ambience/menu-ambience-2.mp3'] }
+  };
+
+  const bufferCache = new Map();
+  const loadingMap = new Map();
+  let ambienceSrc = null;
+  let ambienceGain = null;
+  let ambienceWantPlay = false;
 
   function init() {
     if (!ctx) {
@@ -16,16 +34,119 @@ window.CSAudio = (() => {
       masterGain.gain.value = masterVolume;
       masterGain.connect(ctx.destination);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
   }
 
   function outNode() {
     return masterGain || ctx.destination;
   }
 
+  async function loadBuffer(url) {
+    if (bufferCache.has(url)) return bufferCache.get(url);
+    if (loadingMap.has(url)) return loadingMap.get(url);
+    init();
+    const p = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => ctx.decodeAudioData(arr))
+      .then((buf) => {
+        bufferCache.set(url, buf);
+        loadingMap.delete(url);
+        return buf;
+      })
+      .catch(() => {
+        loadingMap.delete(url);
+        return null;
+      });
+    loadingMap.set(url, p);
+    return p;
+  }
+
+  function playSample(key, { rate = 1.0, volScale = 1.0, index = -1 } = {}) {
+    if (!sfxEnabled) return;
+    const entry = SOUNDS[key];
+    if (!entry || !entry.files.length) return;
+    init();
+    const file = index >= 0
+      ? entry.files[index % entry.files.length]
+      : entry.files[Math.floor(Math.random() * entry.files.length)];
+
+    const playNow = (buf) => {
+      if (!buf || !sfxEnabled || !ctx) return;
+      try {
+        const src = ctx.createBufferSource();
+        const g = ctx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        g.gain.value = (entry.vol || 0.7) * volScale;
+        src.connect(g);
+        g.connect(outNode());
+        src.start(0);
+      } catch { /* noop */ }
+    };
+
+    if (bufferCache.has(file)) playNow(bufferCache.get(file));
+    else loadBuffer(file).then(playNow);
+  }
+
+  // Pré-carrega os sons curtos de interface sob demanda após a primeira interação
+  function warmCoreSfx() {
+    ['ui-click', 'ui-select', 'gear-equip', 'shop-buy', 'shop-deny', 'target-hit'].forEach((k) => {
+      SOUNDS[k]?.files.forEach((f) => loadBuffer(f));
+    });
+  }
+
   function setMasterVolume(v) {
     masterVolume = Math.max(0, Math.min(1, Number(v)));
     if (masterGain && ctx) masterGain.gain.setTargetAtTime(masterVolume, ctx.currentTime, 0.02);
+  }
+
+  function startMenuMusic() {
+    ambienceWantPlay = true;
+    if (!musicEnabled || ambienceSrc) return;
+    init();
+    warmCoreSfx();
+    const files = SOUNDS['menu-ambience'].files;
+    const url = files[Math.floor(Math.random() * files.length)];
+
+    loadBuffer(url).then((buf) => {
+      if (!buf || !musicEnabled || !ambienceWantPlay || ambienceSrc || !ctx) return;
+      try {
+        const src = ctx.createBufferSource();
+        const g = ctx.createGain();
+        src.buffer = buf;
+        src.loop = true;
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.linearRampToValueAtTime(SOUNDS['menu-ambience'].vol, ctx.currentTime + 0.9);
+        src.connect(g);
+        g.connect(outNode());
+        src.start(0);
+        ambienceSrc = src;
+        ambienceGain = g;
+      } catch { /* noop */ }
+    });
+  }
+
+  function stopMenuMusic() {
+    ambienceWantPlay = false;
+    if (!ambienceSrc) return;
+    try {
+      if (ambienceGain && ctx) {
+        ambienceGain.gain.cancelScheduledValues(ctx.currentTime);
+        ambienceGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+      }
+      const old = ambienceSrc;
+      ambienceSrc = null;
+      ambienceGain = null;
+      setTimeout(() => { try { old.stop(); } catch {} }, 220);
+    } catch {
+      ambienceSrc = null;
+      ambienceGain = null;
+    }
   }
 
   function setMusicEnabled(flag) {
@@ -40,52 +161,6 @@ window.CSAudio = (() => {
     return sfxEnabled;
   }
 
-  function noiseBuf(dur) {
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
-  function startMenuMusic() {
-    if (!musicEnabled || musicTimer) return;
-    init();
-    const bass = [55, 55, 65.41, 55, 51.91, 51.91, 61.74, 49.0];
-    const arp  = [220, 261.63, 329.63, 261.63, 207.65, 246.94, 329.63, 293.66];
-    musicTimer = setInterval(() => {
-      if (!musicEnabled || !ctx || ctx.state !== 'running') return;
-      const now = ctx.currentTime;
-      const s = step % 16;
-      if (s % 2 === 0) {
-        const osc = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(bass[Math.floor(s / 2) % bass.length], now);
-        flt.type = 'lowpass';
-        flt.frequency.setValueAtTime(260, now);
-        flt.frequency.exponentialRampToValueAtTime(90, now + 0.24);
-        g.gain.setValueAtTime(0.09, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(flt); flt.connect(g); g.connect(outNode());
-        osc.start(now); osc.stop(now + 0.27);
-      }
-      if (s % 2 === 1) {
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(arp[Math.floor(s / 2) % arp.length], now);
-        g.gain.setValueAtTime(0.035, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(g); g.connect(outNode());
-        osc.start(now); osc.stop(now + 0.22);
-      }
-      step++;
-    }, 215);
-  }
-
-  function stopMenuMusic() {
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-  }
-
   function toggleMusic() {
     musicEnabled = !musicEnabled;
     if (musicEnabled) startMenuMusic(); else stopMenuMusic();
@@ -94,13 +169,21 @@ window.CSAudio = (() => {
 
   function toggleSfx() { sfxEnabled = !sfxEnabled; return sfxEnabled; }
 
+  function noiseBuf(dur) {
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  // Disparos táticos procedurais de armas (baixa latência)
   function playShot(type) {
     if (!sfxEnabled) return;
     init();
     const now = ctx.currentTime;
 
     if (type === 'sniper') {
-      // Thunderous AWP crack + echo
       const n = ctx.createBufferSource(); n.buffer = noiseBuf(0.45);
       const bp = ctx.createBiquadFilter(); bp.type = 'lowpass';
       bp.frequency.setValueAtTime(3200, now); bp.frequency.exponentialRampToValueAtTime(160, now + 0.42);
@@ -111,17 +194,7 @@ window.CSAudio = (() => {
       osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
       og.gain.setValueAtTime(0.85, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
       osc.connect(og); og.connect(outNode()); osc.start(now); osc.stop(now + 0.28);
-
-      // Bolt cycle sound at +0.42s
-      [0.42, 0.56].forEach((t, i) => {
-        const b = ctx.createOscillator(), bg = ctx.createGain();
-        b.type = 'square'; b.frequency.setValueAtTime(i ? 1100 : 800, now + t);
-        b.frequency.exponentialRampToValueAtTime(i ? 600 : 1400, now + t + 0.06);
-        bg.gain.setValueAtTime(0.12, now + t); bg.gain.exponentialRampToValueAtTime(0.001, now + t + 0.07);
-        b.connect(bg); bg.connect(outNode()); b.start(now + t); b.stop(now + t + 0.08);
-      });
     } else if (type === 'shotgun') {
-      // Heavy booming shotgun blast + pump rack
       const n = ctx.createBufferSource(); n.buffer = noiseBuf(0.32);
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
       lp.frequency.setValueAtTime(1800, now); lp.frequency.exponentialRampToValueAtTime(140, now + 0.3);
@@ -132,15 +205,6 @@ window.CSAudio = (() => {
       osc.type = 'triangle'; osc.frequency.setValueAtTime(130, now); osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
       og.gain.setValueAtTime(0.8, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
       osc.connect(og); og.connect(outNode()); osc.start(now); osc.stop(now + 0.2);
-
-      // Pump ch-chk
-      [0.28, 0.40].forEach((t, i) => {
-        const p = ctx.createOscillator(), pg = ctx.createGain();
-        p.type = 'sawtooth'; p.frequency.setValueAtTime(i ? 680 : 420, now + t);
-        p.frequency.exponentialRampToValueAtTime(i ? 300 : 760, now + t + 0.05);
-        pg.gain.setValueAtTime(0.15, now + t); pg.gain.exponentialRampToValueAtTime(0.001, now + t + 0.06);
-        p.connect(pg); pg.connect(outNode()); p.start(now + t); p.stop(now + t + 0.07);
-      });
     } else if (type === 'rifle') {
       const n = ctx.createBufferSource(); n.buffer = noiseBuf(0.19);
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
@@ -153,7 +217,6 @@ window.CSAudio = (() => {
       og.gain.setValueAtTime(0.6, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.connect(og); og.connect(outNode()); osc.start(now); osc.stop(now + 0.12);
     } else {
-      // Pistol
       const n = ctx.createBufferSource(); n.buffer = noiseBuf(0.13);
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
       lp.frequency.setValueAtTime(2400, now); lp.frequency.exponentialRampToValueAtTime(380, now + 0.12);
@@ -167,61 +230,19 @@ window.CSAudio = (() => {
     }
   }
 
-  function playDryFire() {
-    if (!sfxEnabled) return;
-    init();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'square'; osc.frequency.setValueAtTime(1050, now); osc.frequency.exponentialRampToValueAtTime(400, now + 0.025);
-    g.gain.setValueAtTime(0.2, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
-    osc.connect(g); g.connect(outNode()); osc.start(now); osc.stop(now + 0.035);
-  }
-
-  function playReload() {
-    if (!sfxEnabled) return;
-    init();
-    const now = ctx.currentTime;
-    [{ t: 0.08, f1: 500, f2: 220 }, { t: 0.78, f1: 300, f2: 680 }, { t: 1.2, f1: 950, f2: 1450 }].forEach(s => {
-      const osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(s.f1, now + s.t); osc.frequency.exponentialRampToValueAtTime(s.f2, now + s.t + 0.07);
-      g.gain.setValueAtTime(0.16, now + s.t); g.gain.exponentialRampToValueAtTime(0.001, now + s.t + 0.08);
-      osc.connect(g); g.connect(outNode()); osc.start(now + s.t); osc.stop(now + s.t + 0.09);
-    });
-  }
-
-  function playEquip() {
-    if (!sfxEnabled) return;
-    init();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
-    g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-    osc.connect(g); g.connect(outNode()); osc.start(now); osc.stop(now + 0.1);
-  }
-
-  function playBuy() {
-    if (!sfxEnabled) return;
-    init();
-    const now = ctx.currentTime;
-    [880, 1318.5].forEach((freq, i) => {
-      const osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + i * 0.07);
-      g.gain.setValueAtTime(0.22, now + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.16);
-      osc.connect(g); g.connect(outNode()); osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.18);
-    });
-  }
+  function playDryFire() { playSample('shop-deny', { rate: 1.35, volScale: 0.7 }); }
+  function playReload()  { playSample('gear-equip', { rate: 1.05, volScale: 0.9 }); }
+  function playEquip()   { playSample('gear-equip'); }
+  function playBuy()     { playSample('shop-buy'); }
+  function playDeny()    { playSample('shop-deny'); }
+  function playUiClick() { playSample('ui-click'); }
+  function playUiSelect(){ playSample('ui-select'); }
+  function playRoundStart() { playSample('round-start'); }
+  function playVictory()    { playSample('victory'); }
+  function playDefeat()     { playSample('defeat'); }
 
   function playHit(isHS = false) {
-    if (!sfxEnabled) return;
-    init();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = isHS ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(isHS ? 1900 : 1050, now);
-    osc.frequency.exponentialRampToValueAtTime(isHS ? 2950 : 1550, now + 0.08);
-    g.gain.setValueAtTime(isHS ? 0.5 : 0.32, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + (isHS ? 0.15 : 0.09));
-    osc.connect(g); g.connect(outNode()); osc.start(now); osc.stop(now + 0.17);
+    playSample('target-hit', { rate: isHS ? 1.18 : 1.0, volScale: isHS ? 1.15 : 0.95, index: isHS ? 1 : 0 });
   }
 
   function playDamage() {
@@ -229,15 +250,17 @@ window.CSAudio = (() => {
     init();
     const now = ctx.currentTime;
     const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.linearRampToValueAtTime(55, now + 0.26);
-    g.gain.setValueAtTime(0.38, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(g); g.connect(outNode()); osc.start(now); osc.stop(now + 0.3);
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+    g.gain.setValueAtTime(0.42, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(g); g.connect(outNode()); osc.start(now); osc.stop(now + 0.25);
   }
 
   return {
     init, startMenuMusic, stopMenuMusic, toggleMusic, toggleSfx,
     setMasterVolume, setMusicEnabled, setSfxEnabled,
     isMusicEnabled: () => musicEnabled, isSfxEnabled: () => sfxEnabled,
-    playShot, playDryFire, playReload, playEquip, playBuy, playHit, playDamage
+    playShot, playDryFire, playReload, playEquip, playBuy, playDeny,
+    playUiClick, playUiSelect, playRoundStart, playVictory, playDefeat,
+    playHit, playDamage
   };
 })();

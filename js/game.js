@@ -61,7 +61,6 @@
   const btnCreate     = document.getElementById('btn-create-room');
   const btnJoin       = document.getElementById('btn-join-room');
   const btnSolo       = document.getElementById('btn-solo-mode');
-  const btnIgnoreRot  = document.getElementById('btn-ignore-rotate');
 
   const videoEl       = document.getElementById('camera-video');
   const simBgEl       = document.getElementById('sim-bg');
@@ -120,9 +119,10 @@
     return CSWeapons[state.slots[state.activeSlot]];
   }
 
+  // Modo paisagem obrigatório em dispositivos móveis/tablets (sem botão "continuar em pé")
   function checkOrientation() {
-    if (!state.inGame || state.ignoreRotate) { rotateOverlay.style.display = 'none'; return; }
-    rotateOverlay.style.display = (window.innerHeight > window.innerWidth) ? 'flex' : 'none';
+    const isPortraitMobile = window.innerHeight > window.innerWidth && Math.min(window.innerWidth, window.innerHeight) <= 1024;
+    if (rotateOverlay) rotateOverlay.style.display = isPortraitMobile ? 'flex' : 'none';
   }
 
   async function requestLandscapeFullscreen() {
@@ -136,7 +136,9 @@
   }
 
   window.addEventListener('resize', () => { resizeCanvas(); checkOrientation(); });
-  btnIgnoreRot.addEventListener('click', () => { state.ignoreRotate = true; rotateOverlay.style.display = 'none'; });
+  window.addEventListener('orientationchange', () => { setTimeout(() => { resizeCanvas(); checkOrientation(); }, 120); });
+  document.getElementById('btn-rotate-fullscreen')?.addEventListener('click', () => { requestLandscapeFullscreen(); });
+  checkOrientation();
 
   const invitedRoom = new URLSearchParams(window.location.search).get('room');
   if (window.location.protocol === 'file:') {
@@ -276,7 +278,7 @@
     const w = CSWeapons[id];
     if (!w) return;
     if (!state.owned.has(id)) {
-      if (state.money < w.price) { showBanner('DINHEIRO INSUFICIENTE!', '#ef4444', 900); return; }
+      if (state.money < w.price) { CSAudio.playDeny(); showBanner('DINHEIRO INSUFICIENTE!', '#ef4444', 900); return; }
       state.money -= w.price;
       state.owned.add(id);
       CSAudio.playBuy();
@@ -293,14 +295,14 @@
 
   function buyItem(item) {
     if (item === 'armor') {
-      if (state.money < 1000) { showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
+      if (state.money < 1000) { CSAudio.playDeny(); showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
       state.money -= 1000;
       state.armor = 100;
       state.hp = 100;
       CSAudio.playBuy();
       showBanner('COLETE 100%!', '#00e5ff', 900);
     } else if (item === 'ammo') {
-      if (state.money < 400) { showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
+      if (state.money < 400) { CSAudio.playDeny(); showBanner('SEM DINHEIRO!', '#ef4444', 800); return; }
       state.money -= 400;
       Object.values(CSWeapons).forEach(w => { state.ammo[w.id] = { mag: w.magSize, reserve: w.maxReserve }; });
       CSAudio.playBuy();
@@ -342,7 +344,14 @@
     render();
     state.matchTimerId = setInterval(() => {
       if (state.matchSeconds > 0) { state.matchSeconds--; render(); }
-      else { state.matchSeconds = 180; state.money += 3000; showBanner('NOVO ROUND! +$3000', '#00e5ff', 1400); updateHUD(); }
+      else {
+        state.matchSeconds = 180;
+        state.money += 3000;
+        if ((state.kills || 0) >= (state.deaths || 0)) CSAudio.playVictory();
+        else CSAudio.playDefeat();
+        showBanner('NOVO ROUND! +$3000', '#00e5ff', 1400);
+        updateHUD();
+      }
     }, 1000);
   }
 
@@ -686,6 +695,7 @@
     killFeedEl.innerHTML = '';
 
     startMatchTimer();
+    CSAudio.playRoundStart();
     requestLandscapeFullscreen();
     initCameraAndAI();
     equipActiveWeapon();

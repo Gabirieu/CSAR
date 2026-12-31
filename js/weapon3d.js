@@ -460,12 +460,61 @@ class Weapon3DEngine {
       if (gltf.animations && gltf.animations.length > 0) {
         const mixer = new THREE.AnimationMixer(root);
         const base = gltf.animations[0];
-        const idleClip = THREE.AnimationUtils.subclip(base, 'menu_idle', 0, Math.min(140, Math.round(base.duration * 30)), 30);
-        const act = mixer.clipAction(idleClip && idleClip.duration > 0 ? idleClip : base);
-        act.setLoop(THREE.LoopRepeat, Infinity);
-        act.play();
+
+        // Subclips interiores limpos (evitando frame 0 e picos de fronteira que causavam T-pose)
+        const makeClip = (name, s, e) => {
+          const c = THREE.AnimationUtils.subclip(base, name, s, e, 30);
+          return c && c.duration > 0.15 ? c : null;
+        };
+        const clips = {
+          idle: makeClip('op_idle', 18, 56),
+          aim: makeClip('op_aim', 76, 102),
+          inspect: makeClip('op_inspect', 128, 174),
+          jog: makeClip('op_jog', 248, 294)
+        };
+        const acts = {};
+        for (const [k, c] of Object.entries(clips)) {
+          if (!c) continue;
+          const a = mixer.clipAction(c);
+          a.setLoop(k === 'idle' ? THREE.LoopRepeat : THREE.LoopOnce, k === 'idle' ? Infinity : 1);
+          a.clampWhenFinished = k !== 'idle';
+          acts[k] = a;
+        }
+
+        let currentAct = acts.idle || mixer.clipAction(base);
+        currentAct.reset().play();
         mixer.update(0.05);
         stateObj.mixer = mixer;
+
+        // Sequência suave no lugar: idle -> aim -> idle -> inspect -> idle -> jog (sem nunca entrar em T-pose)
+        const sequence = ['aim', 'inspect', 'jog'].filter((k) => acts[k]);
+        let seqIdx = 0;
+        let phaseTimer = 0;
+        let phase = 'idle';
+
+        stateObj.updatePlaylist = (dt) => {
+          if (!acts.idle || sequence.length === 0) return;
+          phaseTimer += dt;
+          if (phase === 'idle' && phaseTimer >= 3.4) {
+            const nextKey = sequence[seqIdx % sequence.length];
+            seqIdx++;
+            const nextAct = acts[nextKey];
+            if (nextAct && nextAct !== currentAct) {
+              nextAct.reset().play();
+              currentAct.crossFadeTo(nextAct, 0.35, true);
+              currentAct = nextAct;
+              phase = 'action';
+              phaseTimer = 0;
+              stateObj.actionDur = Math.max(0.7, (nextAct.getClip().duration || 1.1) - 0.25);
+            }
+          } else if (phase === 'action' && phaseTimer >= (stateObj.actionDur || 1.0)) {
+            acts.idle.reset().play();
+            currentAct.crossFadeTo(acts.idle, 0.35, true);
+            currentAct = acts.idle;
+            phase = 'idle';
+            phaseTimer = 0;
+          }
+        };
       }
 
       // Garante enquadramento exato cabeça-aos-pés com folga vertical (zero corte)
@@ -481,6 +530,7 @@ class Weapon3DEngine {
       const loop = () => {
         if (!stateObj.active) return;
         const dt = Math.min(stateObj.clock.getDelta(), 0.05);
+        if (stateObj.updatePlaylist) stateObj.updatePlaylist(dt);
         if (stateObj.mixer) stateObj.mixer.update(dt);
         if (stateObj.root) {
           stateObj.root.rotation.y = THREE.MathUtils.lerp(stateObj.root.rotation.y, -0.28 + stateObj.mouseX, dt * 4);
@@ -506,6 +556,7 @@ class Weapon3DEngine {
       const loop = () => {
         if (!st.active) return;
         const dt = Math.min(st.clock.getDelta(), 0.05);
+        if (st.updatePlaylist) st.updatePlaylist(dt);
         if (st.mixer) st.mixer.update(dt);
         if (st.root) st.root.rotation.y = THREE.MathUtils.lerp(st.root.rotation.y, -0.28 + st.mouseX, dt * 4);
         st.renderer.render(st.scene, st.camera);

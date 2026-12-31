@@ -531,32 +531,49 @@ window.CSUI = (() => {
       showToast('Configurações restauradas para o padrão.');
     });
 
-    // Codinome com Confirmar / Cancelar que só aparecem ao editar
+    // Codinome com botões compactos ✓ verde e ✕ vermelho dentro da caixa (só aparecem ao editar)
     const nameInput = document.getElementById('input-name');
+    const nameWrap = document.getElementById('operator-input-wrap');
     const editActions = document.getElementById('operator-edit-actions');
     const savedName = localStorage.getItem('csar_operator_name') || 'Sniper01';
     let confirmedName = savedName;
-    if (nameInput) {
-      nameInput.value = confirmedName;
-      nameInput.addEventListener('input', () => {
-        const changed = nameInput.value.trim() !== confirmedName && nameInput.value.trim().length > 0;
-        editActions?.classList.toggle('visible', changed);
-      });
-    }
-    document.getElementById('btn-confirm-name')?.addEventListener('click', () => {
+
+    const setEditVisible = (flag) => {
+      editActions?.classList.toggle('visible', flag);
+      nameWrap?.classList.toggle('editing', flag);
+    };
+
+    const confirmNameEdit = () => {
       if (!nameInput) return;
       const val = nameInput.value.trim() || 'Operador';
       confirmedName = val;
       nameInput.value = val;
       try { localStorage.setItem('csar_operator_name', val); } catch { /* noop */ }
-      editActions?.classList.remove('visible');
+      setEditVisible(false);
+      nameInput.blur();
       showToast(`Codinome atualizado: ${val}`);
-    });
-    document.getElementById('btn-cancel-name')?.addEventListener('click', () => {
+    };
+
+    const cancelNameEdit = () => {
       if (!nameInput) return;
       nameInput.value = confirmedName;
-      editActions?.classList.remove('visible');
-    });
+      setEditVisible(false);
+      nameInput.blur();
+    };
+
+    if (nameInput) {
+      nameInput.value = confirmedName;
+      nameInput.addEventListener('input', () => {
+        const changed = nameInput.value.trim() !== confirmedName && nameInput.value.trim().length > 0;
+        setEditVisible(changed);
+      });
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); confirmNameEdit(); }
+        else if (e.key === 'Escape') { e.preventDefault(); cancelNameEdit(); }
+      });
+    }
+    document.getElementById('btn-confirm-name')?.addEventListener('click', confirmNameEdit);
+    document.getElementById('btn-cancel-name')?.addEventListener('click', cancelNameEdit);
 
     // Sub-abas internas dentro das páginas de Configurações (Controles, Como Jogar, etc.)
     document.querySelectorAll('.subtabs-bar').forEach(bar => {
@@ -570,6 +587,167 @@ window.CSUI = (() => {
         pane.querySelectorAll('.subtab-pane').forEach(p => p.classList.toggle('active', p.dataset.subpane === target));
       });
     });
+
+    // ================= EDITOR INTERATIVO DE LAYOUT HUD MOBILE =================
+    const HUD_LAYOUT_KEY = 'csar_hud_layout_v1';
+    const HUD_BTN_IDS = { reload: 'btn-reload', switch: 'btn-switch', scope: 'btn-scope', fire: 'btn-fire' };
+    const HUD_LABELS = { reload: 'Recarga', switch: 'Trocar Arma', scope: 'Scope (Sniper)', fire: 'Atirar' };
+    const DEFAULT_HUD_LAYOUT = {
+      custom: false,
+      reload: { x: 8, y: 74, scale: 1, opacity: 1 },
+      switch: { x: 16, y: 84, scale: 1, opacity: 1 },
+      scope:  { x: 16, y: 66, scale: 1, opacity: 1 },
+      fire:   { x: 86, y: 79, scale: 1, opacity: 1 }
+    };
+
+    function loadHudLayout() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY) || 'null');
+        if (raw && raw.fire && raw.reload) return { ...DEFAULT_HUD_LAYOUT, ...raw };
+      } catch { /* noop */ }
+      return JSON.parse(JSON.stringify(DEFAULT_HUD_LAYOUT));
+    }
+
+    let hudLayout = loadHudLayout();
+    let draftLayout = null;
+    let selectedEdKey = 'fire';
+
+    function applyHudLayoutToGame(layout = hudLayout) {
+      Object.entries(HUD_BTN_IDS).forEach(([key, domId]) => {
+        const el = document.getElementById(domId);
+        if (!el) return;
+        if (!layout.custom) {
+          el.classList.remove('hud-custom-pos');
+          el.style.left = '';
+          el.style.top = '';
+          el.style.transform = '';
+          el.style.opacity = '';
+          return;
+        }
+        const cfg = layout[key] || DEFAULT_HUD_LAYOUT[key];
+        el.classList.add('hud-custom-pos');
+        el.style.left = `${cfg.x}%`;
+        el.style.top = `${cfg.y}%`;
+        el.style.transform = `translate(-50%, -50%) scale(${cfg.scale})`;
+        el.style.opacity = String(cfg.opacity);
+      });
+    }
+
+    function renderHudPreview(layout = hudLayout) {
+      Object.keys(HUD_BTN_IDS).forEach((key) => {
+        const el = document.querySelector(`[data-prev-btn="${key}"]`);
+        if (!el) return;
+        const cfg = layout[key] || DEFAULT_HUD_LAYOUT[key];
+        el.style.left = `${cfg.x}%`;
+        el.style.top = `${cfg.y}%`;
+        el.style.transform = `translate(-50%, -50%) scale(${cfg.scale})`;
+        el.style.opacity = String(cfg.opacity);
+      });
+    }
+
+    function syncEditorUI() {
+      if (!draftLayout) return;
+      Object.keys(HUD_BTN_IDS).forEach((key) => {
+        const el = document.querySelector(`[data-ed-btn="${key}"]`);
+        if (!el) return;
+        const cfg = draftLayout[key];
+        el.style.left = `${cfg.x}%`;
+        el.style.top = `${cfg.y}%`;
+        el.style.transform = `translate(-50%, -50%) scale(${cfg.scale})`;
+        el.style.opacity = String(cfg.opacity);
+        el.classList.toggle('selected', key === selectedEdKey);
+      });
+      const sel = draftLayout[selectedEdKey];
+      const nameEl = document.getElementById('hud-ed-selected-name');
+      const sizeEl = document.getElementById('hud-ed-size');
+      const sizeVal = document.getElementById('hud-ed-size-val');
+      const opEl = document.getElementById('hud-ed-opacity');
+      const opVal = document.getElementById('hud-ed-opacity-val');
+      if (nameEl) nameEl.textContent = `Selecionado: ${HUD_LABELS[selectedEdKey] || selectedEdKey}`;
+      if (sizeEl) sizeEl.value = String(Math.round(sel.scale * 100));
+      if (sizeVal) sizeVal.textContent = `${Math.round(sel.scale * 100)}%`;
+      if (opEl) opEl.value = String(Math.round(sel.opacity * 100));
+      if (opVal) opVal.textContent = `${Math.round(sel.opacity * 100)}%`;
+    }
+
+    const edOverlay = document.getElementById('hud-editor-overlay');
+    const edCanvas = document.getElementById('hud-ed-canvas');
+
+    document.getElementById('btn-open-hud-editor')?.addEventListener('click', () => {
+      draftLayout = JSON.parse(JSON.stringify(hudLayout));
+      selectedEdKey = 'fire';
+      edOverlay?.classList.add('open');
+      syncEditorUI();
+    });
+
+    document.getElementById('btn-reset-hud-layout')?.addEventListener('click', () => {
+      hudLayout = JSON.parse(JSON.stringify(DEFAULT_HUD_LAYOUT));
+      try { localStorage.removeItem(HUD_LAYOUT_KEY); } catch { /* noop */ }
+      renderHudPreview(hudLayout);
+      applyHudLayoutToGame(hudLayout);
+      showToast('Layout tátil restaurado para o padrão.');
+    });
+
+    document.getElementById('btn-hud-ed-reset')?.addEventListener('click', () => {
+      draftLayout = JSON.parse(JSON.stringify(DEFAULT_HUD_LAYOUT));
+      syncEditorUI();
+    });
+
+    document.getElementById('btn-hud-ed-cancel')?.addEventListener('click', () => {
+      edOverlay?.classList.remove('open');
+      draftLayout = null;
+    });
+
+    document.getElementById('btn-hud-ed-save')?.addEventListener('click', () => {
+      if (!draftLayout) return;
+      draftLayout.custom = true;
+      hudLayout = draftLayout;
+      draftLayout = null;
+      try { localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(hudLayout)); } catch { /* noop */ }
+      renderHudPreview(hudLayout);
+      applyHudLayoutToGame(hudLayout);
+      edOverlay?.classList.remove('open');
+      showToast('Layout HUD mobile salvo com sucesso!');
+    });
+
+    document.getElementById('hud-ed-size')?.addEventListener('input', (e) => {
+      if (!draftLayout) return;
+      draftLayout[selectedEdKey].scale = Number(e.target.value) / 100;
+      syncEditorUI();
+    });
+
+    document.getElementById('hud-ed-opacity')?.addEventListener('input', (e) => {
+      if (!draftLayout) return;
+      draftLayout[selectedEdKey].opacity = Number(e.target.value) / 100;
+      syncEditorUI();
+    });
+
+    // Arrastar e soltar (mouse + touch) no editor de HUD
+    let dragKey = null;
+    edCanvas?.querySelectorAll('[data-ed-btn]').forEach((btn) => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragKey = btn.dataset.edBtn;
+        selectedEdKey = dragKey;
+        btn.setPointerCapture?.(e.pointerId);
+        syncEditorUI();
+      });
+      btn.addEventListener('pointermove', (e) => {
+        if (!dragKey || dragKey !== btn.dataset.edBtn || !draftLayout || !edCanvas) return;
+        const rect = edCanvas.getBoundingClientRect();
+        const nx = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+        const ny = Math.max(8, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+        draftLayout[dragKey].x = Math.round(nx * 10) / 10;
+        draftLayout[dragKey].y = Math.round(ny * 10) / 10;
+        syncEditorUI();
+      });
+      const endDrag = () => { dragKey = null; };
+      btn.addEventListener('pointerup', endDrag);
+      btn.addEventListener('pointercancel', endDrag);
+    });
+
+    renderHudPreview(hudLayout);
+    applyHudLayoutToGame(hudLayout);
 
     // Categorias da loja
     document.getElementById('shop-cats')?.addEventListener('click', (e) => {
@@ -621,9 +799,135 @@ window.CSUI = (() => {
     }, 180);
   }
 
+  // ================= PWA (ANDROID & IOS), TELA CHEIA AUTOMÁTICA E LGPD =================
+  function initPwaFullscreenAndLgpd() {
+    // 1. Registra Service Worker para habilitar instalação PWA nativa
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // 2. Tela cheia automática + trava paisagem na primeira interação do usuário
+    const enterFullscreenAuto = async () => {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        }
+      } catch { /* navegadores desktop ou iOS podem ignorar */ }
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch { /* noop */ }
+    };
+
+    const isTouchOrMobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    let autoFsDone = false;
+    const onFirstGesture = () => {
+      if (autoFsDone) return;
+      autoFsDone = true;
+      if (isTouchOrMobile) enterFullscreenAuto();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { once: true, passive: true });
+
+    // 3. LGPD & Cookies (consentimento + modal completo)
+    const LGPD_KEY = 'csar_lgpd_consent_v1';
+    const lgpdBanner = document.getElementById('lgpd-banner');
+    const hasConsent = (() => {
+      try { return localStorage.getItem(LGPD_KEY) === 'accepted'; } catch { return false; }
+    })();
+    if (!hasConsent && lgpdBanner) {
+      lgpdBanner.classList.add('visible');
+    }
+
+    const acceptLgpd = () => {
+      try { localStorage.setItem(LGPD_KEY, 'accepted'); } catch { /* noop */ }
+      lgpdBanner?.classList.remove('visible');
+      closeModal('lgpd-modal');
+      enterFullscreenAuto();
+      showToast('Preferências LGPD salvas.');
+    };
+
+    document.getElementById('btn-accept-lgpd')?.addEventListener('click', acceptLgpd);
+    document.getElementById('btn-lgpd-modal-accept')?.addEventListener('click', acceptLgpd);
+    document.getElementById('btn-open-lgpd-modal')?.addEventListener('click', () => openModal('lgpd-modal'));
+    document.getElementById('btn-set-lgpd')?.addEventListener('click', () => openModal('lgpd-modal'));
+    document.getElementById('btn-close-lgpd')?.addEventListener('click', () => closeModal('lgpd-modal'));
+
+    // 4. Instalação PWA (Android beforeinstallprompt + iPhone/iPad Safari)
+    const PWA_DISMISS_KEY = 'csar_pwa_dismissed_v1';
+    const pwaBanner = document.getElementById('pwa-install-banner');
+    const pwaDesc = document.getElementById('pwa-install-desc');
+    const pwaBtn = document.getElementById('btn-pwa-install');
+    let deferredPrompt = null;
+
+    const isStandalone = window.matchMedia('(display-mode: fullscreen)').matches
+      || window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const wasDismissed = (() => {
+      try { return localStorage.getItem(PWA_DISMISS_KEY) === '1'; } catch { return false; }
+    })();
+
+    const triggerInstall = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice.catch(() => null);
+        deferredPrompt = null;
+        if (choice?.outcome === 'accepted') {
+          pwaBanner?.classList.remove('visible');
+          showToast('CSAR instalado com sucesso!');
+        }
+        return;
+      }
+      if (isIOS) {
+        showToast('No Safari do iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+      } else if (isStandalone) {
+        showToast('O CSAR já está rodando como aplicativo instalado.');
+      } else {
+        showToast('Abra o menu do navegador e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+      }
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone && !wasDismissed && pwaBanner) {
+        if (pwaDesc) pwaDesc.textContent = 'Instale o CSAR na tela inicial para jogar em tela cheia nativa sem barra do navegador.';
+        if (pwaBtn) pwaBtn.textContent = 'Instalar';
+        pwaBanner.classList.add('visible');
+      }
+    });
+
+    if (isIOS && !isStandalone && !wasDismissed && pwaBanner) {
+      if (pwaDesc) pwaDesc.textContent = 'No iPhone: toque em Compartilhar (↑) no Safari e escolha "Adicionar à Tela de Início".';
+      if (pwaBtn) pwaBtn.textContent = 'Como Instalar';
+      pwaBanner.classList.add('visible');
+    }
+
+    pwaBtn?.addEventListener('click', triggerInstall);
+    document.getElementById('btn-set-install-pwa')?.addEventListener('click', triggerInstall);
+    document.getElementById('btn-pwa-dismiss')?.addEventListener('click', () => {
+      pwaBanner?.classList.remove('visible');
+      try { localStorage.setItem(PWA_DISMISS_KEY, '1'); } catch { /* noop */ }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initSettingsBindings();
+    initPwaFullscreenAndLgpd();
     finishLoading();
+
+    // Feedback sonoro tático real nos cliques de interface e seleção de itens da loja
+    document.addEventListener('click', (e) => {
+      if (!window.CSAudio) return;
+      if (e.target.closest('.shop-card')) {
+        window.CSAudio.playUiSelect?.();
+      } else if (e.target.closest('.hh-btn, .btn, .settings-tab, .tab-btn, .subtab-btn, .icon-btn, .hud-icon-btn')) {
+        window.CSAudio.playUiClick?.();
+      }
+    });
 
     // Inicializa personagem 3D do menu e pré-carrega miniaturas da Loja assim que Three.js estiver pronto
     const startMenu3D = () => {

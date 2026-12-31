@@ -1,5 +1,6 @@
 /* CSAR — Entrypoint CSS Modular */
-@import url('./tokens.css?v=307');
-@import url('./menus.css?v=307');
-@import url('./hud.css?v=307');
-@import url('./modals.css?v=307');
+@import url('./tokens.css?v=318');
+@import url('./menus.css?v=318');
+@import url('./hud.css?v=318');
+@import url('./modals.css?v=318');
+@import url('./effects.css?v=318');

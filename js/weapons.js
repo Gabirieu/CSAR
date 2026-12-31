@@ -3,8 +3,8 @@ window.CSWeapons = {
   // === PISTOLAS (SECUNDÁRIAS) ===
   'usps-mk1': {
     id: 'usps-mk1',
-    name: 'USP-S MK-I',
-    shortName: 'USP-S',
+    name: 'Deagle',
+    shortName: 'DEAGLE',
     category: 'pistol',
     slot: 'secondary',
     price: 0,
@@ -21,12 +21,12 @@ window.CSWeapons = {
     shake: 0.008,
     muzzleOffset: [0.0, 0.08, -0.44],
     subclips: { fps: 30, fire: [0, 10], reload: [15, 52], idle: [220, 248], draw: [250, 270] },
-    transform: { scale: 0.92, pos: [0.22, -0.26, -0.68], rot: [0.02, Math.PI - 0.06, 0] }
+    transform: { scale: 1.04, pos: [0.20, -0.24, -0.44], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'deagle-mk2': {
     id: 'deagle-mk2',
-    name: 'Deagle MK-II',
-    shortName: 'DEAGLE',
+    name: 'B92',
+    shortName: 'B92',
     category: 'pistol',
     slot: 'secondary',
     price: 700,
@@ -43,7 +43,7 @@ window.CSWeapons = {
     shake: 0.015,
     muzzleOffset: [0.0, 0.10, -0.46],
     subclips: { fps: 30, fire: [0, 10], reload: [15, 52], idle: [235, 264], draw: [178, 204] },
-    transform: { scale: 0.94, pos: [0.23, -0.28, -0.70], rot: [0.02, Math.PI - 0.06, 0] }
+    transform: { scale: 1.12, pos: [0.20, -0.10, -0.48], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'revolver-44': {
     id: 'revolver-44',
@@ -65,7 +65,7 @@ window.CSWeapons = {
     shake: 0.022,
     muzzleOffset: [0.0, 0.10, -0.46],
     subclips: { fps: 30, fire: [0, 14], reload: [20, 110], idle: [280, 310], draw: [312, 338] },
-    transform: { scale: 0.95, pos: [0.23, -0.28, -0.70], rot: [0.02, Math.PI - 0.06, 0] }
+    transform: { scale: 1.12, pos: [0.20, -0.10, -0.48], rot: [0.02, Math.PI - 0.06, 0] }
   },
 
   // === SMGs ===
@@ -113,7 +113,7 @@ window.CSWeapons = {
     shake: 0.028,
     muzzleOffset: [0.0, 0.07, -0.56],
     subclips: { fps: 30, fire: [0, 18], reload: [22, 92], idle: [138, 158], draw: [160, 179] },
-    transform: { scale: 1.15, pos: [0.26, -0.27, -0.78], rot: [0.02, Math.PI - 0.07, 0] }
+    transform: { scale: 1.36, pos: [0.18, -0.11, -0.53], rot: [0.02, Math.PI - 0.07, 0] }
   },
 
   // === RIFLES ===
@@ -137,7 +137,7 @@ window.CSWeapons = {
     shake: 0.011,
     muzzleOffset: [0.0, 0.06, -0.52],
     subclips: { fps: 30, fire: [0, 10], reload: [18, 75], idle: [165, 188], draw: [190, 207] },
-    transform: { scale: 1.14, pos: [0.25, -0.26, -0.76], rot: [0.02, Math.PI - 0.08, 0] }
+    transform: { scale: 1.24, pos: [0.21, -0.19, -0.62], rot: [0.02, Math.PI - 0.08, 0] }
   },
   'carbine-m4': {
     id: 'carbine-m4',
@@ -158,8 +158,8 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.012,
     muzzleOffset: [0.0, 0.07, -0.54],
-    subclips: { fps: 30, fire: [0, 10], reload: [18, 86], idle: [178, 198], draw: [200, 222] },
-    transform: { scale: 1.14, pos: [0.25, -0.26, -0.76], rot: [0.02, Math.PI - 0.07, 0] }
+    subclips: { fps: 30, fire: [0, 10], reload: [18, 86], idle: [180, 198], draw: [200, 222] },
+    transform: { scale: 1.30, pos: [0.13, -0.15, -0.47], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'ak-delta': {
     id: 'ak-delta',
@@ -181,7 +181,7 @@ window.CSWeapons = {
     shake: 0.014,
     muzzleOffset: [0.0, 0.07, -0.56],
     subclips: { fps: 30, fire: [0, 10], reload: [25, 88], idle: [200, 218], draw: [220, 242] },
-    transform: { scale: 1.15, pos: [0.26, -0.27, -0.78], rot: [0.02, Math.PI - 0.07, 0] }
+    transform: { scale: 1.36, pos: [0.17, -0.10, -0.52], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'vektor': {
     id: 'vektor',
@@ -202,8 +202,8 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.015,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 10], reload: [20, 88], idle: [200, 228], draw: [230, 249] },
-    transform: { scale: 1.15, pos: [0.26, -0.27, -0.78], rot: [0.02, Math.PI - 0.07, 0] }
+    subclips: { fps: 30, fire: [0, 10], reload: [20, 88], idle: [218, 232], draw: [233, 249] },
+    transform: { scale: 1.32, pos: [0.13, -0.17, -0.47], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'scar-echo': {
     id: 'scar-echo',
@@ -224,8 +224,8 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.013,
     muzzleOffset: [0.0, 0.06, -0.54],
-    subclips: { fps: 30, fire: [0, 10], reload: [20, 92], idle: [88, 100], draw: [150, 165] },
-    transform: { scale: 1.14, pos: [0.26, -0.27, -0.78], rot: [0.02, Math.PI - 0.07, 0] }
+    subclips: { fps: 30, fire: [0, 10], reload: [65, 130], idle: [50, 60], draw: [148, 163] },
+    transform: { scale: 1.34, pos: [0.22, -0.11, -0.54], rot: [0.02, Math.PI - 0.07, 0] }
   },
 
   // === PESADAS (LMG & MINIGUN) ===
@@ -248,8 +248,8 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.017,
     muzzleOffset: [0.0, 0.08, -0.60],
-    subclips: { fps: 30, fire: [0, 12], reload: [25, 130], idle: [310, 340], draw: [342, 365] },
-    transform: { scale: 1.18, pos: [0.27, -0.29, -0.82], rot: [0.02, Math.PI - 0.06, 0] }
+    subclips: { fps: 30, fire: [0, 12], reload: [25, 130], idle: [320, 340], draw: [342, 365] },
+    transform: { scale: 1.32, pos: [0.18, -0.15, -0.54], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'minigun-x': {
     id: 'minigun-x',
@@ -270,8 +270,8 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.02,
     muzzleOffset: [0.0, 0.04, -0.64],
-    subclips: { fps: 30, fire: [0, 20], reload: [25, 95], idle: [130, 155], draw: [158, 180] },
-    transform: { scale: 1.22, pos: [0.28, -0.34, -0.84], rot: [0.02, Math.PI - 0.06, 0] }
+    subclips: { fps: 30, fire: [60, 82], reload: [85, 128], idle: [14, 56], draw: [132, 168] },
+    transform: { scale: 1.24, pos: [0.24, -0.28, -0.74], rot: [0.02, Math.PI - 0.06, 0] }
   },
 
   // === SNIPERS ===
@@ -295,7 +295,7 @@ window.CSWeapons = {
     shake: 0.036,
     muzzleOffset: [0.0, 0.07, -0.62],
     subclips: { fps: 30, fire: [0, 48], reload: [60, 102], idle: [145, 163], draw: [165, 195] },
-    transform: { scale: 1.20, pos: [0.28, -0.28, -0.84], rot: [0.02, Math.PI - 0.06, 0] }
+    transform: { scale: 1.30, pos: [0.15, -0.19, -0.64], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'intervention-orion2': {
     id: 'intervention-orion2',
@@ -317,6 +317,6 @@ window.CSWeapons = {
     shake: 0.038,
     muzzleOffset: [0.0, 0.08, -0.62],
     subclips: { fps: 30, fire: [0, 50], reload: [60, 102], idle: [165, 183], draw: [185, 205] },
-    transform: { scale: 1.20, pos: [0.28, -0.28, -0.84], rot: [0.02, Math.PI - 0.06, 0] }
+    transform: { scale: 1.34, pos: [0.20, -0.11, -0.56], rot: [0.02, Math.PI - 0.06, 0] }
   }
 };

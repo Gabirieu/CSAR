@@ -1,12 +1,15 @@
 {
-  "name": "CS:AR Tactical 3D FPS",
-  "short_name": "CSAR 3D",
-  "description": "Counter-Strike / Call of Duty AR Multiplayer com modelos 3D GLB reais e detecção de pessoas por IA",
-  "start_url": "./index.html",
+  "id": "/",
+  "name": "CSAR — Tactical 3D AR",
+  "short_name": "CSAR",
+  "description": "Experiência FPS em Realidade Aumentada 3D com catálogo tático e partidas multiplayer em tempo real.",
+  "start_url": "/index.html",
+  "scope": "/",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
-  "background_color": "#070d16",
-  "theme_color": "#f97316",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

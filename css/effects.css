@@ -1,0 +1,208 @@
+/* ==========================================================================
+   CSAR 3.0 — Microanimações e Efeitos Adaptados do Catálogo FGDEffects
+   100% GPU (transform/opacity/@property), leve para mobile e respeita reduce-motion
+   ========================================================================== */
+
+@property --fgd-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes fgdCometSpin {
+  to { --fgd-a: 360deg; }
+}
+
+@keyframes fgdSheen {
+  0% { transform: translateX(-130%) skewX(-22deg); }
+  100% { transform: translateX(240%) skewX(-22deg); }
+}
+
+@keyframes fgdGyroA {
+  to { transform: rotateX(68deg) rotateZ(360deg); }
+}
+
+@keyframes fgdGyroB {
+  to { transform: rotateY(68deg) rotateZ(-360deg); }
+}
+
+@keyframes fgdLiquidWave {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fgdStaggerIn {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fgdPaneIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fgdLogoIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 1. ANÉIS GIROSCÓPICOS (FGDEffects) — Ícone de carregamento ultra-leve */
+.fgd-gyro-loader {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  margin-top: 8px;
+  perspective: 220px;
+}
+.fgd-gyro-loader span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.fgd-gyro-loader span:nth-child(1) {
+  border-top-color: var(--accent);
+  border-right-color: rgba(249, 115, 22, 0.35);
+  animation: fgdGyroA 1.5s linear infinite;
+}
+.fgd-gyro-loader span:nth-child(2) {
+  inset: 5px;
+  border-bottom-color: var(--accent-amber);
+  border-left-color: rgba(251, 191, 36, 0.35);
+  animation: fgdGyroB 1.9s linear infinite;
+}
+.fgd-gyro-loader span:nth-child(3) {
+  inset: 14px;
+  border-top-color: var(--cyan);
+  animation: fgdGyroA 1.15s linear infinite reverse;
+}
+
+/* 2. BARRA LÍQUIDA (FGDEffects) — Progresso de carregamento com brilho fluido */
+.loading-fill {
+  position: relative;
+  overflow: hidden;
+}
+.loading-fill::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 8px;
+  top: 1px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+}
+.loading-fill::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 38%;
+  background: #fde68a;
+  animation: fgdLiquidWave 1s linear infinite;
+}
+
+/* 3. BORDA EM COMETA (FGDEffects) — Card selecionado da Loja e destaque de marca */
+.shop-card.selected {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(160deg, rgba(22, 30, 44, 0.96), rgba(13, 19, 30, 0.96)) padding-box,
+    conic-gradient(from var(--fgd-a), rgba(249, 115, 22, 0.22) 0 58%, #ea580c 74%, #fbbf24 88%, #fff7ed 94%, rgba(249, 115, 22, 0.22) 96%) border-box;
+  animation: fgdCometSpin 2.6s linear infinite;
+  box-shadow: 0 0 26px -6px rgba(249, 115, 22, 0.45);
+}
+
+/* 4. CANTOS QUE ABRAÇAM (FGDEffects) — Moldura tática ao passar mouse em botões do menu e cards */
+.hh-btn:not(.hero),
+.shop-card:not(.selected) {
+  position: relative;
+  isolation: isolate;
+}
+.hh-btn:not(.hero)::before,
+.hh-btn:not(.hero)::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 0 solid var(--accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+}
+.hh-btn:not(.hero)::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.hh-btn:not(.hero)::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+.hh-btn:not(.hero):is(:hover, :focus-visible)::before,
+.hh-btn:not(.hero):is(:hover, :focus-visible)::after {
+  width: 26px;
+  height: 16px;
+  opacity: 1;
+}
+
+/* 5. BRILHO DESLIZANTE (SHEEN) — Botões primários e CRIAR SALA */
+.hh-btn.hero,
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+.hh-btn.hero::after,
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+}
+.hh-btn.hero:hover::after,
+.btn-primary:hover::after {
+  animation: fgdSheen 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 6. ENTRADAS SUAVES EM CASCATA — Menu, abas, sub-abas e cliques */
+.brand-logo-wide {
+  animation: fgdLogoIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hellhop-menu-card .hh-btn:nth-child(1) { animation: fgdStaggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+.hellhop-menu-card .hh-btn:nth-child(2) { animation: fgdStaggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.10s both; }
+.hellhop-menu-card .hh-btn:nth-child(3) { animation: fgdStaggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+.hellhop-menu-card .hh-btn:nth-child(4) { animation: fgdStaggerIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both; }
+
+.settings-pane.active,
+.subtab-pane.active {
+  animation: fgdPaneIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:active,
+.tab-btn:active,
+.subtab-btn:active,
+.settings-tab:active,
+.hud-icon-btn:active,
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+/* Respeita configurações de Desempenho / Redução de Animações */
+body.no-fx *,
+body.reduce-motion *,
+body.no-fx *::before,
+body.no-fx *::after,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fgd-gyro-loader span,
+  .loading-fill::after,
+  .shop-card.selected,
+  .brand-logo-wide,
+  .hellhop-menu-card .hh-btn,
+  .settings-pane.active,
+  .subtab-pane.active {
+    animation: none !important;
+  }
+}
