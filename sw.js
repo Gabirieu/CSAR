@@ -1,5 +1,6 @@
 // CSAR 3.0 — Service Worker PWA (compatível com Cloudflare Pages e Netlify)
-const CACHE_NAME = 'csar-pwa-v312';
+// Desenvolvido por FGDeveloper's.
+const CACHE_NAME = 'csar-pwa-003b6e462';
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -18,6 +19,12 @@ self.addEventListener('install', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -32,11 +39,27 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first para sempre entregar atualizações frescas com fallback offline
+  // version.json e sw.js nunca passam por cache
+  if (url.pathname === '/version.json' || url.pathname === '/sw.js') {
+    event.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
+
+  // HTML, JS e CSS: sempre frescos da rede (no-cache), com fallback offline
+  const isCode = url.pathname === '/' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css');
+  if (isCode) {
+    event.respondWith(
+      fetch(req, { cache: 'no-cache' })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Assets estáticos (imagens/áudio/manifest): network-first com fallback offline
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200 && (url.pathname.endsWith('.png') || url.pathname.endsWith('.webp') || url.pathname.endsWith('.json'))) {
+        if (res && res.status === 200 && (url.pathname.endsWith('.png') || url.pathname.endsWith('.webp'))) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
         }

@@ -18,7 +18,22 @@ window.CSAudio = (() => {
     'round-start':   { vol: 0.78, files: ['assets/audio/notifications/round-start-2.mp3', 'assets/audio/notifications/round-start-1.mp3'] },
     'victory':       { vol: 0.82, files: ['assets/audio/notifications/victory-1.mp3', 'assets/audio/notifications/victory-2.mp3'] },
     'defeat':        { vol: 0.80, files: ['assets/audio/notifications/defeat-1.mp3', 'assets/audio/notifications/defeat-2.mp3'] },
-    'menu-ambience': { vol: 0.42, loop: true, files: ['assets/audio/ambience/menu-ambience-1.mp3', 'assets/audio/ambience/menu-ambience-2.mp3'] }
+    'menu-ambience': { vol: 0.42, loop: true, files: ['assets/audio/ambience/menu-ambience-1.mp3', 'assets/audio/ambience/menu-ambience-2.mp3'] },
+    // Armas por grupo (MP3 otimizados 44.1kHz mono 96kbps)
+    'shot-pistol':     { vol: 0.88, files: ['assets/audio/weapons/pistols/pistol_shot.mp3'] },
+    'reload-pistol':   { vol: 0.82, files: ['assets/audio/weapons/pistols/pistol_reload.mp3'] },
+    'shot-revolver':   { vol: 0.94, files: ['assets/audio/weapons/pistols/revolver_shot.mp3'] },
+    'reload-revolver': { vol: 0.84, files: ['assets/audio/weapons/pistols/revolver_reload.mp3'] },
+    'shot-smg':        { vol: 0.84, files: ['assets/audio/weapons/smgs/smg_shot.mp3'] },
+    'reload-smg':      { vol: 0.82, files: ['assets/audio/weapons/smgs/smg_reload.mp3'] },
+    'shot-shotgun':    { vol: 0.95, files: ['assets/audio/weapons/shotguns/shotgun_shot.mp3'] },
+    'reload-shotgun':  { vol: 0.84, files: ['assets/audio/weapons/shotguns/shotgun_reload.mp3'] },
+    'shot-rifle':      { vol: 0.88, files: ['assets/audio/weapons/rifles/rifle_shot.mp3'] },
+    'reload-rifle':    { vol: 0.82, files: ['assets/audio/weapons/rifles/rifle_reload.mp3'] },
+    'shot-sniper':     { vol: 0.98, files: ['assets/audio/weapons/snipers/sniper_shot.mp3'] },
+    'reload-sniper':   { vol: 0.85, files: ['assets/audio/weapons/snipers/sniper_reload.mp3'] },
+    'shot-heavy':      { vol: 0.88, files: ['assets/audio/weapons/heavy/heavy_shot.mp3'] },
+    'reload-heavy':    { vol: 0.85, files: ['assets/audio/weapons/heavy/heavy_reload.mp3'] }
   };
 
   const bufferCache = new Map();
@@ -93,9 +108,17 @@ window.CSAudio = (() => {
     else loadBuffer(file).then(playNow);
   }
 
-  // Pré-carrega os sons curtos de interface sob demanda após a primeira interação
+  // Pré-carrega os sons curtos de interface e armas iniciais sob demanda após a primeira interação
   function warmCoreSfx() {
-    ['ui-click', 'ui-select', 'gear-equip', 'shop-buy', 'shop-deny', 'target-hit'].forEach((k) => {
+    ['ui-click', 'ui-select', 'gear-equip', 'shop-buy', 'shop-deny', 'target-hit',
+      'shot-pistol', 'reload-pistol', 'shot-rifle', 'reload-rifle'].forEach((k) => {
+      SOUNDS[k]?.files.forEach((f) => loadBuffer(f));
+    });
+  }
+
+  function warmWeaponSfx(type) {
+    const t = String(type || 'pistol');
+    ['shot-' + t, 'reload-' + t].forEach((k) => {
       SOUNDS[k]?.files.forEach((f) => loadBuffer(f));
     });
   }
@@ -177,10 +200,8 @@ window.CSAudio = (() => {
     return buf;
   }
 
-  // Disparos táticos procedurais de armas (baixa latência)
-  function playShot(type) {
-    if (!sfxEnabled) return;
-    init();
+  // Fallback sintetizado para disparos caso o MP3 ainda esteja decodificando
+  function playShotSynth(type) {
     const now = ctx.currentTime;
 
     if (type === 'sniper') {
@@ -205,7 +226,7 @@ window.CSAudio = (() => {
       osc.type = 'triangle'; osc.frequency.setValueAtTime(130, now); osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
       og.gain.setValueAtTime(0.8, now); og.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
       osc.connect(og); og.connect(outNode()); osc.start(now); osc.stop(now + 0.2);
-    } else if (type === 'rifle') {
+    } else if (type === 'rifle' || type === 'smg' || type === 'heavy') {
       const n = ctx.createBufferSource(); n.buffer = noiseBuf(0.19);
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
       bp.frequency.setValueAtTime(1200, now); bp.frequency.exponentialRampToValueAtTime(240, now + 0.17);
@@ -230,20 +251,88 @@ window.CSAudio = (() => {
     }
   }
 
+  // Disparos reais por grupo com variação sutil de pitch (fallback sintetizado instantâneo se ainda carregando)
+  function playShot(type = 'pistol') {
+    if (!sfxEnabled) return;
+    init();
+    const key = SOUNDS['shot-' + type] ? 'shot-' + type : 'shot-pistol';
+    const entry = SOUNDS[key];
+    const file = entry.files[0];
+
+    if (bufferCache.has(file)) {
+      const buf = bufferCache.get(file);
+      if (buf && ctx) {
+        try {
+          const src = ctx.createBufferSource();
+          const g = ctx.createGain();
+          src.buffer = buf;
+          src.playbackRate.value = 0.97 + Math.random() * 0.06;
+          g.gain.value = entry.vol || 0.88;
+          src.connect(g);
+          g.connect(outNode());
+          src.start(0);
+          return;
+        } catch { /* fallback abaixo */ }
+      }
+    } else {
+      loadBuffer(file);
+    }
+    playShotSynth(type);
+  }
+
   let reloadSfxTimer = null;
+  let activeReloadSrc = null;
 
   function cancelReloadSound() {
     if (reloadSfxTimer) {
       clearTimeout(reloadSfxTimer);
       reloadSfxTimer = null;
     }
+    if (activeReloadSrc) {
+      try { activeReloadSrc.stop(); } catch { /* noop */ }
+      activeReloadSrc = null;
+    }
   }
 
   function playDryFire() { playSample('shop-deny', { rate: 1.35, volScale: 0.7 }); }
-  function playReload(ms = 1500) {
+  function playReload(typeOrMs = 'pistol', maybeMs) {
+    if (!sfxEnabled) return;
     cancelReloadSound();
+    init();
+
+    const type = typeof typeOrMs === 'string' ? typeOrMs : 'pistol';
+    const ms = typeof typeOrMs === 'number' ? typeOrMs : Number(maybeMs || 1800);
+    const key = SOUNDS['reload-' + type] ? 'reload-' + type : 'reload-pistol';
+    const entry = SOUNDS[key];
+    const file = entry.files[0];
+
+    const startRealReload = (buf) => {
+      if (!buf || !sfxEnabled || !ctx) return;
+      try {
+        const src = ctx.createBufferSource();
+        const g = ctx.createGain();
+        src.buffer = buf;
+        const targetSec = Math.max(0.6, ms / 1000);
+        const rate = Math.max(0.85, Math.min(1.18, buf.duration / targetSec));
+        src.playbackRate.value = rate;
+        g.gain.value = entry.vol || 0.82;
+        src.connect(g);
+        g.connect(outNode());
+        src.onended = () => { if (activeReloadSrc === src) activeReloadSrc = null; };
+        activeReloadSrc = src;
+        src.start(0);
+      } catch { /* noop */ }
+    };
+
+    if (bufferCache.has(file)) {
+      startRealReload(bufferCache.get(file));
+      return;
+    }
+
+    // Carrega o MP3 para as próximas recargas e usa fallback de 2 fases nesta vez
+    loadBuffer(file);
     playSample('gear-equip', { rate: 0.96, volScale: 0.85 });
-    const lockAt = Math.max(260, Math.round(Number(ms || 1500) * 0.72));
+    const lockAt = Math.max(260, Math.round(ms * 0.72));
     reloadSfxTimer = setTimeout(() => {
       reloadSfxTimer = null;
       playSample('ui-click', { rate: 1.18, volScale: 0.95 });
@@ -276,6 +365,7 @@ window.CSAudio = (() => {
     init, startMenuMusic, stopMenuMusic, toggleMusic, toggleSfx,
     setMasterVolume, setMusicEnabled, setSfxEnabled,
     isMusicEnabled: () => musicEnabled, isSfxEnabled: () => sfxEnabled,
+    warmWeaponSfx,
     playShot, playDryFire, playReload, cancelReloadSound, playEquip, playBuy, playDeny,
     playUiClick, playUiSelect, playRoundStart, playVictory, playDefeat,
     playHit, playDamage

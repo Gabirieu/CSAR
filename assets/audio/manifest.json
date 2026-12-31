@@ -79,6 +79,90 @@
         "assets/audio/ambience/menu-ambience-1.mp3",
         "assets/audio/ambience/menu-ambience-2.mp3"
       ]
+    },
+    "shot-pistol": {
+      "category": "weapons/pistols",
+      "channels": "mono",
+      "volume": 0.88,
+      "files": ["assets/audio/weapons/pistols/pistol_shot.mp3"]
+    },
+    "reload-pistol": {
+      "category": "weapons/pistols",
+      "channels": "mono",
+      "volume": 0.82,
+      "files": ["assets/audio/weapons/pistols/pistol_reload.mp3"]
+    },
+    "shot-revolver": {
+      "category": "weapons/pistols",
+      "channels": "mono",
+      "volume": 0.94,
+      "files": ["assets/audio/weapons/pistols/revolver_shot.mp3"]
+    },
+    "reload-revolver": {
+      "category": "weapons/pistols",
+      "channels": "mono",
+      "volume": 0.84,
+      "files": ["assets/audio/weapons/pistols/revolver_reload.mp3"]
+    },
+    "shot-smg": {
+      "category": "weapons/smgs",
+      "channels": "mono",
+      "volume": 0.84,
+      "files": ["assets/audio/weapons/smgs/smg_shot.mp3"]
+    },
+    "reload-smg": {
+      "category": "weapons/smgs",
+      "channels": "mono",
+      "volume": 0.82,
+      "files": ["assets/audio/weapons/smgs/smg_reload.mp3"]
+    },
+    "shot-shotgun": {
+      "category": "weapons/shotguns",
+      "channels": "mono",
+      "volume": 0.95,
+      "files": ["assets/audio/weapons/shotguns/shotgun_shot.mp3"]
+    },
+    "reload-shotgun": {
+      "category": "weapons/shotguns",
+      "channels": "mono",
+      "volume": 0.84,
+      "files": ["assets/audio/weapons/shotguns/shotgun_reload.mp3"]
+    },
+    "shot-rifle": {
+      "category": "weapons/rifles",
+      "channels": "mono",
+      "volume": 0.88,
+      "files": ["assets/audio/weapons/rifles/rifle_shot.mp3"]
+    },
+    "reload-rifle": {
+      "category": "weapons/rifles",
+      "channels": "mono",
+      "volume": 0.82,
+      "files": ["assets/audio/weapons/rifles/rifle_reload.mp3"]
+    },
+    "shot-sniper": {
+      "category": "weapons/snipers",
+      "channels": "mono",
+      "volume": 0.98,
+      "files": ["assets/audio/weapons/snipers/sniper_shot.mp3"]
+    },
+    "reload-sniper": {
+      "category": "weapons/snipers",
+      "channels": "mono",
+      "volume": 0.85,
+      "files": ["assets/audio/weapons/snipers/sniper_reload.mp3"]
+    },
+    "shot-heavy": {
+      "category": "weapons/heavy",
+      "channels": "mono",
+      "volume": 0.88,
+      "files": ["assets/audio/weapons/heavy/heavy_shot.mp3"]
+    },
+    "reload-heavy": {
+      "category": "weapons/heavy",
+      "channels": "mono",
+      "volume": 0.85,
+      "files": ["assets/audio/weapons/heavy/heavy_reload.mp3"]
     }
   }
 }

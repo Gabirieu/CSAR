@@ -1,0 +1,7 @@
+# Logs e estado local do Iniciador FGD v4
+.fgd/
+
+# Dependências / temporários
+node_modules/
+.DS_Store
+Thumbs.db

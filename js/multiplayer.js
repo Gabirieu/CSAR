@@ -18,6 +18,8 @@ window.CSMultiplayer = (() => {
   let myName = 'Jogador';
   let myTeam = 'alpha';
   let playersCount = 1;
+  let roomInGame = false;
+  let roomPlayerList = [];
   let isHost = false;
   let brokerIndex = 0;
   let heartbeatTimer = null;
@@ -42,7 +44,9 @@ window.CSMultiplayer = (() => {
             players: playersCount,
             maxPlayers: roomMeta.maxPlayers || 8,
             hasPassword: Boolean(roomMeta.hasPassword),
-            status: 'Aberta',
+            status: roomInGame ? 'Em partida' : 'Aguardando',
+            inGame: Boolean(roomInGame),
+            playerList: roomPlayerList.slice(0, 16),
             ts: Date.now(),
             closed: false
           };
@@ -52,6 +56,13 @@ window.CSMultiplayer = (() => {
 
   function setPlayersCount(n) {
     playersCount = Math.max(1, Number(n) || 1);
+    announcePublicRoom(false);
+  }
+
+  function setRoomState({ count, inGame, playerList } = {}) {
+    if (typeof count === 'number') playersCount = Math.max(1, count);
+    if (typeof inGame === 'boolean') roomInGame = inGame;
+    if (Array.isArray(playerList)) roomPlayerList = playerList;
     announcePublicRoom(false);
   }
 
@@ -138,6 +149,8 @@ window.CSMultiplayer = (() => {
     myName = playerName;
     isHost = Boolean(host);
     myTeam = host ? 'alpha' : 'bravo';
+    roomInGame = false;
+    roomPlayerList = [{ id: myId, name: myName, team: myTeam, isHost: isHost, kills: 0 }];
     roomMeta = {
       name: (roomName || `Sala ${roomCode}`).trim(),
       maxPlayers: Number(maxPlayers) || 8,
@@ -268,13 +281,87 @@ window.CSMultiplayer = (() => {
     connected = false;
   }
 
+  function watchRoom(code, { onUpdate, onStatus }) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return;
+    stopDiscovery();
+    if (typeof mqtt === 'undefined') {
+      onStatus && onStatus('Biblioteca multiplayer indisponível (offline).');
+      return;
+    }
+    onStatus && onStatus(`Conectando para ver a sala ${clean}...`);
+    let idx = 0;
+    let lastRoom = null;
+    const tryWatch = () => {
+      const url = BROKERS[idx];
+      let settled = false;
+      const tid = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          try { discoveryClient && discoveryClient.end(true); } catch (e) {}
+          if (idx + 1 < BROKERS.length) { idx++; tryWatch(); }
+          else { onStatus && onStatus('Não foi possível consultar a sala agora.'); }
+        }
+      }, 5000);
+
+      try {
+        discoveryClient = mqtt.connect(url, {
+          clientId: `csar_watch_${Math.random().toString(16).slice(2, 8)}`,
+          clean: true,
+          connectTimeout: 4500,
+          reconnectPeriod: 0
+        });
+      } catch (e) {
+        clearTimeout(tid);
+        onStatus && onStatus('Erro ao consultar sala.');
+        return;
+      }
+
+      discoveryClient.on('connect', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(tid);
+        discoveryClient.subscribe(`${PUBLIC_TOPIC_PREFIX}/${clean}`, { qos: 0 }, () => {
+          onStatus && onStatus(`Aguardando sinal da sala ${clean}...`);
+        });
+      });
+
+      discoveryClient.on('message', (_t, payload) => {
+        try {
+          const d = JSON.parse(payload.toString());
+          if (!d || String(d.code || '').toUpperCase() !== clean) return;
+          if (d.closed) {
+            lastRoom = null;
+            onStatus && onStatus(`A sala ${clean} foi encerrada pelo anfitrião.`);
+            onUpdate && onUpdate(null);
+          } else {
+            lastRoom = { ...d, seenAt: Date.now() };
+            onStatus && onStatus(d.inGame ? 'Partida em andamento' : 'Aguardando no lobby');
+            onUpdate && onUpdate(lastRoom);
+          }
+        } catch (e) {}
+      });
+
+      discoveryPruneTimer = setInterval(() => {
+        if (lastRoom && Date.now() - lastRoom.seenAt > 15000) {
+          lastRoom = null;
+          onStatus && onStatus(`Sala ${clean} sem resposta no momento.`);
+          onUpdate && onUpdate(null);
+        }
+      }, 4000);
+    };
+    tryWatch();
+  }
+
   return {
     connect,
     send,
     disconnect,
     discoverRooms,
+    watchRoom,
     stopDiscovery,
     setPlayersCount,
+    setRoomState,
     getRoomMeta: () => ({ ...roomMeta }),
     isConnected: () => connected
   };

@@ -1,0 +1,20 @@
+{
+  "name": "csar",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CS:AR 3D FPS em Realidade Aumentada — Desenvolvido por FGDeveloper's",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/gerar-versao.mjs",
+    "test": "node scripts/validar.mjs"
+  },
+  "fgdIniciador": {
+    "servicos": ["dev", "tunel", "testes"],
+    "rotulo": "Jogo CSAR",
+    "abrir": true
+  }
+}

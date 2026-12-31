@@ -21,6 +21,8 @@
     roomMaxPlayers: 8,
     isHost: false,
     myTeam: 'alpha',
+    invitedRoomCode: null,
+    invitedRoomInfo: null,
     ammo: {},
     scoped: false,
     reloading: false,
@@ -140,8 +142,10 @@
   if (window.location.protocol === 'file:') {
     setMenuStatus('Abra pelo INICIAR.bat (http://127.0.0.1:4173) para carregar as armas 3D (.GLB)!', true);
   } else if (invitedRoom) {
-    roomInput.value = invitedRoom.toUpperCase().slice(0, 6);
-    setMenuStatus(`Sala ${roomInput.value} detectada! Clique em ENTRAR.`);
+    const cleanCode = invitedRoom.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (roomInput) roomInput.value = cleanCode;
+    // Entra no modo convite após inicializar handlers abaixo
+    setTimeout(() => enterInviteMode(cleanCode), 0);
   }
 
   // Se o motor 3D terminar de carregar depois de entrar na partida, equipa a arma automaticamente
@@ -223,9 +227,7 @@
     hudKills.textContent = state.kills;
     const onlineCount = Object.keys(state.players).length;
     hudOnline.textContent = onlineCount;
-    if (state.mode === 'multi' && window.CSMultiplayer?.setPlayersCount) {
-      CSMultiplayer.setPlayersCount(onlineCount);
-    }
+    syncHostRoomBroadcast();
 
     const otherSlot = state.activeSlot === 'primary' ? 'secondary' : 'primary';
     switchLabel.textContent = CSWeapons[state.slots[otherSlot]].shortName;
@@ -314,6 +316,7 @@
     setScoped(false);
     const w = currentWeaponCfg();
     CSAudio.cancelReloadSound?.();
+    CSAudio.warmWeaponSfx?.(w.sound);
     CSAudio.playEquip();
     updateHUD();
     if (window.CSWeapon3D) {
@@ -446,7 +449,7 @@
     stopAutoFire();
     setScoped(false);
     state.reloading = true;
-    CSAudio.playReload(w.reloadMs);
+    CSAudio.playReload(w.sound, w.reloadMs);
     if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(w.reloadMs);
 
     reloadProg.style.display = 'block';
@@ -468,20 +471,169 @@
   }
 
   // ================= MULTIPLAYER =================
+  function syncHostRoomBroadcast() {
+    if (state.mode !== 'multi' || !state.isHost || !window.CSMultiplayer?.setRoomState) return;
+    const list = Object.entries(state.players).map(([id, p]) => ({
+      id,
+      name: p.name || 'Operador',
+      team: p.team || 'alpha',
+      isHost: Boolean(p.isHost || id === state.playerId),
+      kills: p.kills || 0
+    }));
+    CSMultiplayer.setRoomState({
+      count: Math.max(1, list.length),
+      inGame: Boolean(state.inGame),
+      playerList: list
+    });
+  }
+
+  function renderInvitePanel(info, statusMsg) {
+    const nameEl = document.getElementById('invite-room-name');
+    const codeEl = document.getElementById('invite-room-code');
+    const statusEl = document.getElementById('invite-room-status');
+    const hostEl = document.getElementById('invite-room-host');
+    const countEl = document.getElementById('invite-room-count');
+    const listEl = document.getElementById('invite-players-list');
+    if (codeEl) codeEl.textContent = state.invitedRoomCode || '----';
+    if (!info) {
+      if (nameEl) nameEl.textContent = `Sala ${state.invitedRoomCode || ''}`;
+      if (hostEl) hostEl.textContent = '--';
+      if (countEl) countEl.textContent = '0/8';
+      if (statusEl) {
+        statusEl.textContent = statusMsg || 'Aguardando sinal da sala...';
+        statusEl.className = 'invite-pill' + (/encerrada|sem resposta|erro/i.test(statusMsg || '') ? ' offline' : '');
+      }
+      if (listEl) listEl.innerHTML = `<li class="invite-player-empty">${escapeHtml(statusMsg || 'Aguardando dados da sala...')}</li>`;
+      return;
+    }
+    if (nameEl) nameEl.textContent = info.name || `Sala ${info.code}`;
+    if (hostEl) hostEl.textContent = info.host || 'Operador';
+    if (countEl) countEl.textContent = `${info.players || 1}/${info.maxPlayers || 8}`;
+    if (statusEl) {
+      statusEl.textContent = info.inGame ? 'Em partida' : (info.status || 'Aguardando');
+      statusEl.className = 'invite-pill' + (info.inGame ? ' in-game' : '');
+    }
+    if (listEl) {
+      const players = Array.isArray(info.playerList) && info.playerList.length > 0
+        ? info.playerList
+        : [{ name: info.host || 'Anfitrião', team: 'alpha', isHost: true, kills: 0 }];
+      listEl.innerHTML = players.map(p => `
+        <li class="invite-player-row">
+          <span>${escapeHtml(p.name || 'Operador')}</span>
+          <span class="invite-player-badges">
+            ${p.isHost ? '<span class="invite-badge-host">Anfitrião</span>' : ''}
+            <span class="invite-badge-team ${p.team === 'bravo' ? 'bravo' : ''}">${p.team === 'bravo' ? 'Bravo' : 'Alpha'}</span>
+          </span>
+        </li>
+      `).join('');
+    }
+  }
+
+  function enterInviteMode(code) {
+    if (!code) return;
+    state.invitedRoomCode = code;
+    state.invitedRoomInfo = null;
+    const btnPrimary = document.getElementById('btn-open-create-modal');
+    const btnSecondary = document.getElementById('btn-open-server-browser');
+    if (btnPrimary) {
+      const sp = btnPrimary.querySelector('span');
+      if (sp) sp.textContent = 'Entrar na Sala';
+    }
+    if (btnSecondary) {
+      const sp = btnSecondary.querySelector('span');
+      if (sp) sp.textContent = 'Sair da Sala';
+      btnSecondary.classList.add('danger-outline');
+    }
+    const charCanvas = document.getElementById('menu-character-canvas');
+    const invitePanel = document.getElementById('invite-room-panel');
+    if (charCanvas) charCanvas.hidden = true;
+    if (invitePanel) invitePanel.hidden = false;
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(false);
+    setMenuStatus(`Convite para a sala ${code}.`);
+    renderInvitePanel(null, `Conectando à sala ${code}...`);
+    CSMultiplayer.watchRoom?.(code, {
+      onStatus: (msg) => renderInvitePanel(state.invitedRoomInfo, msg),
+      onUpdate: (info) => {
+        state.invitedRoomInfo = info;
+        renderInvitePanel(info, info ? (info.inGame ? 'Em partida' : 'Aguardando no lobby') : `Sala ${code} encerrada.`);
+      }
+    });
+  }
+
+  function exitInviteMode() {
+    state.invitedRoomCode = null;
+    state.invitedRoomInfo = null;
+    CSMultiplayer.stopDiscovery?.();
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('room');
+      window.history.replaceState({}, '', u.toString());
+    } catch {}
+    const btnPrimary = document.getElementById('btn-open-create-modal');
+    const btnSecondary = document.getElementById('btn-open-server-browser');
+    if (btnPrimary) {
+      const sp = btnPrimary.querySelector('span');
+      if (sp) sp.textContent = 'Criar Sala';
+    }
+    if (btnSecondary) {
+      const sp = btnSecondary.querySelector('span');
+      if (sp) sp.textContent = 'Lista de Salas';
+      btnSecondary.classList.remove('danger-outline');
+    }
+    const charCanvas = document.getElementById('menu-character-canvas');
+    const invitePanel = document.getElementById('invite-room-panel');
+    if (invitePanel) invitePanel.hidden = true;
+    if (charCanvas) charCanvas.hidden = false;
+    if (window.CSWeapon3D?.setMenuCharacterActive) window.CSWeapon3D.setMenuCharacterActive(true);
+    setMenuStatus('');
+  }
+
   function handleMultiplayerMessage(msg) {
     const now = Date.now();
     if (msg.type === 'JOIN' || msg.type === 'PING') {
       if (!state.players[msg.id]) {
-        state.players[msg.id] = { name: msg.name, kills: 0, deaths: 0, lastSeen: now };
+        state.players[msg.id] = { name: msg.name, kills: 0, deaths: 0, team: msg.team || 'bravo', isHost: Boolean(msg.isHost), lastSeen: now };
         if (msg.id !== state.playerId) {
           showBanner(`${msg.name} ENTROU!`, '#00e5ff', 1200);
-          CSMultiplayer.send({ type: 'SYNC', id: state.playerId, name: state.playerName, kills: state.kills, deaths: state.deaths });
+          CSMultiplayer.send({
+            type: 'SYNC',
+            id: state.playerId,
+            name: state.playerName,
+            team: state.myTeam,
+            isHost: state.isHost,
+            kills: state.kills,
+            deaths: state.deaths,
+            inGame: state.inGame,
+            roomName: state.roomName,
+            maxPlayers: state.roomMaxPlayers
+          });
         }
       } else { state.players[msg.id].name = msg.name; state.players[msg.id].lastSeen = now; }
       updateHUD();
     } else if (msg.type === 'SYNC') {
-      state.players[msg.id] = { name: msg.name, kills: msg.kills || 0, deaths: msg.deaths || 0, lastSeen: now };
+      state.players[msg.id] = {
+        name: msg.name,
+        kills: msg.kills || 0,
+        deaths: msg.deaths || 0,
+        team: msg.team || (msg.isHost ? 'alpha' : 'bravo'),
+        isHost: Boolean(msg.isHost),
+        lastSeen: now
+      };
+      if (msg.roomName) state.roomName = msg.roomName;
+      if (msg.maxPlayers) state.roomMaxPlayers = Number(msg.maxPlayers) || state.roomMaxPlayers;
+      // Se o anfitrião já está em partida e este convidado ainda está no lobby, entra direto na partida!
+      if (msg.inGame && !state.inGame && state.mode === 'multi' && document.getElementById('lobby-screen')?.classList.contains('open')) {
+        document.getElementById('lobby-screen')?.classList.remove('open');
+        launchGame('multi', state.roomCode, { preservePlayers: true });
+        return;
+      }
       updateHUD();
+    } else if (msg.type === 'START_MATCH') {
+      if (msg.roomName) state.roomName = msg.roomName;
+      if (!state.inGame && state.mode === 'multi') {
+        document.getElementById('lobby-screen')?.classList.remove('open');
+        launchGame('multi', state.roomCode, { preservePlayers: true });
+      }
     } else if (msg.type === 'LEAVE') {
       delete state.players[msg.id];
       updateHUD();
@@ -543,13 +695,32 @@
   function resizeCanvas() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
 
   // ================= FLOW =================
-  function launchGame(mode, code) {
+  function launchGame(mode, code, opts = {}) {
     state.mode = mode; state.roomCode = code;
     state.playerName = nameInput.value.trim() || 'Operador';
     state.money = 16000; state.hp = 100; state.armor = 100; state.kills = 0; state.deaths = 0;
     state.lockedOut = false; state.invulnUntil = 0;
     state.inGame = true;
-    state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, lastSeen: Date.now() } };
+    if (!opts.preservePlayers || mode !== 'multi') {
+      state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, team: state.myTeam, isHost: state.isHost, lastSeen: Date.now() } };
+    } else {
+      state.players[state.playerId] = { name: state.playerName, kills: 0, deaths: 0, team: state.myTeam, isHost: state.isHost, lastSeen: Date.now() };
+    }
+    if (mode === 'multi') {
+      syncHostRoomBroadcast();
+      CSMultiplayer.send({
+        type: 'SYNC',
+        id: state.playerId,
+        name: state.playerName,
+        team: state.myTeam,
+        isHost: state.isHost,
+        kills: 0,
+        deaths: 0,
+        inGame: true,
+        roomName: state.roomName,
+        maxPlayers: state.roomMaxPlayers
+      });
+    }
     CSCombat.resetMatchState();
 
     document.getElementById('pwa-install-banner')?.classList.remove('visible');
@@ -647,7 +818,21 @@
           });
         }
       },
-      onConnected: () => openLobbyForRoom(clean, false, `Sala ${clean}`, 8)
+      onConnected: () => {
+        const info = state.invitedRoomCode === clean ? state.invitedRoomInfo : null;
+        if (info?.name) state.roomName = info.name;
+        if (info?.maxPlayers) state.roomMaxPlayers = Number(info.maxPlayers) || 8;
+        if (info?.inGame) {
+          state.mode = 'multi';
+          state.roomCode = clean;
+          state.isHost = false;
+          state.myTeam = 'bravo';
+          if (window.CSUI) CSUI.closeAllModals();
+          launchGame('multi', clean, { preservePlayers: true });
+        } else {
+          openLobbyForRoom(clean, false, info?.name || `Sala ${clean}`, info?.maxPlayers || 8);
+        }
+      }
     });
   }
 
@@ -677,12 +862,23 @@
     });
   }
 
-  // Botões de abrir/fechar Pop-up Criar Sala e Lista de Salas
-  document.getElementById('btn-open-create-modal')?.addEventListener('click', () => window.CSUI?.openModal('create-room-modal'));
+  // Botões de abrir/fechar Pop-up Criar Sala e Lista de Salas (ou Entrar/Sair em modo convite ?room=XXXX)
+  document.getElementById('btn-open-create-modal')?.addEventListener('click', () => {
+    if (state.invitedRoomCode) {
+      CSAudio.init();
+      joinRoomByCode(state.invitedRoomCode);
+      return;
+    }
+    window.CSUI?.openModal('create-room-modal');
+  });
   document.getElementById('btn-close-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
   document.getElementById('btn-cancel-create')?.addEventListener('click', () => window.CSUI?.closeModal('create-room-modal'));
 
   document.getElementById('btn-open-server-browser')?.addEventListener('click', () => {
+    if (state.invitedRoomCode) {
+      exitInviteMode();
+      return;
+    }
     window.CSUI?.openModal('server-browser-modal');
     startRoomsBrowser();
   });
@@ -745,7 +941,10 @@
 
   document.getElementById('btn-lobby-start')?.addEventListener('click', () => {
     document.getElementById('lobby-screen')?.classList.remove('open');
-    launchGame('multi', state.roomCode);
+    if (state.mode === 'multi' && state.isHost) {
+      CSMultiplayer.send({ type: 'START_MATCH', roomCode: state.roomCode, roomName: state.roomName, maxPlayers: state.roomMaxPlayers });
+    }
+    launchGame('multi', state.roomCode, { preservePlayers: true });
   });
   document.getElementById('btn-lobby-leave')?.addEventListener('click', () => {
     CSMultiplayer.disconnect();

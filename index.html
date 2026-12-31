@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <link rel="stylesheet" href="css/style.css?v=323" />
+  <link rel="stylesheet" href="css/style.css?v=003b6e462" />
 
   <!-- Three.js Importmap -->
   <script type="importmap">
@@ -142,6 +142,28 @@
             <div id="menu-status" aria-live="polite"></div>
           </div>
           <canvas id="menu-character-canvas"></canvas>
+
+          <!-- PAINEL DE CONVITE DE SALA (SUBSTITUI O PERSONAGEM QUANDO ?room=XXXX) -->
+          <section class="invite-room-panel" id="invite-room-panel" hidden aria-label="Sala convidada">
+            <div class="invite-room-head">
+              <div class="invite-room-title-wrap">
+                <span class="invite-room-kicker">CONVITE DE SALA</span>
+                <h2 class="invite-room-name" id="invite-room-name">Sala</h2>
+              </div>
+              <span class="invite-room-code" id="invite-room-code">----</span>
+            </div>
+            <div class="invite-room-meta">
+              <span class="invite-pill" id="invite-room-status">Procurando sala...</span>
+              <span class="invite-meta-item">Anfitrião: <strong id="invite-room-host">--</strong></span>
+              <span class="invite-meta-item">Jogadores: <strong id="invite-room-count">0/8</strong></span>
+            </div>
+            <div class="invite-players-box">
+              <div class="invite-players-head">Jogadores na sala</div>
+              <ul class="invite-players-list" id="invite-players-list">
+                <li class="invite-player-empty">Aguardando dados da sala...</li>
+              </ul>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -950,13 +972,14 @@
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/audio.js?v=324"></script>
-  <script src="js/weapons.js?v=320"></script>
-  <script src="js/multiplayer.js?v=320"></script>
-  <script src="js/combat.js?v=320"></script>
-  <script src="js/vision.js?v=320"></script>
-  <script type="module" src="js/weapon3d.js?v=324"></script>
-  <script src="js/ui.js?v=320"></script>
-  <script src="js/game.js?v=324"></script>
+  <script src="js/updater.js?v=003b6e462"></script>
+  <script src="js/audio.js?v=003b6e462"></script>
+  <script src="js/weapons.js?v=003b6e462"></script>
+  <script src="js/multiplayer.js?v=003b6e462"></script>
+  <script src="js/combat.js?v=003b6e462"></script>
+  <script src="js/vision.js?v=003b6e462"></script>
+  <script type="module" src="js/weapon3d.js?v=003b6e462"></script>
+  <script src="js/ui.js?v=003b6e462"></script>
+  <script src="js/game.js?v=003b6e462"></script>
 </body>
 </html>

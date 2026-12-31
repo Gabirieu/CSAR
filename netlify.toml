@@ -1,4 +1,5 @@
 [build]
+  command = "npm run build"
   publish = "."
 
 [[headers]]
@@ -10,11 +11,41 @@
     Permissions-Policy = "camera=(self), fullscreen=(self), microphone=(), geolocation=()"
 
 [[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
   for = "/assets/models/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, immutable"
 
 [[headers]]
   for = "/assets/backgrounds/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, immutable"
+
+[[headers]]
+  for = "/assets/audio/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, immutable"
