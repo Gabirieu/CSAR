@@ -25,6 +25,48 @@ window.CSMultiplayer = (() => {
   let heartbeatTimer = null;
   let callbacks = {};
   let connected = false;
+  let e2eKey = null;
+
+  // Criptografia E2E (AES-256-GCM via Web Crypto API nativa) para salas privadas com senha
+  async function deriveRoomKey(code, password) {
+    if (!password || !window.crypto?.subtle) return null;
+    try {
+      const enc = new TextEncoder();
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(`${code}:${password}`), 'PBKDF2', false, ['deriveKey']);
+      return await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: enc.encode(`csar-e2e-${code}`), iterations: 100000, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  async function encryptPayload(obj) {
+    if (!e2eKey) return JSON.stringify(obj);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const pt = new TextEncoder().encode(JSON.stringify(obj));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, e2eKey, pt));
+    const b64 = (u8) => btoa(String.fromCharCode(...u8));
+    return JSON.stringify({ e2e: 1, iv: b64(iv), ct: b64(ct) });
+  }
+
+  async function decryptPayload(raw) {
+    const parsed = JSON.parse(raw);
+    if (!parsed) return null;
+    if (parsed.e2e === 1) {
+      if (!e2eKey) return null;
+      const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(parsed.iv) }, e2eKey, fromB64(parsed.ct));
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+    // Se a sala exige senha (e2eKey ativa), descarta pacotes não cifrados
+    if (e2eKey) return null;
+    return parsed;
+  }
 
   const PUBLIC_TOPIC_PREFIX = 'csar-fps-2026/public-rooms';
 
@@ -160,7 +202,12 @@ window.CSMultiplayer = (() => {
     playersCount = 1;
     callbacks = { onConnected, onError, onMessage, onStatus };
     brokerIndex = 0;
-    tryBroker();
+    e2eKey = null;
+    if (roomMeta.hasPassword) {
+      deriveRoomKey(roomCode, roomMeta.password).then((k) => { e2eKey = k; tryBroker(); });
+    } else {
+      tryBroker();
+    }
   }
 
   function tryBroker() {
@@ -222,18 +269,18 @@ window.CSMultiplayer = (() => {
       });
     });
 
-    client.on('message', (topic, payload) => {
-      try {
-        const msg = JSON.parse(payload.toString());
-        if (!msg || !msg.type) return;
-        callbacks.onMessage && callbacks.onMessage(msg);
-      } catch (e) {
-        // ignora mensagens malformadas
-      }
+    client.on('message', (_topic, payload) => {
+      decryptPayload(payload.toString())
+        .then((msg) => {
+          if (!msg || !msg.type) return;
+          callbacks.onMessage && callbacks.onMessage(msg);
+        })
+        .catch(() => { /* ignora pacotes inválidos ou de chave incorreta */ });
     });
 
     client.on('offline', () => {
-      connected = false;
+      e2eKey = null;
+    connected = false;
       callbacks.onStatus && callbacks.onStatus('Reconectando...');
     });
 
@@ -261,8 +308,15 @@ window.CSMultiplayer = (() => {
 
   function send(data) {
     if (!client || !connected) return;
+    const topic = `${topicBase()}/events`;
+    if (e2eKey) {
+      encryptPayload(data).then((wire) => {
+        if (client && connected) client.publish(topic, wire, { qos: 0 });
+      }).catch(() => {});
+      return;
+    }
     try {
-      client.publish(`${topicBase()}/events`, JSON.stringify(data), { qos: 0 });
+      client.publish(topic, JSON.stringify(data), { qos: 0 });
     } catch (e) {}
   }
 
@@ -278,6 +332,7 @@ window.CSMultiplayer = (() => {
       } catch (e) {}
       client = null;
     }
+    e2eKey = null;
     connected = false;
   }
 

@@ -8,6 +8,7 @@
 window.CSUpdater = (() => {
   const CHECK_INTERVAL_MS = 25_000;
   const UPDATED_KEY = 'csar_fgd_updated_v1';
+  const APPLIED_KEY = 'csar_fgd_applied_v1';
   let currentVersion = null;
   let updating = false;
   let pillEl = null;
@@ -113,10 +114,13 @@ window.CSUpdater = (() => {
 
       showUpdating(100, 'Aplicando');
       try {
-        sessionStorage.setItem(UPDATED_KEY, JSON.stringify({
+        const appliedInfo = JSON.stringify({
           version: remote?.version || 'nova',
-          label: remote?.label || ''
-        }));
+          label: remote?.label || '',
+          at: Date.now()
+        });
+        sessionStorage.setItem(UPDATED_KEY, appliedInfo);
+        sessionStorage.setItem(APPLIED_KEY, appliedInfo);
       } catch { /* noop */ }
 
       await new Promise((r) => setTimeout(r, 240));
@@ -162,6 +166,14 @@ window.CSUpdater = (() => {
   function init() {
     const metaVer = document.querySelector('meta[name="fgd-versao"]')?.getAttribute('content')?.trim();
     if (metaVer) currentVersion = metaVer;
+
+    // Proteção anti-loop: se acabou de aplicar esta versão (<60s), adota como atual
+    try {
+      const applied = JSON.parse(sessionStorage.getItem(APPLIED_KEY) || 'null');
+      if (applied?.version && applied.at && Date.now() - applied.at < 60_000) {
+        currentVersion = applied.version;
+      }
+    } catch { /* noop */ }
 
     // Exibe confirmação se acabou de concluir atualização
     try {

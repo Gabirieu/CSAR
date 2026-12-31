@@ -732,3 +732,25 @@
   .invite-room-name { font-size: 14px; }
   .invite-players-list { max-height: 92px; }
 }
+
+/* Presença ampliada dos ícones do menu principal */
+.hh-btn svg {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  opacity: 0.92;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.hh-btn.hero svg {
+  width: 28px;
+  height: 28px;
+  opacity: 1;
+}
+.hh-btn:hover svg {
+  transform: scale(1.1);
+  opacity: 1;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hh-btn svg { width: 19px; height: 19px; }
+  .hh-btn.hero svg { width: 22px; height: 22px; }
+}
