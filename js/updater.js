@@ -1,10 +1,13 @@
-// ================= CSAR 3.0 — SISTEMA DE AUTO-ATUALIZAÇÃO (SEM CACHE VELHO) =================
-// Monitora /version.json (no-store) e Service Worker. Quando detecta nova versão em produção,
-// exibe pílula discreta com progresso, limpa caches antigos, atualiza o SW e recarrega limpo.
+// ================= CSAR 3.0 — SISTEMA DE AUTO-ATUALIZAÇÃO (PADRÃO OFICIAL FGD) =================
+// Baseado no fgd-kit · pwa/atualizacao:
+// - Compara <meta name="fgd-versao"> com /version.json (no-store) ao abrir, a cada 25s, ao voltar para a aba e ao reconectar.
+// - Exibe pílula no canto superior esquerdo com círculo vermelho (#E0312B) girando + percentual + "Atualizando".
+// - Limpa caches antigos, ativa o novo Service Worker (com timeout anti-travamento) e recarrega limpo.
+// - Após atualizar, exibe "OK 👍" e, em seguida, "versão <hash> · DD/MM/AAAA HH:MM".
 // Desenvolvido por FGDeveloper's.
 window.CSUpdater = (() => {
   const CHECK_INTERVAL_MS = 25_000;
-  const UPDATED_KEY = 'csar_updated_ok_v1';
+  const UPDATED_KEY = 'csar_fgd_updated_v1';
   let currentVersion = null;
   let updating = false;
   let pillEl = null;
@@ -16,6 +19,7 @@ window.CSUpdater = (() => {
     el.id = 'csar-updater-pill';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
+    el.dataset.fgdAtualizacao = 'circulo';
     el.hidden = true;
     document.body.appendChild(el);
     pillEl = el;
@@ -25,15 +29,13 @@ window.CSUpdater = (() => {
   function showUpdating(pct, texto = 'Atualizando') {
     const el = ensurePill();
     clearTimeout(hideTimer);
-    const p = Math.max(0, Math.min(100, Math.round(pct)));
-    const circ = 2 * Math.PI * 8;
-    const dash = circ - (p / 100) * circ;
+    const p = Math.max(1, Math.min(100, Math.round(pct)));
     el.className = 'csar-upd-pill is-updating is-visible';
     el.hidden = false;
     el.innerHTML =
-      `<svg class="csar-upd-ring" viewBox="0 0 22 22" width="18" height="18" aria-hidden="true">` +
-        `<circle class="csar-upd-track" cx="11" cy="11" r="8" fill="none" stroke-width="2.4"></circle>` +
-        `<circle class="csar-upd-arc" cx="11" cy="11" r="8" fill="none" stroke-width="2.4" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dash.toFixed(1)}"></circle>` +
+      `<svg class="csar-upd-ring" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">` +
+        `<circle class="csar-upd-track" cx="12" cy="12" r="9" stroke-width="3"></circle>` +
+        `<path class="csar-upd-arc" d="M21 12a9 9 0 0 0-9-9" stroke-width="3" stroke-linecap="round"></path>` +
       `</svg>` +
       `<span class="csar-upd-pct">${p}%</span>` +
       `<span class="csar-upd-msg">${texto}</span>`;
@@ -43,23 +45,31 @@ window.CSUpdater = (() => {
     const el = ensurePill();
     clearTimeout(hideTimer);
     el.className = 'csar-upd-pill is-ok is-visible';
+    el.dataset.fgdAtualizacao = 'ok';
     el.hidden = false;
-    el.innerHTML =
-      `<span class="csar-upd-ok-badge">` +
-        `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3.1 3.1L12.8 5"/></svg>` +
-        `OK` +
-      `</span>` +
-      `<span class="csar-upd-ver">versão ${version}${label ? ' · ' + label : ''}</span>`;
+    el.innerHTML = `<span class="csar-upd-ok-badge">OK 👍</span>`;
+    setTimeout(() => {
+      if (!el.isConnected || el.hidden) return;
+      const verSpan = document.createElement('span');
+      verSpan.className = 'csar-upd-ver';
+      verSpan.textContent = `versão ${version}${label ? ' · ' + label : ''}`;
+      el.appendChild(verSpan);
+    }, 600);
     hideTimer = setTimeout(() => {
       el.classList.remove('is-visible');
       setTimeout(() => { el.hidden = true; }, 350);
-    }, 5500);
+    }, 5200);
+  }
+
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((r) => setTimeout(r, ms))]);
   }
 
   async function fetchRemoteVersion() {
     try {
       const res = await fetch(`version.json?t=${Date.now()}`, {
         cache: 'no-store',
+        credentials: 'same-origin',
         headers: { 'Cache-Control': 'no-cache' }
       });
       if (!res.ok) return null;
@@ -68,10 +78,6 @@ window.CSUpdater = (() => {
     } catch {
       return null;
     }
-  }
-
-  function withTimeout(promise, ms) {
-    return Promise.race([promise, new Promise((r) => setTimeout(r, ms))]);
   }
 
   async function runUpdate(remote) {
@@ -105,7 +111,7 @@ window.CSUpdater = (() => {
         );
       }
 
-      showUpdating(100, 'Atualizando');
+      showUpdating(100, 'Aplicando');
       try {
         sessionStorage.setItem(UPDATED_KEY, JSON.stringify({
           version: remote?.version || 'nova',
@@ -154,6 +160,9 @@ window.CSUpdater = (() => {
   }
 
   function init() {
+    const metaVer = document.querySelector('meta[name="fgd-versao"]')?.getAttribute('content')?.trim();
+    if (metaVer) currentVersion = metaVer;
+
     // Exibe confirmação se acabou de concluir atualização
     try {
       const raw = sessionStorage.getItem(UPDATED_KEY);
@@ -164,15 +173,14 @@ window.CSUpdater = (() => {
       }
     } catch { /* noop */ }
 
-    // Primeira leitura da versão atual
     checkNow();
     bindServiceWorker();
 
-    // Verificação periódica + ao voltar para a aba + ao reconectar
     setInterval(checkNow, CHECK_INTERVAL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') checkNow();
     });
+    window.addEventListener('focus', () => checkNow());
     window.addEventListener('online', () => checkNow());
   }
 

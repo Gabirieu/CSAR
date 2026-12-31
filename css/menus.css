@@ -574,6 +574,7 @@
 }
 
 /* === PAINEL DE SALA CONVIDADA (?room=XXXX) === */
+#menu-character-canvas[hidden] { display: none !important; }
 .invite-room-panel {
   width: min(460px, 92%);
   margin-top: 8px;
