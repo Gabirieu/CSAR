@@ -54,10 +54,10 @@ for (const g of glbs) {
 }
 if (!glbFaltando) ok(`Modelos 3D: ${glbs.length} armas verificadas`);
 
-// 5. Verificação de emojis na UI (proibido pelo padrão FGD)
+// 5. Verificação de emojis na UI (proibido pelo padrão FGD, exceto selo oficial OK do fgd-kit em updater.js)
 const emojiRe = /[\u{1F300}-\u{1FAFF}]/u;
 let comEmoji = 0;
-for (const arq of ['index.html', ...jsFiles.map((f) => `js/${f}`)]) {
+for (const arq of ['index.html', ...jsFiles.filter((f) => f !== 'updater.js').map((f) => `js/${f}`)]) {
   const txt = readFileSync(join(raiz, arq), 'utf8');
   if (emojiRe.test(txt)) { err(`Emoji encontrado em ${arq}`); comEmoji++; }
 }

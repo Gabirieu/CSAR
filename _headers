@@ -1,12 +1,14 @@
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Referrer-Policy: strict-origin-when-cross-origin
+  Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Permissions-Policy: camera=(self), fullscreen=(self), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data: wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 https://cdn.jsdelivr.net https://unpkg.com https://storage.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'
 
 /version.json
   Cache-Control: no-store, no-cache, must-revalidate
+  Cross-Origin-Resource-Policy: same-origin
 
 /index.html
   Cache-Control: no-cache, must-revalidate
@@ -16,15 +18,24 @@
 
 /js/*
   Cache-Control: no-cache, must-revalidate
+  Cross-Origin-Resource-Policy: same-origin
 
 /css/*
   Cache-Control: no-cache, must-revalidate
+  Cross-Origin-Resource-Policy: same-origin
 
 /assets/models/*
   Cache-Control: public, max-age=604800, immutable
+  Cross-Origin-Resource-Policy: same-origin
 
 /assets/backgrounds/*
   Cache-Control: public, max-age=604800, immutable
+  Cross-Origin-Resource-Policy: same-origin
 
 /assets/audio/*
   Cache-Control: public, max-age=604800, immutable
+  Cross-Origin-Resource-Policy: same-origin
+
+/assets/icons/*
+  Cache-Control: public, max-age=604800, immutable
+  Cross-Origin-Resource-Policy: same-origin

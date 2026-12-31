@@ -7,13 +7,15 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
-    Referrer-Policy = "strict-origin-when-cross-origin"
+    Referrer-Policy = "same-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
     Permissions-Policy = "camera=(self), fullscreen=(self), microphone=(), geolocation=()"
 
 [[headers]]
   for = "/version.json"
   [headers.values]
     Cache-Control = "no-store, no-cache, must-revalidate"
+    Cross-Origin-Resource-Policy = "same-origin"
 
 [[headers]]
   for = "/sw.js"
@@ -29,23 +31,16 @@
   for = "/js/*"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
+    Cross-Origin-Resource-Policy = "same-origin"
 
 [[headers]]
   for = "/css/*"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
+    Cross-Origin-Resource-Policy = "same-origin"
 
 [[headers]]
-  for = "/assets/models/*"
+  for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=604800, immutable"
-
-[[headers]]
-  for = "/assets/backgrounds/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800, immutable"
-
-[[headers]]
-  for = "/assets/audio/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800, immutable"
+    Cross-Origin-Resource-Policy = "same-origin"
