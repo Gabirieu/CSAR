@@ -1,6 +1,6 @@
 // CSAR 3.0 — Service Worker PWA (compatível com Cloudflare Pages e Netlify)
 // Desenvolvido por FGDeveloper's.
-const CACHE_NAME = 'csar-pwa-7c233e1f0';
+const CACHE_NAME = 'csar-pwa-384e24ae8';
 const CORE_ASSETS = [
   '/',
   '/index.html',

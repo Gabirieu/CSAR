@@ -236,11 +236,34 @@ window.CSVision = (() => {
 
     if (!state.simulationMode) {
       aiPillText.textContent = 'IA...';
+      const loadAI = async () => {
+        if (typeof window.tf === 'undefined' || typeof window.cocoSsd === 'undefined') {
+          throw new Error('TF.js/COCO-SSD indisponível');
+        }
+        try {
+          await window.tf.ready();
+        } catch {
+          await window.tf.setBackend('cpu');
+          await window.tf.ready();
+        }
+        const m = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        // Warm-up em 256x144 para eliminar engasgo no primeiro frame de detecção
+        const dc = ensureDetectCanvas();
+        await m.detect(dc, 1, 0.5).catch(() => {});
+        return m;
+      };
       try {
-        if (!state.model) state.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        if (!state.model) {
+          try { state.model = await loadAI(); }
+          catch {
+            await new Promise((r) => setTimeout(r, 1500));
+            state.model = await loadAI();
+          }
+        }
         aiPill.className = 'pill-xs online';
         aiPillText.textContent = 'IA OK';
-      } catch {
+      } catch (e) {
+        console.warn('[CSAR IA] Falha ao carregar COCO-SSD:', e);
         aiPill.className = 'pill-xs error';
         aiPillText.textContent = 'Erro IA';
       }

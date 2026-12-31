@@ -573,21 +573,19 @@
   .ca-room-footer .btn { padding: 6px 12px; font-size: 0.72rem; }
 }
 
-/* === PAINEL DE SALA CONVIDADA (?room=XXXX) === */
+/* === PAINEL DE SALA CONVIDADA (?room=XXXX) — ENXUTO + ESCOLHA DE TIME === */
 #menu-character-canvas[hidden] { display: none !important; }
 .invite-room-panel {
-  width: min(460px, 92%);
-  margin-top: 8px;
-  padding: 16px 18px;
+  width: min(420px, 92%);
+  margin-top: 6px;
+  padding: 14px 16px;
   border-radius: 12px;
-  background: rgba(12, 16, 22, 0.88);
-  border: 1px solid rgba(255, 138, 0, 0.32);
+  background: rgba(12, 16, 22, 0.9);
+  border: 1px solid rgba(255, 138, 0, 0.34);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   z-index: 6;
 }
 .invite-room-panel[hidden] { display: none !important; }
@@ -595,53 +593,49 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
-.invite-room-kicker {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--accent-amber, #f59e0b);
+.invite-room-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 .invite-room-name {
-  margin: 2px 0 0;
+  margin: 0;
   font-family: var(--font-display, 'Orbitron', sans-serif);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .invite-room-code {
   font-family: var(--font-mono, monospace);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.12em;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 6px;
   background: rgba(255, 138, 0, 0.16);
   border: 1px solid rgba(255, 138, 0, 0.45);
   color: #ffad33;
-}
-.invite-room-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  font-size: 12px;
-  color: #cbd5e1;
+  flex: 0 0 auto;
 }
 .invite-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   background: rgba(56, 189, 248, 0.14);
   border: 1px solid rgba(56, 189, 248, 0.35);
   color: #7dd3fc;
+  white-space: nowrap;
 }
 .invite-pill.in-game {
   background: rgba(34, 197, 94, 0.15);
@@ -653,71 +647,90 @@
   border-color: rgba(239, 68, 68, 0.35);
   color: #fca5a5;
 }
-.invite-players-box {
-  background: rgba(6, 9, 14, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.invite-players-head {
-  padding: 7px 12px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #94a3b8;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-.invite-players-list {
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  max-height: 170px;
-  overflow-y: auto;
+.invite-teams-pick {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
-.invite-player-row {
+.invite-team-card {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(8, 12, 18, 0.72);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+  font-family: inherit;
+}
+.invite-team-card:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.invite-team-card.alpha.selected {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+}
+.invite-team-card.bravo.selected {
+  border-color: #f97316;
+  background: rgba(249, 115, 22, 0.13);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.3);
+}
+.invite-team-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 13px;
-  color: #f1f5f9;
+  margin-bottom: 6px;
 }
-.invite-player-badges {
+.invite-team-title {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.invite-team-card.alpha .invite-team-title { color: #38bdf8; }
+.invite-team-card.bravo .invite-team-title { color: #fb923c; }
+.invite-team-cnt {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+.invite-team-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 76px;
+  overflow-y: auto;
+}
+.invite-player-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  font-weight: 600;
+  color: #f1f5f9;
 }
 .invite-badge-host {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(245, 158, 11, 0.18);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(245, 158, 11, 0.22);
   color: #fbbf24;
 }
-.invite-badge-team {
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(56, 189, 248, 0.14);
-  color: #7dd3fc;
-}
-.invite-badge-team.bravo {
-  background: rgba(249, 115, 22, 0.16);
-  color: #fb923c;
-}
 .invite-player-empty {
-  padding: 12px;
-  text-align: center;
-  font-size: 12px;
-  color: #94a3b8;
+  font-size: 11px;
+  color: #64748b;
+  padding: 2px 0;
 }
 .hh-btn.danger-outline {
   border-color: rgba(239, 68, 68, 0.45);
@@ -725,12 +738,22 @@
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .invite-room-panel {
-    width: min(380px, 95%);
-    padding: 10px 12px;
-    gap: 7px;
+    width: min(390px, 96%);
+    padding: 8px 10px;
+    gap: 6px;
+    margin-top: 2px;
   }
-  .invite-room-name { font-size: 14px; }
-  .invite-players-list { max-height: 92px; }
+  .invite-room-head { padding-bottom: 5px; }
+  .invite-room-name { font-size: 13px; }
+  .invite-room-code { font-size: 12px; padding: 2px 7px; }
+  .invite-teams-pick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .invite-team-card { padding: 7px 8px; }
+  .invite-team-title { font-size: 10px; }
+  .invite-team-list { max-height: 64px; }
 }
 
 /* Presença ampliada dos ícones do menu principal */

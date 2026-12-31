@@ -1,11 +1,11 @@
 {
-  "version": "7c233e1f0",
-  "build": 11,
-  "builtAt": "2026-12-31T22:34:14.314Z",
-  "label": "31/12/2026 19:34",
+  "version": "384e24ae8",
+  "build": 12,
+  "builtAt": "2026-12-31T23:26:06.535Z",
+  "label": "31/12/2026 20:26",
   "integrity": {
-    "js/game.js": "73272630ee71b75b",
-    "js/multiplayer.js": "0322b59a4a92d9f2",
+    "js/game.js": "349d3b25931126e2",
+    "js/multiplayer.js": "4f3d243fed6c4d01",
     "js/audio.js": "dda0902c2808854a",
     "js/weapon3d.js": "5492d48937c19dd8",
     "js/weapons.js": "e63fdade5f312765",

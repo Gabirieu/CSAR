@@ -274,14 +274,14 @@ window.CSMultiplayer = (() => {
     tryDisc();
   }
 
-  function connect({ room, playerId, playerName, host = false, roomName = '', maxPlayers = 8, password = '', onConnected, onError, onMessage, onStatus }) {
+  function connect({ room, playerId, playerName, host = false, team = '', roomName = '', maxPlayers = 8, password = '', onConnected, onError, onMessage, onStatus }) {
     disconnect();
     stopDiscovery();
     roomCode = room.toUpperCase();
     myId = playerId;
     myName = playerName;
     isHost = Boolean(host);
-    myTeam = host ? 'alpha' : 'bravo';
+    myTeam = (team === 'alpha' || team === 'bravo') ? team : (host ? 'alpha' : 'bravo');
     roomInGame = false;
     roomPlayerList = [{ id: myId, name: myName, team: myTeam, isHost: isHost, kills: 0 }];
     roomMeta = {
@@ -352,8 +352,8 @@ window.CSMultiplayer = (() => {
           callbacks.onError && callbacks.onError('Erro ao entrar no canal da sala.');
           return;
         }
-        // Anuncia entrada na sala
-        send({ type: 'JOIN', id: myId, name: myName });
+        // Anuncia entrada na sala com o time escolhido
+        send({ type: 'JOIN', id: myId, name: myName, team: myTeam, isHost: isHost });
         announcePublicRoom(false);
         startHeartbeat();
         callbacks.onConnected && callbacks.onConnected();

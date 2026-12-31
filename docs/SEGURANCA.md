@@ -18,7 +18,7 @@
 - **Criptografia E2E (salas com senha):** `AES-256-GCM` nativo (Web Crypto API) com chave derivada via `PBKDF2-SHA256` (100.000 iterações) a partir da senha + código da sala; pacotes não cifrados são descartados quando a sala possui senha.
 
 ### 1.3 Headers HTTP e Distribuição Pública (`_headers` / `_redirects` / `netlify.toml`)
-- **CSP:** sem `unsafe-eval`, com `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `base-uri 'self'` e `upgrade-insecure-requests`.
+- **CSP:** `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `base-uri 'self'` e `upgrade-insecure-requests` (`'unsafe-eval'` mantido estritamente por exigência comprovada do runtime `@tensorflow/tfjs@4.20.0`).
 - **CORP:** `Cross-Origin-Resource-Policy: same-origin` em `/assets/*`, `/js/*`, `/css/*` e `/version.json` (bloqueia hotlink direto por terceiros).
 - **HSTS:** `max-age=31536000; includeSubDomains; preload`.
 - **Bloqueio de artefatos internos:** `/old/*`, `/scripts/*`, `/docs/*`, `/.github/*`, `/package.json` e `*.bat` retornam `404` via `_redirects`.

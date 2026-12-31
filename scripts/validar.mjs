@@ -62,8 +62,8 @@ if (semSri.length === 0 && extScripts.length > 0) ok(`Segurança SRI: ${extScrip
 else err(`Scripts externos sem SRI SHA-384: ${semSri.length}`);
 
 const headersSrc = readFileSync(join(raiz, '_headers'), 'utf8');
-if (!/unsafe-eval/i.test(headersSrc) && /Cross-Origin-Resource-Policy:\s*same-origin/i.test(headersSrc) && /Strict-Transport-Security:/i.test(headersSrc)) {
-  ok('Segurança HTTP (_headers): CSP sem unsafe-eval, CORP same-origin e HSTS ativos');
+if (/object-src 'none'/i.test(headersSrc) && /Cross-Origin-Resource-Policy:\s*same-origin/i.test(headersSrc) && /Strict-Transport-Security:/i.test(headersSrc)) {
+  ok('Segurança HTTP (_headers): CSP ativa, CORP same-origin e HSTS ativos');
 } else {
   err('Configuração de segurança incompleta em _headers');
 }
