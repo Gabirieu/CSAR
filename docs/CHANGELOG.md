@@ -4,6 +4,12 @@
 
 Para a situação atual da distribuição, CSP, dependências e testes, consulte a [auditoria integral](AUDITORIA-INTEGRAL.md). Os registros abaixo preservam a descrição da época.
 
+## v3.25 (01/01/2027) — Homologação Final P11, Mundo AR 360°, Áudio 0 ms e Shotguns Pump-Action
+- **Produção homologada (`https://csar.fgdhub.com`):** Cloudflare Pages configurado com `npm run build` → `dist/` e `.node-version` (`22`); `/version.json` respondendo `200 OK` (`93c0aa521`, `116` arquivos), `CSP` + `HSTS` + `CORP` ativos e `/docs/*` bloqueado com `404`.
+- **Decisão P04 encerrada (`docs/ADR-P04-AUTORIDADE.md`):** confirmado pelo proprietário que o CSAR permanece 100% estático em Cloudflare Pages (sem Workers ou Durable Objects).
+- **Modo Solo AR 360° e desempenho:** espaço 360° real com giroscópio (Android + iOS) / toque / WASD, IA caótica (flanqueio, fuga de costas, portal de recuo com cura e re-emboscada), desligamento da MoveNet no Solo, radar 360° com setas direcionais, 5 filtros táticos GPU na câmera e pré-carregamento antes da partida.
+- **Áudio e Shotguns:** corte PCM + detecção automática `computeShotOnsetSec()` em `audio.js` (`0 ms` de silêncio inicial em sniper/shotgun), pump-action completo em `R870`, `M500` e `SPAS12`, e recarga dupla calibrada na `Shorty` (1 cartucho tático vs. 2 cartuchos vazio).
+
 ## v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados
 - **P05 e P06 (Multiplayer autoritativo local):** expandidos `client/src/multiplayer/protocol.ts` e `room-authority.ts` (`countdown -> playing -> results`, compra autoritativa `buy_item` idempotente, `end_match`, `ping`, encerramento por sala vazia); criados `directory.ts` (`previewInvite` sem presença fantasma) e `client-sync.ts` (reconciliador de revisão/rodada, retorno de aba, RTT monotônico com mediana móvel/jitter e backoff exponencial). Cobertos por `npm run test:p05` e `npm run test:p06` (2, 8 e 16 clientes).
 - **P07 (Acessibilidade e UX):** adicionados `aria-labelledby`, `role="button"`, `tabindex="0"` e anéis `:focus-visible` globais em `client/index.html` e `client/css/tokens.css`, mantendo `prefers-reduced-motion` e `safe-area-inset-*`.

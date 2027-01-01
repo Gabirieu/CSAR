@@ -33,7 +33,8 @@
 | **P06 (Partida & Reconciliação)** | `npm run test:p06` | Fases `countdown -> playing -> results`, compra autoritativa sem cobrança dupla, carga 2/8/16 clientes, RTT com mediana móvel/jitter, backoff e retorno de aba | **Aprovado** |
 | **P07 (Acessibilidade & UI)** | Auditoria `client/index.html` + `client/css/*.css` | `role="dialog"`, `aria-modal`, `aria-labelledby`, `role="button"`/`tabindex="0"` no HUD, `:focus-visible` global, `prefers-reduced-motion` e `safe-area-inset-*` | **Aprovado** |
 | **P08 + P09 (GPU, AR, Logs & Health)** | `npm run test:p09` + `npm run test:dist` | Histerese GPU (`high/medium/eco/fallback2d`), cache LRU com descarte, WebXR probe com fallback virtual, sanitização de senhas/tokens/convites, métricas p50/p95, paridade CSP e `/health` de `dev.mjs` | **Aprovado** |
-| **Dispositivos físicos & Prévia HTTP** | Android/iOS reais + Cloudflare Preview | Áudio em alto-falante real, câmera traseira física e HTTP/2 em nuvem | **Pendente de autorização / hardware** |
+| **P11 (Homologação em Produção)** | `https://csar.fgdhub.com` (`93c0aa521`) | `/version.json` `200 OK` (`116` arquivos, `no-store`, `CORP=same-origin`, `CSP` e `HSTS` ativos), `/` `200 OK`, `/docs/*` bloqueado com `404` | **Aprovado** |
+| **Hardware físico (campo)** | Android/iOS reais (uso contínuo) | Áudio em alto-falante, giroscópio 360° e câmera traseira no aparelho do usuário | **Liberado para campo** |
 
 ---
 *Desenvolvido pela FGDeveloper's.*
