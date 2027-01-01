@@ -150,7 +150,7 @@ window.CSUI = (() => {
       stats: [
         { label: 'Dano', val: `${w.damage}`, pct: Math.min(100, w.damage) },
         { label: 'Cadência', val: `${Math.round(1000 / w.fireRateMs)}/s`, pct: Math.min(100, Math.round((1200 / w.fireRateMs) * 10)) },
-        { label: 'Carregador', val: `${w.magSize}/${w.maxReserve}`, pct: Math.min(100, Math.round((w.magSize / 30) * 100)) },
+        { label: 'Carregador', val: `${w.magSize}/${w.maxReserve}`, pct: Math.min(100, Math.round((w.magSize / 150) * 100)) },
         { label: 'Recarga', val: `${(w.reloadMs / 1000).toFixed(1)}s`, pct: Math.max(15, 100 - Math.round((w.reloadMs / 2800) * 100)) }
       ]
     }));

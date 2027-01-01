@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="fgd-versao" content="56d9547bf" />
+  <meta name="fgd-versao" content="1b568089b" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#080b10" />
   <meta name="description" content="CSAR — Ação em Realidade Aumentada no navegador com modelos 3D, catálogo tático e multiplayer em tempo real." />
@@ -43,7 +43,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Russo+One&display=swap" />
 
-  <link rel="stylesheet" href="css/style.css?v=56d9547bf" />
+  <link rel="stylesheet" href="css/style.css?v=1b568089b" />
 
   <!-- Three.js Importmap -->
   <script type="importmap">
@@ -57,6 +57,7 @@
 
   <!-- Sistemas externos com versão fixa e Subresource Integrity (SHA-384) -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" integrity="sha384-xc4sZTUOM2obsQR75Be0zGbt7Gb6mOVFJN4yBm30Xn0YQLDWIY+yrtFmLmIank6w" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js" integrity="sha384-pjg3ZYfXdbqsHl42YTyNHeHMzvrwQUvEuQ7tTn6+tDmoUkSD3ItK1sBa73y1l0H3" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" integrity="sha384-7qLdgfEQyO9ZQi9ArRHigK+IBto4XPk468jAqc+fnsXaZIcMAhQeLwzggRK7aESl" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
 </head>
@@ -159,7 +160,7 @@
         </button>
       </div>
       <span class="footer-center">Desenvolvido pela <a href="https://fgdhub.com" target="_blank" rel="noopener noreferrer" class="brand-link accent">FGDeveloper’s</a></span>
-      <span class="footer-version">CSAR v3.13 · 56d9547bf</span>
+      <span class="footer-version">CSAR v3.14 · 1b568089b</span>
     </footer>
   </main>
 
@@ -359,7 +360,7 @@
     <div class="hud-right">
       <div class="ammo-panel">
         <div class="ammo-panel-head">
-          <span class="wtag" id="ammo-wtag">M4 NOVA</span>
+          <span class="wtag" id="ammo-wtag">MONITOR</span>
           <div class="ammo-readout"><span id="ammo-mag">30</span> <small id="ammo-reserve">/ 90</small></div>
         </div>
         <div class="ammo-bar-track"><div class="ammo-bar-fill" id="ammo-bar-fill"></div></div>
@@ -876,7 +877,7 @@
       <div class="hud-ed-crosshair"></div>
       <div class="hud-ed-ref radar">RADAR • IA OK</div>
       <div class="hud-ed-ref vitals">HP 100 • COLETE 100</div>
-      <div class="hud-ed-ref ammo">M4 NOVA • 30 / 90</div>
+      <div class="hud-ed-ref ammo">MONITOR • 30 / 90</div>
       <button type="button" class="hud-ed-item reload" data-ed-btn="reload"><span>Recarga</span></button>
       <button type="button" class="hud-ed-item switch" data-ed-btn="switch"><span>Trocar</span></button>
       <button type="button" class="hud-ed-item scope" data-ed-btn="scope"><span>Scope</span></button>
@@ -951,15 +952,15 @@
   <!-- TOAST -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/shield.js?v=56d9547bf"></script>
-  <script src="js/updater.js?v=56d9547bf"></script>
-  <script src="js/audio.js?v=56d9547bf"></script>
-  <script src="js/weapons.js?v=56d9547bf"></script>
-  <script src="js/multiplayer.js?v=56d9547bf"></script>
-  <script src="js/combat.js?v=56d9547bf"></script>
-  <script src="js/vision.js?v=56d9547bf"></script>
-  <script type="module" src="js/weapon3d.js?v=56d9547bf"></script>
-  <script src="js/ui.js?v=56d9547bf"></script>
-  <script src="js/game.js?v=56d9547bf"></script>
+  <script src="js/shield.js?v=1b568089b"></script>
+  <script src="js/updater.js?v=1b568089b"></script>
+  <script src="js/audio.js?v=1b568089b"></script>
+  <script src="js/weapons.js?v=1b568089b"></script>
+  <script src="js/multiplayer.js?v=1b568089b"></script>
+  <script src="js/combat.js?v=1b568089b"></script>
+  <script src="js/vision.js?v=1b568089b"></script>
+  <script type="module" src="js/weapon3d.js?v=1b568089b"></script>
+  <script src="js/ui.js?v=1b568089b"></script>
+  <script src="js/game.js?v=1b568089b"></script>
 </body>
 </html>

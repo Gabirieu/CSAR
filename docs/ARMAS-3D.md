@@ -8,12 +8,12 @@ Todos os arquivos ativos ficam em `assets/models-3d/` e são configurados em `js
 | --- | --- | --- | --- | --- | --- |
 | `csar-3d-01` | USP-S MK-I | Pistola | Secundária | $0 | Subclips 30 FPS (`allanims`) |
 | `csar-3d-02` | Deagle MK-II | Pistola | Secundária | $700 | Subclips 30 FPS (`allanimations`) |
-| `csar-3d-04` | Vektor Battle Rifle | Rifle | Primária | $3100 | Subclips 30 FPS (`allanims`) |
-| `csar-3d-05` | AK-Delta | Rifle | Primária | $2700 | Subclips 30 FPS (`allanims`) |
-| `csar-3d-06` | SCAR Echo | Rifle | Primária | $3300 | Subclips 30 FPS (`allanimationsloop`) |
-| `csar-3d-07` | M4 Nova *(padrão)* | Rifle | Primária | $2900 | Subclips 30 FPS (`allanims`) |
-| `csar-3d-09` | AWP Orion-I | Sniper (Scope) | Primária | $4750 | Subclips 30 FPS (`allanims`) |
-| `csar-3d-10` | Intervention Orion-II | Sniper (Scope) | Primária | $5000 | Subclips 30 FPS (`allanims`) |
+| `csar-3d-04` | Para FAL | Rifle | Primária | $3100 | Subclips 30 FPS (`allanims`) |
+| `csar-3d-05` | G41w | Rifle | Primária | $2700 | Subclips 30 FPS (`allanims`) |
+| `csar-3d-06` | Vepr | Rifle | Primária | $3300 | Subclips 30 FPS (`allanimationsloop`) |
+| `csar-3d-07` | Monitor *(padrão)* | Rifle | Primária | $2900 | Subclips 30 FPS (`allanims`) |
+| `csar-3d-09` | L96 | Sniper (Scope) | Primária | $4750 | Subclips 30 FPS (`allanims`) |
+| `csar-3d-10` | Enfield 303 | Sniper (Scope) | Primária | $5000 | Subclips 30 FPS (`allanims`) |
 
 ---
 

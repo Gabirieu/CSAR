@@ -1,20 +1,38 @@
-// ================= CSAR 3.0 — MÓDULO DE CÂMERA, IA (SILHUETA SUAVE) E RADAR =================
+// ================= CSAR 3.0 — MÓDULO DE CÂMERA, IA ANATÔMICA REAL (MOVENET 17 KEYPOINTS) E RADAR =================
+// Desenvolvido pela FGDeveloper's.
 window.CSVision = (() => {
-  let smoothedTargets = [];
+  let smoothedPoses = new Map();
+  let smoothedBoxes = [];
   let detectTimer = null;
   let rafId = null;
   let detectCanvas = null;
   let detectCtx = null;
   let frameCounter = 0;
-  let lastRenderTime = 0;
+  let detectorKind = null; // 'movenet' | 'cocossd'
   const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  const KP_MIN = 0.28;
+  const BONE_PAIRS = [
+    ['left_shoulder', 'right_shoulder'],
+    ['left_shoulder', 'left_elbow'],
+    ['left_elbow', 'left_wrist'],
+    ['right_shoulder', 'right_elbow'],
+    ['right_elbow', 'right_wrist'],
+    ['left_shoulder', 'left_hip'],
+    ['right_shoulder', 'right_hip'],
+    ['left_hip', 'right_hip'],
+    ['left_hip', 'left_knee'],
+    ['left_knee', 'left_ankle'],
+    ['right_hip', 'right_knee'],
+    ['right_knee', 'right_ankle']
+  ];
 
   function stop() {
     if (detectTimer) { clearTimeout(detectTimer); detectTimer = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    smoothedTargets = [];
+    smoothedPoses.clear();
+    smoothedBoxes = [];
     frameCounter = 0;
-    lastRenderTime = 0;
   }
 
   function ensureDetectCanvas() {
@@ -27,41 +45,149 @@ window.CSVision = (() => {
     return detectCanvas;
   }
 
-  function mapVideoBox(srcW, srcH, fxCanvas, bbox) {
+  function mapPoint(srcW, srcH, fxCanvas, x, y) {
     const vw = srcW || 256;
     const vh = srcH || 144;
     const cw = fxCanvas.width;
     const ch = fxCanvas.height;
     const scale = Math.max(cw / vw, ch / vh);
+    return {
+      x: x * scale + (cw - vw * scale) / 2,
+      y: y * scale + (ch - vh * scale) / 2
+    };
+  }
+
+  function mapVideoBox(srcW, srcH, fxCanvas, bbox) {
+    const p1 = mapPoint(srcW, srcH, fxCanvas, bbox[0], bbox[1]);
+    const vw = srcW || 256;
+    const vh = srcH || 144;
+    const scale = Math.max(fxCanvas.width / vw, fxCanvas.height / vh);
     const rawW = bbox[2] * scale;
     const rawH = bbox[3] * scale;
-    const rawX = bbox[0] * scale + (cw - vw * scale) / 2;
-    const rawY = bbox[1] * scale + (ch - vh * scale) / 2;
-
-    // Estreita horizontalmente 12% para remover folga excessiva de fundo do COCO-SSD
     const trimX = rawW * 0.12;
     return {
-      x: rawX + trimX,
-      y: rawY + rawH * 0.02,
+      x: p1.x + trimX,
+      y: p1.y + rawH * 0.02,
       w: Math.max(28, rawW - trimX * 2),
       h: Math.max(48, rawH * 0.96)
     };
   }
 
+  function dist2D(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function distToSegment(px, py, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-4) return Math.hypot(px - a.x, py - a.y);
+    const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / lenSq));
+    return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+  }
+
   /**
-   * Suavização temporal (EMA) entre frames da IA para eliminar tremidos/saltos.
+   * Converte poses do MoveNet (17 keypoints reais) para estrutura rastreada com suavização EMA por articulação.
    */
-  function smoothDetections(rawList) {
-    if (!rawList.length) {
-      smoothedTargets = [];
-      return [];
+  function processMoveNetPoses(poses, srcW, srcH, fxCanvas) {
+    const now = performance.now();
+    const seenIds = new Set();
+    const alpha = 0.42;
+    const targets = [];
+
+    for (let i = 0; i < poses.length; i++) {
+      const pose = poses[i];
+      if (!pose || (pose.score !== undefined && pose.score < 0.22)) continue;
+      const tid = pose.id !== undefined ? `p_${pose.id}` : `p_${i}`;
+      const prev = smoothedPoses.get(tid);
+
+      const kps = {};
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      let validCount = 0;
+
+      for (const kp of (pose.keypoints || [])) {
+        if (!kp || !kp.name || (kp.score || 0) < KP_MIN) continue;
+        const m = mapPoint(srcW, srcH, fxCanvas, kp.x, kp.y);
+        const old = prev?.kps?.[kp.name];
+        const sx = old ? old.x + (m.x - old.x) * alpha : m.x;
+        const sy = old ? old.y + (m.y - old.y) * alpha : m.y;
+        kps[kp.name] = { x: sx, y: sy, score: kp.score };
+        if (sx < minX) minX = sx;
+        if (sy < minY) minY = sy;
+        if (sx > maxX) maxX = sx;
+        if (sy > maxY) maxY = sy;
+        validCount++;
+      }
+
+      if (validCount < 3) continue;
+
+      // Calcula cabeça REAL a partir de nariz/olhos/orelhas + largura real dos ombros
+      const nose = kps.nose;
+      const lEye = kps.left_eye;
+      const rEye = kps.right_eye;
+      const lEar = kps.left_ear;
+      const rEar = kps.right_ear;
+      const lSh = kps.left_shoulder;
+      const rSh = kps.right_shoulder;
+
+      const shoulderW = (lSh && rSh) ? dist2D(lSh, rSh) : Math.max(48, (maxX - minX) * 0.55);
+      let head = null;
+      const headPts = [nose, lEye, rEye, lEar, rEar].filter(Boolean);
+      if (headPts.length > 0) {
+        const hx = headPts.reduce((s, p) => s + p.x, 0) / headPts.length;
+        const hy = headPts.reduce((s, p) => s + p.y, 0) / headPts.length;
+        const earSpan = (lEar && rEar) ? dist2D(lEar, rEar) * 0.62 : 0;
+        const eyeSpan = (lEye && rEye) ? dist2D(lEye, rEye) * 1.45 : 0;
+        const r = Math.max(18, Math.min(95, Math.max(earSpan, eyeSpan, shoulderW * 0.34)));
+        head = { x: hx, y: hy - r * 0.08, r };
+      } else if (lSh && rSh) {
+        const r = Math.max(18, Math.min(85, shoulderW * 0.34));
+        head = { x: (lSh.x + rSh.x) / 2, y: (lSh.y + rSh.y) / 2 - r * 1.55, r };
+      }
+
+      const pad = Math.max(16, shoulderW * 0.2);
+      const boxX = Math.max(0, (head ? Math.min(minX, head.x - head.r) : minX) - pad * 0.5);
+      const boxY = Math.max(0, (head ? Math.min(minY, head.y - head.r) : minY) - pad * 0.3);
+      const boxW = Math.max(40, (head ? Math.max(maxX, head.x + head.r) : maxX) - boxX + pad);
+      const boxH = Math.max(60, maxY - boxY + pad);
+
+      const entry = {
+        id: tid,
+        kind: 'pose',
+        kps,
+        head,
+        shoulderW,
+        x: boxX,
+        y: boxY,
+        w: boxW,
+        h: boxH,
+        score: pose.score || 0.8,
+        seenAt: now
+      };
+      smoothedPoses.set(tid, entry);
+      seenIds.add(tid);
+      targets.push(entry);
     }
-    const alpha = 0.36;
+
+    // Remove poses que sumiram há mais de 320ms (mantém tracking suave em piscadas curtas)
+    for (const [id, entry] of smoothedPoses) {
+      if (!seenIds.has(id)) {
+        if (now - entry.seenAt > 320) smoothedPoses.delete(id);
+        else targets.push(entry);
+      }
+    }
+    return targets;
+  }
+
+  function smoothBoxes(rawList) {
+    if (!rawList.length) { smoothedBoxes = []; return []; }
+    const alpha = 0.38;
     const next = rawList.map((raw, idx) => {
-      const prev = smoothedTargets[idx];
-      if (!prev) return { ...raw, id: idx };
+      const prev = smoothedBoxes[idx];
+      if (!prev) return { ...raw, id: idx, kind: 'box' };
       return {
         id: idx,
+        kind: 'box',
         x: prev.x + (raw.x - prev.x) * alpha,
         y: prev.y + (raw.y - prev.y) * alpha,
         w: prev.w + (raw.w - prev.w) * alpha,
@@ -69,87 +195,170 @@ window.CSVision = (() => {
         score: raw.score
       };
     });
-    smoothedTargets = next;
+    smoothedBoxes = next;
     return next;
   }
 
   /**
-   * Desenha contorno anatômico suave (silhueta cabeça + ombros + tronco)
-   * em vez de um quadrado gigante bruto.
+   * Desenho tático ANATÔMICO REAL acompanhando os 17 keypoints do corpo (cabeça, tronco, ombros, braços, pernas).
    */
-  function drawSmoothSilhouette(ctx, box, isLocked, isHead) {
-    const cx = box.x + box.w / 2;
-    const headR = Math.min(box.w * 0.24, box.h * 0.115);
-    const headCy = box.y + headR * 1.15;
-    const neckY = headCy + headR * 0.95;
-    const shoulderY = box.y + box.h * 0.27;
-    const waistY = box.y + box.h * 0.62;
-    const bottomY = box.y + box.h * 0.97;
-
+  function drawPoseTarget(ctx, target, isLocked, isHead) {
+    const { kps, head, shoulderW } = target;
     const strokeColor = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.92)')
-      : 'rgba(16, 185, 129, 0.65)';
+      ? (isHead ? 'rgba(239, 68, 68, 0.96)' : 'rgba(249, 115, 22, 0.94)')
+      : 'rgba(16, 185, 129, 0.78)';
     const haloColor = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.24)' : 'rgba(249, 115, 22, 0.20)')
+      ? (isHead ? 'rgba(239, 68, 68, 0.24)' : 'rgba(249, 115, 22, 0.22)')
       : 'rgba(16, 185, 129, 0.16)';
+    const fillTorso = isLocked
+      ? (isHead ? 'rgba(239, 68, 68, 0.08)' : 'rgba(249, 115, 22, 0.10)')
+      : 'rgba(16, 185, 129, 0.06)';
 
-    // Duplo traço leve (sem ctx.shadowBlur, que derruba FPS no iOS Safari)
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const tracePath = () => {
+    // 1. Preenchimento sutil do tronco real (ombros -> quadris)
+    const lSh = kps.left_shoulder, rSh = kps.right_shoulder;
+    const lHip = kps.left_hip, rHip = kps.right_hip;
+    if (lSh && rSh) {
+      const torsoH = shoulderW * 1.25;
+      const bL = lHip || { x: lSh.x, y: lSh.y + torsoH };
+      const bR = rHip || { x: rSh.x, y: rSh.y + torsoH };
       ctx.beginPath();
-      ctx.arc(cx, headCy, headR, Math.PI * 0.72, Math.PI * 2.28);
-      ctx.moveTo(cx - headR * 0.65, neckY);
-      ctx.quadraticCurveTo(cx - box.w * 0.44, shoulderY, cx - box.w * 0.36, waistY);
-      ctx.quadraticCurveTo(cx - box.w * 0.32, bottomY, cx - box.w * 0.14, bottomY);
-      ctx.moveTo(cx + headR * 0.65, neckY);
-      ctx.quadraticCurveTo(cx + box.w * 0.44, shoulderY, cx + box.w * 0.36, waistY);
-      ctx.quadraticCurveTo(cx + box.w * 0.32, bottomY, cx + box.w * 0.14, bottomY);
+      ctx.moveTo(lSh.x, lSh.y);
+      ctx.lineTo(rSh.x, rSh.y);
+      ctx.lineTo(bR.x, bR.y);
+      ctx.lineTo(bL.x, bL.y);
+      ctx.closePath();
+      ctx.fillStyle = fillTorso;
+      ctx.fill();
+    }
+
+    // 2. Esqueleto / contorno tático real dos membros e tronco (duplo traço leve, zero shadowBlur)
+    const drawBones = (color, width) => {
+      ctx.beginPath();
+      for (const [aName, bName] of BONE_PAIRS) {
+        const a = kps[aName], b = kps[bName];
+        if (a && b) {
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+      }
+      // Conecta pescoço (meio dos ombros) até a base da cabeça
+      if (head && lSh && rSh) {
+        ctx.moveTo((lSh.x + rSh.x) / 2, (lSh.y + rSh.y) / 2);
+        ctx.lineTo(head.x, head.y + head.r * 0.85);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
     };
 
-    tracePath();
-    ctx.strokeStyle = haloColor;
-    ctx.lineWidth = isLocked ? 5.5 : 4;
-    ctx.stroke();
+    drawBones(haloColor, isLocked ? 7 : 5.5);
+    drawBones(strokeColor, isLocked ? 2.4 : 1.8);
 
-    tracePath();
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = isLocked ? 2.1 : 1.5;
-    ctx.stroke();
-
-    if (isHead) {
+    // 3. Nós discretos nas articulações principais
+    ctx.fillStyle = strokeColor;
+    for (const name of ['left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow', 'left_hip', 'right_hip']) {
+      const p = kps[name];
+      if (!p) continue;
       ctx.beginPath();
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.95)';
-      ctx.lineWidth = 1.6;
-      ctx.arc(cx, headCy, headR * 0.55, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(p.x, p.y, isLocked ? 3.2 : 2.4, 0, Math.PI * 2);
+      ctx.fill();
     }
+
+    // 4. Cabeça real + retículo de Headshot cirúrgico
+    if (head) {
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, head.r, 0, Math.PI * 2);
+      ctx.strokeStyle = haloColor;
+      ctx.lineWidth = isHead ? 6 : 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, head.r, 0, Math.PI * 2);
+      ctx.strokeStyle = isHead ? 'rgba(239, 68, 68, 0.98)' : strokeColor;
+      ctx.lineWidth = isHead ? 2.4 : 1.7;
+      ctx.stroke();
+
+      // Mira crítica interna quando travado na cabeça
+      if (isHead) {
+        const cr = Math.max(6, head.r * 0.36);
+        ctx.beginPath();
+        ctx.moveTo(head.x - cr, head.y); ctx.lineTo(head.x + cr, head.y);
+        ctx.moveTo(head.x, head.y - cr); ctx.lineTo(head.x, head.y + cr);
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.98)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
     ctx.restore();
   }
 
   /**
-   * Teste de colisão anatômico (elipse da cabeça + elipse do tronco) — muito mais preciso que caixa quadrada.
+   * Desenho fallback (usado no modo Simulação ou se MoveNet estiver indisponível).
    */
-  function hitTestSilhouette(box, cx, cy) {
-    const midX = box.x + box.w / 2;
-    const headR = Math.min(box.w * 0.27, box.h * 0.13) + 8;
-    const headCy = box.y + headR * 1.05;
-    const dxH = (cx - midX) / headR;
-    const dyH = (cy - headCy) / headR;
-    if (dxH * dxH + dyH * dyH <= 1.15) {
-      return { hit: true, head: true };
+  function drawBoxFallback(ctx, box, isLocked, isHead) {
+    const cx = box.x + box.w / 2;
+    const headR = Math.min(box.w * 0.24, box.h * 0.115);
+    const headCy = box.y + headR * 1.15;
+    const strokeColor = isLocked
+      ? (isHead ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.92)')
+      : 'rgba(16, 185, 129, 0.65)';
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = isLocked ? 2.1 : 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, headCy, headR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(box.x + box.w * 0.18, headCy + headR, box.w * 0.64, box.h * 0.68);
+    ctx.restore();
+  }
+
+  /**
+   * Hit-test anatômico REAL: testa círculo da cabeça real + tronco real + segmentos dos membros.
+   */
+  function hitTestTarget(target, cx, cy) {
+    if (target.kind === 'pose') {
+      const { head, kps, shoulderW } = target;
+      // 1. Headshot real na cabeça rastreada
+      if (head) {
+        const dH = Math.hypot(cx - head.x, cy - head.y);
+        if (dH <= head.r * 1.12 + 6) return { hit: true, head: true };
+      }
+      // 2. Tronco real (entre linha dos ombros e linha dos quadris/base)
+      const lSh = kps.left_shoulder, rSh = kps.right_shoulder;
+      const lHip = kps.left_hip, rHip = kps.right_hip;
+      if (lSh && rSh) {
+        const topMid = { x: (lSh.x + rSh.x) / 2, y: (lSh.y + rSh.y) / 2 };
+        const botMid = (lHip && rHip)
+          ? { x: (lHip.x + rHip.x) / 2, y: (lHip.y + rHip.y) / 2 }
+          : { x: topMid.x, y: topMid.y + shoulderW * 1.25 };
+        if (distToSegment(cx, cy, topMid, botMid) <= Math.max(24, shoulderW * 0.56)) {
+          return { hit: true, head: false };
+        }
+      }
+      // 3. Membros reais (braços e pernas)
+      const limbThick = Math.max(18, (shoulderW || 60) * 0.22);
+      for (const [aName, bName] of BONE_PAIRS) {
+        const a = kps[aName], b = kps[bName];
+        if (a && b && distToSegment(cx, cy, a, b) <= limbThick) {
+          return { hit: true, head: false };
+        }
+      }
+      return { hit: false, head: false };
     }
 
-    const bodyRx = box.w * 0.42 + 8;
-    const bodyRy = box.h * 0.40 + 8;
-    const bodyCy = box.y + box.h * 0.58;
-    const dxB = (cx - midX) / bodyRx;
-    const dyB = (cy - bodyCy) / bodyRy;
-    if (dxB * dxB + dyB * dyB <= 1.05) {
-      return { hit: true, head: false };
-    }
+    // Fallback box/simulação
+    const midX = target.x + target.w / 2;
+    const headR = Math.min(target.w * 0.27, target.h * 0.13) + 8;
+    const headCy = target.y + headR * 1.05;
+    if (Math.hypot(cx - midX, cy - headCy) <= headR * 1.1) return { hit: true, head: true };
+    const dxB = (cx - midX) / (target.w * 0.42 + 8);
+    const dyB = (cy - (target.y + target.h * 0.58)) / (target.h * 0.40 + 8);
+    if (dxB * dxB + dyB * dyB <= 1.05) return { hit: true, head: false };
     return { hit: false, head: false };
   }
 
@@ -201,6 +410,47 @@ window.CSVision = (() => {
     });
   }
 
+  async function loadDetector(state) {
+    if (state.model && detectorKind) return state.model;
+    if (typeof window.tf === 'undefined') throw new Error('TF.js indisponível');
+    try { await window.tf.ready(); }
+    catch { await window.tf.setBackend('cpu'); await window.tf.ready(); }
+
+    const dc = ensureDetectCanvas();
+
+    // 1) Motor principal: MoveNet MultiPose Lightning (17 articulações reais + tracking)
+    if (typeof window.poseDetection !== 'undefined') {
+      try {
+        const det = await window.poseDetection.createDetector(
+          window.poseDetection.SupportedModels.MoveNet,
+          {
+            modelType: window.poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,
+            enableTracking: true,
+            enableSmoothing: true,
+            minPoseScore: 0.22
+          }
+        );
+        await det.estimatePoses(dc).catch(() => {});
+        detectorKind = 'movenet';
+        state.model = det;
+        return det;
+      } catch (e) {
+        console.warn('[CSAR IA] MoveNet indisponível, usando fallback COCO-SSD:', e);
+      }
+    }
+
+    // 2) Fallback: COCO-SSD
+    if (typeof window.cocoSsd !== 'undefined') {
+      const m = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      await m.detect(dc, 1, 0.5).catch(() => {});
+      detectorKind = 'cocossd';
+      state.model = m;
+      return m;
+    }
+
+    throw new Error('Nenhum modelo de IA disponível');
+  }
+
   async function start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl }) {
     stop();
     fxCanvas.width = window.innerWidth;
@@ -236,34 +486,16 @@ window.CSVision = (() => {
 
     if (!state.simulationMode) {
       aiPillText.textContent = 'IA...';
-      const loadAI = async () => {
-        if (typeof window.tf === 'undefined' || typeof window.cocoSsd === 'undefined') {
-          throw new Error('TF.js/COCO-SSD indisponível');
-        }
-        try {
-          await window.tf.ready();
-        } catch {
-          await window.tf.setBackend('cpu');
-          await window.tf.ready();
-        }
-        const m = await window.cocoSsd.load({ base: 'lite_mobilenet_v2' });
-        // Warm-up em 256x144 para eliminar engasgo no primeiro frame de detecção
-        const dc = ensureDetectCanvas();
-        await m.detect(dc, 1, 0.5).catch(() => {});
-        return m;
-      };
       try {
-        if (!state.model) {
-          try { state.model = await loadAI(); }
-          catch {
-            await new Promise((r) => setTimeout(r, 1500));
-            state.model = await loadAI();
-          }
+        try { await loadDetector(state); }
+        catch {
+          await new Promise((r) => setTimeout(r, 1500));
+          await loadDetector(state);
         }
         aiPill.className = 'pill-xs online';
-        aiPillText.textContent = 'IA OK';
+        aiPillText.textContent = detectorKind === 'movenet' ? 'IA POSE' : 'IA OK';
       } catch (e) {
-        console.warn('[CSAR IA] Falha ao carregar COCO-SSD:', e);
+        console.warn('[CSAR IA] Falha ao carregar IA:', e);
         aiPill.className = 'pill-xs error';
         aiPillText.textContent = 'Erro IA';
       }
@@ -274,31 +506,28 @@ window.CSVision = (() => {
       const t0 = performance.now();
       if (!state.simulationMode && state.model && videoEl.readyState >= 2) {
         try {
-          // Downscale para 256x144 (25x menos pixels na GPU mobile, sem perda de precisão no lite_mobilenet_v2)
           const dc = ensureDetectCanvas();
           detectCtx.drawImage(videoEl, 0, 0, dc.width, dc.height);
-          const preds = await state.model.detect(dc, 6, 0.46);
-          const mapped = preds
-            .filter((p) => p.class === 'person' && p.score >= 0.46)
-            .map((p) => ({ ...mapVideoBox(dc.width, dc.height, fxCanvas, p.bbox), score: p.score }));
-          state.detections = smoothDetections(mapped);
+          if (detectorKind === 'movenet') {
+            const poses = await state.model.estimatePoses(dc, { maxPoses: 6, flipHorizontal: false });
+            state.detections = processMoveNetPoses(poses, dc.width, dc.height, fxCanvas);
+          } else {
+            const preds = await state.model.detect(dc, 6, 0.46);
+            const mapped = preds
+              .filter((p) => p.class === 'person' && p.score >= 0.46)
+              .map((p) => ({ ...mapVideoBox(dc.width, dc.height, fxCanvas, p.bbox), score: p.score }));
+            state.detections = smoothBoxes(mapped);
+          }
         } catch { /* noop */ }
       }
-      // Intervalo adaptativo: prioriza 60 FPS durante disparo automático e evita travar o celular
       const elapsed = performance.now() - t0;
-      if (!state.inGame) return;
-      const baseGap = state.isFiring ? (IS_MOBILE ? 420 : 260) : (IS_MOBILE ? 260 : 160);
-      const nextDelay = Math.max(baseGap, Math.min(600, Math.round(elapsed * 2.2)));
+      const baseGap = state.isFiring ? (IS_MOBILE ? 240 : 120) : (IS_MOBILE ? 120 : 60);
+      const nextDelay = Math.max(baseGap, Math.min(360, Math.round(elapsed * 1.4)));
       detectTimer = setTimeout(runDetect, nextDelay);
     };
 
-    const runRender = (frameTime) => {
+    const runRender = () => {
       if (!state.inGame) return;
-      if (IS_MOBILE && frameTime - lastRenderTime < 32) {
-        rafId = requestAnimationFrame(runRender);
-        return;
-      }
-      lastRenderTime = frameTime;
       const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
       fxCtx.clearRect(0, 0, cw, ch);
 
@@ -308,7 +537,7 @@ window.CSVision = (() => {
           if (t.x < 0.16 || t.x > 0.84) t.vx *= -1;
           const bx = t.x * cw - t.w / 2;
           const by = t.y * ch - t.h / 2;
-          return { id: t.id || idx, x: bx, y: by, w: t.w, h: t.h, score: 0.99 };
+          return { id: t.id || idx, kind: 'box', x: bx, y: by, w: t.w, h: t.h, score: 0.99 };
         });
       }
 
@@ -316,15 +545,17 @@ window.CSVision = (() => {
       let hsLocked = false;
       let lockedTargetId = null;
 
-      state.detections.forEach((box) => {
-        const res = hitTestSilhouette(box, cx, cy);
+      for (let i = 0; i < state.detections.length; i++) {
+        const target = state.detections[i];
+        const res = hitTestTarget(target, cx, cy);
         if (res.hit) {
           locked = true;
-          lockedTargetId = box.id ?? 0;
+          lockedTargetId = target.id ?? i;
           if (res.head) hsLocked = true;
         }
-        drawSmoothSilhouette(fxCtx, box, res.hit, res.head);
-      });
+        if (target.kind === 'pose') drawPoseTarget(fxCtx, target, res.hit, res.head);
+        else drawBoxFallback(fxCtx, target, res.hit, res.head);
+      }
 
       if (state.targetLocked !== locked) {
         crosshairEl.classList.toggle('locked', locked);
@@ -350,7 +581,7 @@ window.CSVision = (() => {
     };
 
     runDetect();
-    rafId = requestAnimationFrame(runRender);
+    runRender();
   }
 
   return { start, stop };
