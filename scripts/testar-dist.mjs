@@ -73,5 +73,17 @@ testarCenario(
   /Import CSS com versão antiga\/divergente.*hud\.css\?v=323/
 );
 
+testarCenario(
+  'Regressão 3 — falha quando a ordem das variantes de target-hit é invertida',
+  (dir) => {
+    const p = join(dir, 'assets', 'audio', 'manifest.json');
+    const man = JSON.parse(readFileSync(p, 'utf8'));
+    man.catalog['target-hit'].files = [...man.catalog['target-hit'].files].reverse();
+    writeFileSync(p, JSON.stringify(man, null, 2) + '\n', 'utf8');
+  },
+  true,
+  /target-hit/
+);
+
 console.log(falhas === 0 ? 'Testes de regressão P01 concluídos sem erros.' : `Testes de regressão P01 falharam (${falhas}).`);
 process.exit(falhas === 0 ? 0 : 1);

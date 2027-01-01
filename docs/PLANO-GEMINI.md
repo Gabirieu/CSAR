@@ -1,5 +1,7 @@
 # Plano de execução do Gemini
 
+O [plano de TypeScript, modelos e Solo](PLANO-TS-ASSETS-SOLO.md) acrescenta a migração integral do código próprio para TS, o inventário do lote novo e a sequência de trabalho de P03 e P08. Com P01 verificado localmente, preserve suas regressões em cada mudança de build.
+
 Desenvolvido pela FGDeveloper's. Aplicar ao repositório CSAR usando a [auditoria](AUDITORIA-INTEGRAL.md), o [inventário](INVENTARIO-AUDITORIA.md) e o [PRD](PRD-PROFISSIONALIZACAO.md). O escopo imediato é verificável no próprio projeto. Alterações de arquitetura, conta e publicação seguem as decisões do dono.
 
 ## Instrução inicial

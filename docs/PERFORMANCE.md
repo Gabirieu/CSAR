@@ -7,7 +7,7 @@ Os tamanhos abaixo são de disco. Transferência, latência, FPS e memória em d
 ## 1. Inventário de Peso Real dos Assets
 
 - **Modelos 3D (17 `.glb` ativos):** 46,85 MB, aproximadamente 44,68 MiB. O operador ocupa 3,51 MB. A inicialização também dispara trabalho de miniaturas em segundo plano.
-- **Áudios (29 `.mp3`, 44.1 kHz mono 96 kbps):** ~1,19 MB totais (15 UI/mapa + 14 armas; redução de 94,6% nos áudios de armas frente aos 4,9 MB WAV originais, com corte de 482–746 ms de silêncio inicial nos tiros).
+- **Áudios (29 `.mp3`, 44,1 kHz, 96 kbps):** 1,16 MB no lote ativo. Efeitos em mono e duas ambiências em estéreo. Clique, ação negada e impactos tratados. As pausas de recarga e os loops foram preservados. [Medições de áudio](AUDIO.md)
 - **Backgrounds (7 `.webp`):** ~517 KB totais (arquivos de retrato excedentes arquivados em `old/backgrounds/`).
 - **Código próprio:** 10 JS e 6 CSS contando a entrada `style.css`. O HTML inclui dependências de IA e MQTT no carregamento inicial.
 

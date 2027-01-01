@@ -91,7 +91,7 @@ export function lerPs(saida: string): Proc[] {
     const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\s+(.+)$/.exec(l);
     if (!m) continue;
     const seg = Number(m[4] ?? 0) * 86400 + Number(m[5] ?? 0) * 3600 + Number(m[6]) * 60 + Number(m[7]);
-    out.push({ pid: Number(m[1]), ppid: Number(m[2]), mem: Number(m[3]) * 1024, cpuMs: Math.round(seg * 1000), nome: basename(m[8].trim()) });
+    out.push({ pid: Number(m[1]), ppid: Number(m[2]), mem: Number(m[3]) * 1024, cpuMs: Math.round(seg * 1000), nome: basename((m[8] ?? "").trim()) });
   }
   return out;
 }
@@ -154,13 +154,15 @@ function inventariar(root: string) {
     walk(base);
     return { qtd, bytes };
   };
+  const clientBase = existsSync(join(root, "client")) ? join(root, "client") : root;
+  const contarClient = (sub: string, ext: string) => contar(clientBase === root ? sub : join("client", sub), ext);
   let sw = "-";
-  try { const m = /CACHE_NAME\s*=\s*['"]([^'"]+)['"]/.exec(readFileSync(join(root, "sw.js"), "utf8")); if (m) sw = m[1]; } catch { /* noop */ }
-  const glb = contar("assets/models", ".glb");
-  const mp3 = contar("assets/audio", ".mp3");
-  const webp = contar("assets/backgrounds", ".webp");
-  const js = contar("js", ".js");
-  const css = contar("css", ".css");
+  try { const m = /CACHE_NAME\s*=\s*['"]([^'"]+)['"]/.exec(readFileSync(join(clientBase, "sw.js"), "utf8")); if (m?.[1]) sw = m[1]; } catch { /* noop */ }
+  const glb = contarClient("assets/models", ".glb");
+  const mp3 = contarClient("assets/audio", ".mp3");
+  const webp = contarClient("assets/backgrounds", ".webp");
+  const js = contarClient("js", ".js");
+  const css = contarClient("css", ".css");
   return { glb, mp3, webp, js, css, sw, totalBytes: glb.bytes + mp3.bytes + webp.bytes + js.bytes + css.bytes };
 }
 
@@ -217,7 +219,7 @@ export function lerTecla(bruto: string): string {
 }
 export function tabela(colunas: { titulo: string; largura: number }[], linhas: string[][], vazio = "nenhum registro"): string {
   const borda = (e: string, m: string, d: string) => cinza(e + colunas.map((c) => "─".repeat(c.largura + 2)).join(m) + d);
-  const linha = (cel: string[]) => cinza("│") + cel.map((t, i) => ` ${encaixar(t ?? "", colunas[i].largura)} `).join(cinza("│")) + cinza("│");
+  const linha = (cel: string[]) => cinza("│") + cel.map((t, i) => ` ${encaixar(t ?? "", colunas[i]?.largura ?? 0)} `).join(cinza("│")) + cinza("│");
   return [borda("┌", "┬", "┐"), linha(colunas.map((c) => ouro(negrito(c.titulo)))), borda("├", "┼", "┤"),
     ...(linhas.length ? linhas.map(linha) : [linha(colunas.map((_, i) => (i ? "" : cinza(vazio))))]), borda("└", "┴", "┘")].join("\n");
 }
@@ -481,6 +483,7 @@ class Iniciador {
     }
 
     const item = this.itens[this.sel];
+    if (!item) return [cinza("(nenhum serviço selecionado)")];
     const vis = abaAtual === "Erros" ? this.linhas.filter((l) => l.n !== "info")
       : this.linhas.filter((l) => l.o === item.origem || (item.id === "dev" && l.o === "iniciador"));
     if (!vis.length) {
@@ -527,7 +530,8 @@ class Iniciador {
   }
 
   async acionar() {
-    const id = this.itens[this.sel].id;
+    const id = this.itens[this.sel]?.id;
+    if (!id) return;
     if (id === "dev") return this.filho ? this.parar() : this.iniciar();
     if (id === "tunel") return this.alternarTunel();
     if (id === "testes") return this.rodarTarefa("Validação", () => this.tarefaNpm("testes", ["test"]), "testes");
@@ -568,13 +572,14 @@ class Iniciador {
 }
 
 export function raizDoProjeto(arquivo: string, cwd = process.cwd()): string {
-  if (existsSync(join(cwd, "package.json")) && existsSync(join(cwd, "iniciador de projetos.bat"))) return resolve(cwd);
+  if (existsSync(join(cwd, "package.json")) && existsSync(join(cwd, "INICIAR.bat"))) return resolve(cwd);
   return resolve(dirname(arquivo), "..");
 }
 
 async function principal() {
   const i = process.argv.indexOf("--raiz");
-  const root = i > 0 && process.argv[i + 1] ? resolve(process.argv[i + 1]) : raizDoProjeto(fileURLToPath(import.meta.url));
+  const argRaiz = i > 0 ? process.argv[i + 1] : undefined;
+  const root = argRaiz ? resolve(argRaiz) : raizDoProjeto(fileURLToPath(import.meta.url));
   if (!existsSync(join(root, "package.json"))) { console.error("package.json não encontrado na raiz."); process.exit(1); }
   const ini = new Iniciador(root);
   if (process.argv.includes("--conferir")) {

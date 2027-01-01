@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const repoRaiz = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const usarDist = process.argv.includes('--dist') || process.env.FGD_SERVIR_DIST === '1';
-const raiz = usarDist ? join(repoRaiz, 'dist') : repoRaiz;
+const raiz = usarDist ? join(repoRaiz, 'dist') : join(repoRaiz, 'client');
 if (usarDist && !existsSync(join(raiz, 'index.html'))) {
   console.error('erro: dist/ não encontrado. Execute "npm run build" antes de servir --dist.');
   process.exit(1);

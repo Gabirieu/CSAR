@@ -23,6 +23,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
+
+      - name: Install devDependencies reproducibly
+        run: npm ci
+
+      - name: Strict TypeScript typecheck (DOM, SW, Node)
+        run: npm run typecheck
 
       - name: Build public distribution (dist/)
         run: npm run build
@@ -30,5 +37,14 @@ jobs:
       - name: Validate sources and dist/ artifact (strict)
         run: npm run test:dist
 
-      - name: Run P01 artifact regression checks
+      - name: Run P01 + audio order regression checks
         run: npm run test:p01
+
+      - name: Run TS1 domain & audio variant order tests
+        run: npm run test:ts1
+
+      - name: Run P03 deterministic session & Solo arena tests
+        run: npm run test:p03
+
+      - name: Run P04 authoritative room (16-client) tests
+        run: npm run test:p04

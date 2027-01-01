@@ -2,6 +2,8 @@
 
 O catálogo atual tem 14 modelos de armas virtuais em `assets/models/weapons/`, configurados em [js/weapons.js](../js/weapons.js). O [inventário](INVENTARIO-AUDITORIA.md#ativos-61) lista também o operador do menu e os dois suprimentos.
 
+O [inventário do novo lote](INVENTARIO-MODELOS-3D.md) e o [pipeline TypeScript, ativos e Solo](PLANO-TS-ASSETS-SOLO.md) detalham a calibração planejada e a verificação exigida para ampliar o catálogo.
+
 ## 1. Catálogo v1 de referência
 
 Os IDs e caminhos desta tabela são históricos. Há dois GLBs legados em `old/models-3d/` e um registro em `old/catalog-v1.json`.

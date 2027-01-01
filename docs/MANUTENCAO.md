@@ -17,7 +17,7 @@ Use o [inventário](INVENTARIO-AUDITORIA.md) para localizar os componentes e o [
 ## 2. Adicionando Novas Armas ou Áudios
 
 - **Armas 3D:** salve o `.glb` na categoria em `assets/models/weapons/<categoria>/`, registre em `js/weapons.js` e execute `VALIDAR.bat`.
-- **Áudios:** converta para MP3 `44.1 kHz mono 96 kbps` (removendo silêncio inicial para tiros), adicione em `assets/audio/`, registre em `assets/audio/manifest.json` e `js/audio.js`, e execute `VALIDAR.bat`.
+- **Áudios:** siga o [protocolo de medição](AUDIO.md), adicione a edição em `assets/audio/`, mantenha os paths coerentes em `assets/audio/manifest.json` e `js/audio.js` e valide o artefato. Ao substituir áudio com cache imutável, use uma URL da nova edição.
 - **Arquivos obsoletos:** mova para `old/` após verificar referências e registrar a forma de recuperação. O pacote P01 cobre a exclusão física da pasta do artefato público.
 
 ---

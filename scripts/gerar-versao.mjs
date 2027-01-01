@@ -3,11 +3,12 @@
 // Desenvolvido pela FGDeveloper's.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const clientDir = join(raiz, 'client');
 const distDir = join(raiz, 'dist');
 
 function obterHash() {
@@ -80,7 +81,8 @@ function coletarListaPublica() {
     'assets/icons/logo-square.png',
     'assets/icons/logo-wide.png',
     'assets/og/og-image.jpg',
-    'assets/models/characters/operator.glb',
+    'assets/models/characters/soldier.glb',
+    'assets/models/characters/monster.glb',
     'assets/models/supplies/ammo-crate.glb',
     'assets/models/supplies/armor-kit.glb',
     // Fundos ativos
@@ -96,13 +98,13 @@ function coletarListaPublica() {
   ]);
 
   // Dependências de áudio declaradas no manifesto
-  const audioMan = JSON.parse(readFileSync(join(raiz, 'assets', 'audio', 'manifest.json'), 'utf8'));
+  const audioMan = JSON.parse(readFileSync(join(clientDir, 'assets', 'audio', 'manifest.json'), 'utf8'));
   for (const entry of Object.values(audioMan.catalog || {})) {
     for (const f of (entry?.files || [])) lista.add(String(f).replace(/^\/+/, ''));
   }
 
-  // Dependências 3D declaradas em js/weapons.js
-  const weaponsSrc = readFileSync(join(raiz, 'js', 'weapons.js'), 'utf8');
+  // Dependências 3D declaradas em client/js/weapons.js
+  const weaponsSrc = readFileSync(join(clientDir, 'js', 'weapons.js'), 'utf8');
   for (const m of weaponsSrc.matchAll(/assets\/models\/[^'"`\s]+\.glb/g)) {
     lista.add(m[0]);
   }
@@ -117,9 +119,9 @@ const label = formatarDataBR(agora);
 const arquivosPublicos = coletarListaPublica();
 
 // Garante ausência de referências quebradas antes de gerar dist/
-const ausentes = arquivosPublicos.filter((rel) => !existsSync(join(raiz, rel)));
+const ausentes = arquivosPublicos.filter((rel) => !existsSync(join(clientDir, rel)));
 if (ausentes.length > 0) {
-  console.error('[ERRO] Arquivos públicos ausentes na origem:', ausentes.join(', '));
+  console.error('[ERRO] Arquivos públicos ausentes na origem (client/):', ausentes.join(', '));
   process.exit(1);
 }
 
@@ -130,7 +132,7 @@ mkdirSync(distDir, { recursive: true });
 for (const rel of arquivosPublicos) {
   const dst = join(distDir, rel);
   mkdirSync(dirname(dst), { recursive: true });
-  copyFileSync(join(raiz, rel), dst);
+  copyFileSync(join(clientDir, rel), dst);
 }
 
 // 1) Atualiza css/style.css apenas em dist/ (evita ?v=323 congelado)
@@ -163,12 +165,33 @@ writeFileSync(distHtmlPath, htmlDist, 'utf8');
 // 4) Gera _redirects limpo em dist/ (caminhos inexistentes retornam 404 real via 404.html)
 writeFileSync(join(distDir, '_redirects'), '# Distribuição estática CSAR — caminhos ausentes retornam 404.html\n', 'utf8');
 
-// 5) Gera dist/version.json com integridade SHA-256 de todos os JS e CSS da distribuição
+// 5) Compila módulos TypeScript (TS0/TS1/P03) diretamente em dist/js/ts/ sem alterar os fontes
+const tscBin = join(raiz, 'node_modules', 'typescript', 'bin', 'tsc');
+if (!existsSync(tscBin)) {
+  console.error('[ERRO] Compilador TypeScript ausente em node_modules/typescript/bin/tsc. Execute npm ci.');
+  process.exit(1);
+}
+execFileSync(process.execPath, [tscBin, '-p', join(raiz, 'config', 'tsconfig.json')], { cwd: raiz, stdio: 'inherit' });
+
+function listarEmitidos(dirRel) {
+  const base = join(distDir, dirRel);
+  if (!existsSync(base)) return [];
+  const out = [];
+  for (const ent of readdirSync(base, { withFileTypes: true })) {
+    const rel = `${dirRel}/${ent.name}`;
+    if (ent.isDirectory()) out.push(...listarEmitidos(rel));
+    else if (ent.isFile() && ent.name.endsWith('.js')) out.push(rel);
+  }
+  return out.sort();
+}
+const tsEmitidos = listarEmitidos('js/ts');
+
+// 6) Gera dist/version.json com integridade SHA-256 de todos os JS (incluindo TS emitidos) e CSS da distribuição
 const integrity = {};
-for (const rel of arquivosPublicos.filter((f) => f.startsWith('js/') || f.startsWith('css/'))) {
+for (const rel of [...arquivosPublicos.filter((f) => f.startsWith('js/') || f.startsWith('css/')), ...tsEmitidos]) {
   integrity[rel] = sha256Buffer(readFileSync(join(distDir, rel)));
 }
-const info = { version, build, builtAt: agora.toISOString(), label, filesCount: arquivosPublicos.length + 2, integrity };
+const info = { version, build, builtAt: agora.toISOString(), label, filesCount: arquivosPublicos.length + tsEmitidos.length + 2, integrity };
 writeFileSync(join(distDir, 'version.json'), JSON.stringify(info, null, 2) + '\n', 'utf8');
 
-console.log(`[OK] Distribuição dist/ gerada: v3.${build} · ${version} (${label}) · ${info.filesCount} arquivos públicos`);
+console.log(`[OK] Distribuição dist/ gerada: v3.${build} · ${version} (${label}) · ${info.filesCount} arquivos públicos (${tsEmitidos.length} módulos TS)`);
