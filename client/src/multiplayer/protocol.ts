@@ -21,6 +21,7 @@ export type ProtocolErrorCode =
   | 'NOT_FOUND'
   | 'STALE_REVISION'
   | 'INVALID_PHASE'
+  | 'INSUFFICIENT_FUNDS'
   | 'RATE_LIMITED';
 
 export interface MemberState {
@@ -35,6 +36,7 @@ export interface MemberState {
   kills: number;
   deaths: number;
   money: number;
+  inventory: string[];
 }
 
 export interface RoomSnapshot {
@@ -48,6 +50,8 @@ export interface RoomSnapshot {
   readonly roundId: number;
   readonly phaseEndsAt: number | null;
   readonly hostId: string | null;
+  readonly alphaScore: number;
+  readonly bravoScore: number;
   readonly members: readonly MemberState[];
 }
 
@@ -93,6 +97,16 @@ export type ClientCommand =
       readonly type: 'start_match';
       readonly memberId: string;
       readonly durationSec?: number;
+      readonly countdownSec?: number;
+    }
+  | {
+      readonly protocolVersion: number;
+      readonly requestId: string;
+      readonly type: 'buy_item';
+      readonly memberId: string;
+      readonly itemId: string;
+      readonly price: number;
+      readonly roundId: number;
     }
   | {
       readonly protocolVersion: number;
@@ -101,6 +115,19 @@ export type ClientCommand =
       readonly memberId: string;
       readonly victimId: string;
       readonly roundId: number;
+    }
+  | {
+      readonly protocolVersion: number;
+      readonly requestId: string;
+      readonly type: 'end_match';
+      readonly memberId: string;
+    }
+  | {
+      readonly protocolVersion: number;
+      readonly requestId: string;
+      readonly type: 'ping';
+      readonly memberId: string;
+      readonly seq: number;
     }
   | {
       readonly protocolVersion: number;
@@ -121,11 +148,22 @@ export interface CommandReply {
   readonly deduplicated?: boolean;
   readonly errorCode?: ProtocolErrorCode;
   readonly message?: string;
+  readonly pongSeq?: number;
+  readonly serverTime?: number;
   readonly snapshot?: RoomSnapshot;
 }
 
 const VALID_TYPES = new Set([
-  'join', 'switch_team', 'set_ready', 'start_match', 'record_elim', 'heartbeat', 'leave'
+  'join',
+  'switch_team',
+  'set_ready',
+  'start_match',
+  'buy_item',
+  'record_elim',
+  'end_match',
+  'ping',
+  'heartbeat',
+  'leave'
 ]);
 
 export function sanitizeCodename(raw: unknown): string {
@@ -160,6 +198,15 @@ export function validateClientCommand(raw: unknown): ValidationResult<ClientComm
   }
   if (c.type === 'record_elim' && (typeof c.victimId !== 'string' || typeof c.roundId !== 'number')) {
     errors.push('victimId e roundId obrigatórios em record_elim');
+  }
+  if (
+    c.type === 'buy_item' &&
+    (typeof c.itemId !== 'string' || !c.itemId.trim() || typeof c.price !== 'number' || c.price < 0 || !Number.isFinite(c.price) || typeof c.roundId !== 'number')
+  ) {
+    errors.push('itemId, price válido e roundId obrigatórios em buy_item');
+  }
+  if (c.type === 'ping' && (typeof c.seq !== 'number' || !Number.isInteger(c.seq) || c.seq < 0)) {
+    errors.push('seq inteiro não negativo obrigatório em ping');
   }
 
   return errors.length === 0

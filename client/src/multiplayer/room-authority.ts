@@ -23,6 +23,7 @@ export interface RoomOptions {
   readonly maxPlayers?: number;
   readonly password?: string;
   readonly leaseTimeoutMs?: number;
+  readonly emptyCloseMs?: number;
   readonly now?: () => number;
 }
 
@@ -36,11 +37,16 @@ export function createRoomAuthority(opts: RoomOptions) {
   const maxPlayers = Math.max(2, Math.min(MAX_ROOM_PLAYERS, opts.maxPlayers ?? MAX_ROOM_PLAYERS));
   const password = (opts.password ?? '').trim();
   const leaseTimeoutMs = Math.max(3000, opts.leaseTimeoutMs ?? 15_000);
+  const emptyCloseMs = Math.max(5000, opts.emptyCloseMs ?? 120_000);
 
   let phase: MatchPhase = 'lobby';
   let roomRevision = 1;
   let roundId = 0;
   let phaseEndsAt: number | null = null;
+  let pendingPlayDurationMs = 180_000;
+  let emptySince: number | null = null;
+  let alphaScore = 0;
+  let bravoScore = 0;
   let joinSeq = 0;
 
   const members = new Map<string, MemberState>();
@@ -62,7 +68,7 @@ export function createRoomAuthority(opts: RoomOptions) {
     const hostId = electHostId();
     const list = [...members.values()]
       .sort((a, b) => a.joinedOrder - b.joinedOrder)
-      .map((m) => ({ ...m }));
+      .map((m) => ({ ...m, inventory: [...m.inventory] }));
     return {
       protocolVersion: PROTOCOL_VERSION,
       roomCode,
@@ -74,6 +80,8 @@ export function createRoomAuthority(opts: RoomOptions) {
       roundId,
       phaseEndsAt,
       hostId,
+      alphaScore,
+      bravoScore,
       members: list
     };
   }
@@ -119,7 +127,8 @@ export function createRoomAuthority(opts: RoomOptions) {
   }
 
   function expireStaleMembers(): number {
-    const cutoff = now() - leaseTimeoutMs;
+    const ts = now();
+    const cutoff = ts - leaseTimeoutMs;
     let removed = 0;
     for (const [id, m] of [...members.entries()]) {
       if (m.lastSeenAt < cutoff) {
@@ -130,8 +139,35 @@ export function createRoomAuthority(opts: RoomOptions) {
     if (removed > 0) {
       roomRevision++;
       electHostId();
+      if (members.size === 0 && emptySince === null) {
+        emptySince = ts;
+      }
     }
     return removed;
+  }
+
+  /**
+   * Avança relógio autoritativo da sala: expira leases, transita countdown->playing->results
+   * e encerra salas vazias após emptyCloseMs.
+   */
+  function tick(): RoomSnapshot {
+    const ts = now();
+    expireStaleMembers();
+    if (phase === 'countdown' && phaseEndsAt !== null && ts >= phaseEndsAt) {
+      phase = 'playing';
+      phaseEndsAt = ts + pendingPlayDurationMs;
+      roomRevision++;
+    } else if (phase === 'playing' && phaseEndsAt !== null && ts >= phaseEndsAt) {
+      phase = 'results';
+      phaseEndsAt = null;
+      roomRevision++;
+    }
+    if (members.size === 0 && emptySince !== null && phase !== 'closed' && ts - emptySince >= emptyCloseMs) {
+      phase = 'closed';
+      phaseEndsAt = null;
+      roomRevision++;
+    }
+    return snapshot();
   }
 
   function handle(raw: unknown): CommandReply {
@@ -183,9 +219,11 @@ export function createRoomAuthority(opts: RoomOptions) {
         lastSeenAt: ts,
         kills: 0,
         deaths: 0,
-        money: 16000
+        money: 16000,
+        inventory: ['deagle']
       };
       members.set(cmd.memberId, member);
+      emptySince = null;
       roomRevision++;
       return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
     }
@@ -198,7 +236,11 @@ export function createRoomAuthority(opts: RoomOptions) {
     actor.connected = true;
 
     if (cmd.type === 'heartbeat') {
-      return { ok: true, requestId: cmd.requestId, snapshot: snapshot() };
+      return { ok: true, requestId: cmd.requestId, serverTime: ts, snapshot: snapshot() };
+    }
+
+    if (cmd.type === 'ping') {
+      return { ok: true, requestId: cmd.requestId, pongSeq: cmd.seq, serverTime: ts };
     }
 
     if (cmd.type === 'switch_team') {
@@ -230,9 +272,34 @@ export function createRoomAuthority(opts: RoomOptions) {
         return fail(cmd.requestId, 'INVALID_PHASE', `Não é possível iniciar na fase ${phase}`);
       }
       const durMs = Math.max(30, Math.min(900, Math.round(cmd.durationSec ?? 180))) * 1000;
-      phase = 'playing';
+      const cdSec = Math.max(0, Math.min(15, Math.round(cmd.countdownSec ?? 0)));
+      pendingPlayDurationMs = durMs;
       roundId += 1;
-      phaseEndsAt = ts + durMs;
+      alphaScore = 0;
+      bravoScore = 0;
+      if (cdSec > 0) {
+        phase = 'countdown';
+        phaseEndsAt = ts + cdSec * 1000;
+      } else {
+        phase = 'playing';
+        phaseEndsAt = ts + durMs;
+      }
+      roomRevision++;
+      return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
+    }
+
+    if (cmd.type === 'buy_item') {
+      if ((phase !== 'playing' && phase !== 'countdown') || cmd.roundId !== roundId) {
+        return fail(cmd.requestId, 'INVALID_PHASE', 'Compra permitida apenas na rodada ativa');
+      }
+      const price = Math.round(cmd.price);
+      if (actor.money < price) {
+        return fail(cmd.requestId, 'INSUFFICIENT_FUNDS', `Saldo insuficiente ($${actor.money} < $${price})`);
+      }
+      actor.money -= price;
+      if (!actor.inventory.includes(cmd.itemId)) {
+        actor.inventory.push(cmd.itemId);
+      }
       roomRevision++;
       return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
     }
@@ -248,6 +315,22 @@ export function createRoomAuthority(opts: RoomOptions) {
       actor.kills += 1;
       actor.money += 300;
       victim.deaths += 1;
+      if (actor.team === 'alpha') alphaScore += 1;
+      else bravoScore += 1;
+      roomRevision++;
+      return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
+    }
+
+    if (cmd.type === 'end_match') {
+      const hostId = electHostId();
+      if (actor.memberId !== hostId) {
+        return fail(cmd.requestId, 'NOT_AUTHORIZED', 'Apenas o anfitrião pode encerrar a rodada');
+      }
+      if (phase !== 'playing' && phase !== 'countdown') {
+        return fail(cmd.requestId, 'INVALID_PHASE', `Não há partida ativa (${phase})`);
+      }
+      phase = 'results';
+      phaseEndsAt = null;
       roomRevision++;
       return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
     }
@@ -258,6 +341,7 @@ export function createRoomAuthority(opts: RoomOptions) {
       if (members.size === 0) {
         phase = 'lobby';
         phaseEndsAt = null;
+        emptySince = ts;
       }
       return rememberReply(dedupKey, { ok: true, requestId: cmd.requestId, snapshot: snapshot() });
     }
@@ -267,6 +351,7 @@ export function createRoomAuthority(opts: RoomOptions) {
 
   return {
     handle,
+    tick,
     expireStaleMembers,
     snapshot,
     directoryEntry
