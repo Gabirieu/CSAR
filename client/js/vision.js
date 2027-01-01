@@ -489,18 +489,54 @@ window.CSVision = (() => {
       radarCtx.stroke();
     });
 
-    // Plota inimigos 3D do Modo Solo (monster.glb) em tempo real no radar
+    // Plota inimigos 3D do Modo Solo (monster.glb) em 360° reais relativos ao olhar do jogador
     const soloPts = window.CSWeapon3D?.getSoloRadarPoints?.() || [];
     for (const pt of soloPts) {
-      const bx = r + pt.nx * r * 0.68;
-      const by = r - pt.dist * r * 0.80;
-      radarCtx.fillStyle = '#f97316';
+      const bx = r + pt.nx * r * 0.84;
+      const by = r + pt.nz * r * 0.84;
+      radarCtx.fillStyle = pt.fleeing ? '#22d3ee' : '#f97316';
       radarCtx.beginPath();
-      radarCtx.arc(bx, by, 4.5, 0, Math.PI * 2);
+      radarCtx.arc(bx, by, pt.fleeing ? 3.8 : 4.6, 0, Math.PI * 2);
       radarCtx.fill();
       radarCtx.strokeStyle = '#ffffff';
       radarCtx.lineWidth = 1.2;
       radarCtx.stroke();
+    }
+  }
+
+  // Setas direcionais táticas na borda da tela apontando monstros fora do campo de visão 360°
+  function drawSoloThreatArrows(ctx, cw, ch) {
+    const soloPts = window.CSWeapon3D?.getSoloRadarPoints?.() || [];
+    if (!soloPts.length) return;
+    const cx = cw / 2;
+    const cy = ch / 2;
+    const rx = Math.min(cw * 0.42, 340);
+    const ry = Math.min(ch * 0.38, 220);
+
+    for (const pt of soloPts) {
+      if (!pt.offscreen) continue;
+      // angle: 0 = frente, +PI/2 = direita, -PI/2 = esquerda, PI = trás
+      const dirX = Math.sin(pt.angle);
+      const dirY = -Math.cos(pt.angle);
+      const ax = cx + dirX * rx;
+      const ay = cy + dirY * ry;
+      const rot = Math.atan2(dirY, dirX);
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(rot);
+      ctx.fillStyle = pt.fleeing ? 'rgba(34, 211, 238, 0.85)' : 'rgba(249, 115, 22, 0.92)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-8, -9);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-8, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -578,7 +614,13 @@ window.CSVision = (() => {
       ];
     }
 
-    if (!state.simulationMode) {
+    // Modo Solo usa monstros 3D puros em AR 360° — desliga IA MoveNet de pessoas para triplicar FPS no mobile/iOS!
+    const isSolo3D = state.mode === 'solo';
+    if (isSolo3D) {
+      state.detections = [];
+      aiPill.className = 'pill-xs online';
+      aiPillText.textContent = 'AR 360°';
+    } else if (!state.simulationMode) {
       aiPillText.textContent = 'IA...';
       try {
         try { await loadDetector(state); }
@@ -596,7 +638,7 @@ window.CSVision = (() => {
     }
 
     const runDetect = async () => {
-      if (!state.inGame) return;
+      if (!state.inGame || isSolo3D) return;
       const t0 = performance.now();
       if (!state.simulationMode && state.model && videoEl.readyState >= 2) {
         try {
@@ -628,7 +670,7 @@ window.CSVision = (() => {
       const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
       fxCtx.clearRect(0, 0, cw, ch);
 
-      if (state.simulationMode) {
+      if (state.simulationMode && !isSolo3D) {
         state.detections = state.simTargets.map((t, idx) => {
           t.x += t.vx;
           if (t.x < 0.16 || t.x > 0.84) t.vx *= -1;
@@ -638,21 +680,26 @@ window.CSVision = (() => {
         });
       }
 
-      const renderList = state.simulationMode ? state.detections : stepDisplayPoses(state.detections, dt);
+      const renderList = isSolo3D ? [] : (state.simulationMode ? state.detections : stepDisplayPoses(state.detections, dt));
       let locked = false;
       let hsLocked = false;
       let lockedTargetId = null;
 
-      for (let i = 0; i < renderList.length; i++) {
-        const target = renderList[i];
-        const res = hitTestTarget(target, cx, cy);
-        if (res.hit) {
-          locked = true;
-          lockedTargetId = target.id ?? i;
-          if (res.head) hsLocked = true;
+      if (isSolo3D) {
+        locked = Boolean(window.CSWeapon3D?.isSoloCrosshairLocked?.());
+        drawSoloThreatArrows(fxCtx, cw, ch);
+      } else {
+        for (let i = 0; i < renderList.length; i++) {
+          const target = renderList[i];
+          const res = hitTestTarget(target, cx, cy);
+          if (res.hit) {
+            locked = true;
+            lockedTargetId = target.id ?? i;
+            if (res.head) hsLocked = true;
+          }
+          if (target.kind === 'pose') drawPoseTarget(fxCtx, target, res.hit, res.head, nowSec);
+          else drawBoxFallback(fxCtx, target, res.hit, res.head);
         }
-        if (target.kind === 'pose') drawPoseTarget(fxCtx, target, res.hit, res.head, nowSec);
-        else drawBoxFallback(fxCtx, target, res.hit, res.head);
       }
 
       if (state.targetLocked !== locked) {

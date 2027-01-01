@@ -86,9 +86,10 @@ class Weapon3DEngine {
       canvas: this.canvas,
       alpha: true,
       antialias: !this.isMobile,
-      powerPreference: 'high-performance'
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.15 : 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1010,10 +1011,61 @@ class Weapon3DEngine {
   }
 
   /**
-   * Inicia o sistema inteligente de inimigos 3D (monster.glb) no Modo Solo:
-   * - Spawn no chão em diferentes ângulos e profundidades com diretor de ritmo (até 3 simultâneos).
-   * - Comportamentos: aproximação, corrida lateral (strafe), recuo/desaparecimento e ataque.
-   * - Raycast 3D real no centro da mira com detecção de Headshot vs Corpo e giroscópio espacial.
+   * Pré-carrega armas equipadas e monster.glb ainda na tela de carregamento (sem travar in-game).
+   */
+  async preloadMatchAssets(weaponIds = [], includeMonster = false, onProgress = null) {
+    const tasks = [];
+    const seen = new Set();
+    for (const id of weaponIds) {
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const cfg = window.CSWeapons?.[id];
+      if (!cfg?.glb) continue;
+      tasks.push(async () => {
+        if (!this.cache.has(id) && !this.pending.has(id)) {
+          await this._loadWeaponAsset(id, cfg).catch(() => {});
+        }
+      });
+    }
+    if (includeMonster) {
+      tasks.push(async () => {
+        if (!this._monsterTemplate) {
+          this._monsterTemplate = await new Promise((resolve, reject) => {
+            this.loader.load('assets/models/characters/monster.glb', resolve, undefined, reject);
+          }).catch(() => null);
+        }
+      });
+    }
+    const total = Math.max(1, tasks.length);
+    let done = 0;
+    for (const run of tasks) {
+      await run();
+      done++;
+      if (typeof onProgress === 'function') onProgress(Math.round((done / total) * 100));
+    }
+  }
+
+  /**
+   * Solicita permissão de giroscópio no iOS 13+ (precisa rodar dentro de gesto do usuário).
+   */
+  async requestGyroPermission() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        return res === 'granted';
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Inicia o mundo 360° AR interligado do Modo Solo (monster.glb):
+   * - Espaço 360° real ancorado no mundo ao redor do jogador (Yaw 360° + Pitch + deslocamento).
+   * - Giroscópio completo (Android + iOS) + arraste tátil/mouse + movimentação WASD/setas.
+   * - IA tática caótica: portal de entrada com clipping, perseguição, flanqueio, salto,
+   *   fuga de costas, portal de recuo para curar e re-emboscada em outro ângulo 360°.
    */
   async startSoloEnemies(callbacks = {}) {
     this.stopSoloEnemies();
@@ -1021,26 +1073,117 @@ class Weapon3DEngine {
     this._soloCallbacks = callbacks;
     this._soloEnemies = [];
     this._soloSeq = 1;
-    this._soloSpawnTimer = 0.6;
+    this._soloSpawnTimer = 0.5;
     this._soloPacing = 'buildup';
     this._soloThreat = 0;
     this._soloRaycaster = this._soloRaycaster || new THREE.Raycaster();
     this._soloCenter = new THREE.Vector2(0, 0);
-    this._soloYawBase = null;
-    this._soloYawTarget = 0;
-    this.soloGroup = new THREE.Group();
-    this.scene.add(this.soloGroup);
+    this._soloFrameCount = 0;
+    this._soloCrosshairLocked = false;
 
-    // Giroscópio opcional no celular: virar o aparelho gira o espaço da arena 3D ao redor do jogador
+    // Estado espacial do jogador no mundo virtual 360°
+    this._soloYaw = 0;
+    this._soloPitch = 0;
+    this._soloYawTarget = 0;
+    this._soloPitchTarget = 0;
+    this._soloGyroBaseAlpha = null;
+    this._soloGyroBaseBeta = null;
+    this._soloGyroLastAlpha = null;
+    this._soloGyroAccumYaw = 0;
+    this._soloPlayerX = 0;
+    this._soloPlayerZ = 0;
+    this._soloKeys = { w: false, a: false, s: false, d: false };
+    this._soloDrag = { active: false, pointerId: null, lastX: 0, lastY: 0 };
+
+    // Rig 3D: soloCameraRig aplica Pitch/Yaw inversos da câmera; soloGroup posiciona o mundo relativo ao jogador
+    this.soloCameraRig = new THREE.Group();
+    this.soloCameraRig.rotation.order = 'XYZ';
+    this.soloGroup = new THREE.Group();
+    this.soloCameraRig.add(this.soloGroup);
+    this.scene.add(this.soloCameraRig);
+
+    // 1) Giroscópio 360° contínuo (sem travamento angular) + Pitch vertical
     this._onSoloGyro = (ev) => {
       if (typeof ev.alpha !== 'number' || !Number.isFinite(ev.alpha)) return;
-      if (this._soloYawBase === null) this._soloYawBase = ev.alpha;
-      let diff = ev.alpha - this._soloYawBase;
-      if (diff > 180) diff -= 360;
-      if (diff < -180) diff += 360;
-      this._soloYawTarget = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(diff) * 0.65, -1.1, 1.1);
+      if (this._soloGyroLastAlpha === null) {
+        this._soloGyroBaseAlpha = ev.alpha;
+        this._soloGyroLastAlpha = ev.alpha;
+        const orient = (screen.orientation?.angle ?? window.orientation ?? 0);
+        const pitchRaw = Math.abs(orient) === 90 ? (ev.gamma ?? 0) : (ev.beta ?? 0);
+        this._soloGyroBaseBeta = pitchRaw;
+        return;
+      }
+      let dAlpha = ev.alpha - this._soloGyroLastAlpha;
+      if (dAlpha > 180) dAlpha -= 360;
+      if (dAlpha < -180) dAlpha += 360;
+      this._soloGyroLastAlpha = ev.alpha;
+      this._soloGyroAccumYaw += THREE.MathUtils.degToRad(dAlpha);
+      this._soloYawTarget = this._soloGyroAccumYaw;
+
+      const orient = (screen.orientation?.angle ?? window.orientation ?? 0);
+      let pitchDeg = 0;
+      if (orient === 90 && typeof ev.gamma === 'number') {
+        pitchDeg = -(ev.gamma - (this._soloGyroBaseBeta || 0));
+      } else if ((orient === -90 || orient === 270) && typeof ev.gamma === 'number') {
+        pitchDeg = (ev.gamma - (this._soloGyroBaseBeta || 0));
+      } else if (typeof ev.beta === 'number') {
+        pitchDeg = (ev.beta - (this._soloGyroBaseBeta || 0));
+      }
+      this._soloPitchTarget = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(pitchDeg) * 0.75, -0.68, 0.68);
     };
     window.addEventListener('deviceorientation', this._onSoloGyro, { passive: true });
+
+    // 2) Arraste tátil ou mouse na tela de jogo para olhar 360° (ignora botões/modais do HUD)
+    const gameScreenEl = document.getElementById('game-screen');
+    this._onSoloPtrDown = (e) => {
+      if (!this.soloActive) return;
+      if (e.target.closest('button, .ctrl-btn, .modal-backdrop, .match-strip, .room-tag, #hud-editor-overlay')) return;
+      this._soloDrag.active = true;
+      this._soloDrag.pointerId = e.pointerId;
+      this._soloDrag.lastX = e.clientX;
+      this._soloDrag.lastY = e.clientY;
+    };
+    this._onSoloPtrMove = (e) => {
+      if (!this.soloActive || !this._soloDrag.active || e.pointerId !== this._soloDrag.pointerId) return;
+      const dx = e.clientX - this._soloDrag.lastX;
+      const dy = e.clientY - this._soloDrag.lastY;
+      this._soloDrag.lastX = e.clientX;
+      this._soloDrag.lastY = e.clientY;
+      const sens = this.isMobile ? 0.0062 : 0.0046;
+      this._soloYawTarget += dx * sens;
+      this._soloPitchTarget = THREE.MathUtils.clamp(this._soloPitchTarget + dy * sens * 0.85, -0.68, 0.68);
+    };
+    this._onSoloPtrUp = (e) => {
+      if (e.pointerId === this._soloDrag.pointerId) {
+        this._soloDrag.active = false;
+        this._soloDrag.pointerId = null;
+      }
+    };
+    if (gameScreenEl) {
+      gameScreenEl.addEventListener('pointerdown', this._onSoloPtrDown, { passive: true });
+      window.addEventListener('pointermove', this._onSoloPtrMove, { passive: true });
+      window.addEventListener('pointerup', this._onSoloPtrUp, { passive: true });
+      window.addEventListener('pointercancel', this._onSoloPtrUp, { passive: true });
+    }
+
+    // 3) Movimentação espacial opcional no desktop (WASD / Setas) para correr e se distanciar
+    this._onSoloKeyDown = (e) => {
+      if (!this.soloActive || e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') this._soloKeys.w = true;
+      if (k === 's' || k === 'arrowdown') this._soloKeys.s = true;
+      if (k === 'a' || k === 'arrowleft') this._soloKeys.a = true;
+      if (k === 'd' || k === 'arrowright') this._soloKeys.d = true;
+    };
+    this._onSoloKeyUp = (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') this._soloKeys.w = false;
+      if (k === 's' || k === 'arrowdown') this._soloKeys.s = false;
+      if (k === 'a' || k === 'arrowleft') this._soloKeys.a = false;
+      if (k === 'd' || k === 'arrowright') this._soloKeys.d = false;
+    };
+    window.addEventListener('keydown', this._onSoloKeyDown);
+    window.addEventListener('keyup', this._onSoloKeyUp);
 
     try {
       if (!this._monsterTemplate) {
@@ -1049,21 +1192,77 @@ class Weapon3DEngine {
         });
       }
       if (!this.soloActive) return;
-      // Spawna o primeiro inimigo imediatamente para ação rápida
-      this._spawnOneSoloEnemy();
+      // Primeiro monstro spawna no quadrante frontal para impacto imediato; próximos em 360°
+      this._spawnOneSoloEnemy(true);
     } catch (err) {
       console.warn('[CSAR Solo 3D] Falha ao carregar monster.glb:', err);
     }
   }
 
-  _spawnOneSoloEnemy() {
+  _setEnemyClipping(enemy, enabled) {
+    const planes = enabled ? [enemy.portalClipPlane] : [];
+    for (const m of enemy.meshes) {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      for (const mat of mats) mat.clippingPlanes = planes;
+    }
+  }
+
+  _openPortalAt(x, z) {
+    if (!this._portalTex) this._portalTex = createPortalTexture();
+    const portalMat = new THREE.MeshBasicMaterial({
+      map: this._portalTex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const portalMesh = new THREE.Mesh(new THREE.CircleGeometry(1.2, 28), portalMat);
+    portalMesh.rotation.x = -Math.PI / 2;
+    portalMesh.position.set(x, -1.65, z);
+    portalMesh.scale.setScalar(0.05);
+    this.soloGroup.add(portalMesh);
+    return { portalMesh, portalMat };
+  }
+
+  _closePortalOn(enemy) {
+    if (!enemy.portalMesh) return;
+    if (this.soloGroup) this.soloGroup.remove(enemy.portalMesh);
+    try { enemy.portalMesh.geometry?.dispose?.(); } catch {}
+    try { enemy.portalMat?.dispose?.(); } catch {}
+    enemy.portalMesh = null;
+    enemy.portalMat = null;
+  }
+
+  _pickSpawnCoords360(frontBias = false) {
+    const alive = this._soloEnemies.filter((e) => e.state !== 'death');
+    const px = this._soloPlayerX || 0;
+    const pz = this._soloPlayerZ || 0;
+    let sx = px;
+    let sz = pz - 12;
+    for (let tries = 0; tries < 8; tries++) {
+      // Ângulo relativo ao olhar atual: primeiro spawn semi-frontal; demais em 360° reais!
+      const relAngle = frontBias
+        ? ((Math.random() - 0.5) * 1.1)
+        : (Math.random() * Math.PI * 2);
+      const worldAngle = (this._soloYaw || 0) + relAngle;
+      const dist = 10.5 + Math.random() * 7.0;
+      sx = px + Math.sin(worldAngle) * dist;
+      sz = pz - Math.cos(worldAngle) * dist;
+      const tooClose = alive.some((e) => Math.hypot(e.root.position.x - sx, e.root.position.z - sz) < 3.4);
+      if (!tooClose) break;
+    }
+    return { sx, sz };
+  }
+
+  _spawnOneSoloEnemy(frontBias = false) {
     if (!this.soloActive || !this._monsterTemplate || !this.soloGroup) return null;
     const alive = this._soloEnemies.filter((e) => e.state !== 'death');
-    if (alive.length >= 3) return null;
+    const cap = this.isMobile ? 2 : 3;
+    if (alive.length >= cap) return null;
 
     const root = SkeletonUtils.clone(this._monsterTemplate.scene);
-    // Clona materiais para flash vermelho individual + plano de recorte no nível do portal (y >= -1.70)
-    const portalClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.70);
+    // Plano de corte dinâmico na GPU (atualizado no espaço de mundo considerando pitch/yaw)
+    const portalClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.65);
     const meshes = [];
     root.traverse((obj) => {
       if (obj.isMesh) {
@@ -1077,45 +1276,21 @@ class Weapon3DEngine {
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    // Escala contida e piso baixo na tela para leitura natural de distância
-    const targetScale = 1.52 / maxDim;
-    const floorOffset = -box.min.y * targetScale - 1.72;
+    const targetScale = 1.65 / maxDim;
+    const floorOffset = -box.min.y * targetScale - 1.68;
 
-    // Spawna bem distante no chão (-13m a -17.5m) para vir caminhando/correndo até o jogador
-    let sx = (Math.random() - 0.5) * 9.5;
-    let sz = -(13.0 + Math.random() * 4.5);
-    for (let tries = 0; tries < 5; tries++) {
-      const tooClose = alive.some((e) => Math.hypot(e.root.position.x - sx, e.root.position.z - sz) < 2.6);
-      if (!tooClose) break;
-      sx = (Math.random() - 0.5) * 10.2;
-      sz = -(13.0 + Math.random() * 4.5);
-    }
-
+    const { sx, sz } = this._pickSpawnCoords360(frontBias);
     root.scale.setScalar(targetScale);
     root.position.set(sx, floorOffset, sz);
-    root.lookAt(0, floorOffset, 0);
+    root.lookAt(this._soloPlayerX || 0, floorOffset, this._soloPlayerZ || 0);
     this.soloGroup.add(root);
 
-    // Portal 3D giratório no chão de onde o monstro escala e sobe!
-    if (!this._portalTex) this._portalTex = createPortalTexture();
-    const portalMat = new THREE.MeshBasicMaterial({
-      map: this._portalTex,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-      side: THREE.DoubleSide
-    });
-    const portalMesh = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32), portalMat);
-    portalMesh.rotation.x = -Math.PI / 2;
-    portalMesh.position.set(sx, -1.70, sz);
-    portalMesh.scale.setScalar(0.05);
-    this.soloGroup.add(portalMesh);
+    const { portalMesh, portalMat } = this._openPortalAt(sx, sz);
 
     const mixer = new THREE.AnimationMixer(root);
     const baseClip = this._monsterTemplate.animations?.[0];
     const clips = {};
     if (baseClip) {
-      // Cortes reais extraídos do osso hips_01 de monster.glb (30 FPS)
       const defs = {
         idle: [0, 58],
         walk: [60, 119],
@@ -1138,6 +1313,7 @@ class Weapon3DEngine {
       meshes,
       portalMesh,
       portalMat,
+      portalClipPlane,
       mixer,
       clips,
       activeClip: null,
@@ -1146,12 +1322,13 @@ class Weapon3DEngine {
       hp: 100,
       maxHp: 100,
       state: 'entering',
-      stateTimer: 1.7,
+      stateTimer: 1.65,
       strafeDir: Math.random() < 0.5 ? -1 : 1,
-      attackCooldown: 0.3,
-      hitFlashTimer: 0
+      attackCooldown: 0.35,
+      hitFlashTimer: 0,
+      fledOnce: false
     };
-    this._playEnemyClip(enemy, 'emerge', false, 1.0);
+    this._playEnemyClip(enemy, 'emerge', false, 1.05);
     this._soloEnemies.push(enemy);
     return enemy;
   }
@@ -1170,37 +1347,66 @@ class Weapon3DEngine {
   }
 
   _updateSoloEnemies(dt) {
-    if (!this.soloGroup) return;
-    // Rotação espacial suave pelo giroscópio
-    this.soloGroup.rotation.y = THREE.MathUtils.lerp(this.soloGroup.rotation.y, this._soloYawTarget || 0, dt * 6);
+    if (!this.soloGroup || !this.soloCameraRig) return;
+
+    // 1) Atualiza orientação 360° suave da câmera + movimentação espacial do jogador (WASD)
+    this._soloYaw = THREE.MathUtils.lerp(this._soloYaw, this._soloYawTarget, Math.min(1, dt * 11));
+    this._soloPitch = THREE.MathUtils.lerp(this._soloPitch, this._soloPitchTarget, Math.min(1, dt * 11));
+
+    const moveSpeed = 4.6;
+    const fwd = (this._soloKeys.w ? 1 : 0) - (this._soloKeys.s ? 1 : 0);
+    const side = (this._soloKeys.d ? 1 : 0) - (this._soloKeys.a ? 1 : 0);
+    if (fwd !== 0 || side !== 0) {
+      const sinY = Math.sin(this._soloYaw);
+      const cosY = Math.cos(this._soloYaw);
+      this._soloPlayerX += (sinY * fwd + cosY * side) * moveSpeed * dt;
+      this._soloPlayerZ += (-cosY * fwd + sinY * side) * moveSpeed * dt;
+    }
+
+    this.soloCameraRig.rotation.x = this._soloPitch;
+    this.soloCameraRig.rotation.y = this._soloYaw;
+    this.soloGroup.position.set(-this._soloPlayerX, 0, -this._soloPlayerZ);
+    this.soloCameraRig.updateMatrixWorld(true);
+
+    // Atualiza plano de corte do chão no espaço de mundo transformado pela câmera
+    const floorNormal = new THREE.Vector3(0, 1, 0).applyEuler(this.soloCameraRig.rotation).normalize();
+    const floorPoint = new THREE.Vector3(0, -1.65, 0).applyMatrix4(this.soloGroup.matrixWorld);
 
     const alive = this._soloEnemies.filter((e) => e.state !== 'death');
-    // Diretor de ritmo: buildup -> peak -> relax
+    // Diretor de ritmo dinâmico: buildup -> peak -> relax
     if (this._soloPacing === 'buildup') {
-      this._soloThreat = Math.min(100, this._soloThreat + dt * (5 + alive.length * 3));
-      if (this._soloThreat >= 72) this._soloPacing = 'peak';
+      this._soloThreat = Math.min(100, this._soloThreat + dt * (6 + alive.length * 3.5));
+      if (this._soloThreat >= 70) this._soloPacing = 'peak';
     } else if (this._soloPacing === 'peak') {
-      this._soloThreat = Math.min(100, this._soloThreat + dt * 2.5);
+      this._soloThreat = Math.min(100, this._soloThreat + dt * 3);
       if (this._soloThreat >= 96) this._soloPacing = 'relax';
     } else {
-      this._soloThreat = Math.max(0, this._soloThreat - dt * 15);
-      if (this._soloThreat <= 22) this._soloPacing = 'buildup';
+      this._soloThreat = Math.max(0, this._soloThreat - dt * 16);
+      if (this._soloThreat <= 20) this._soloPacing = 'buildup';
     }
 
     this._soloSpawnTimer -= dt;
     const maxCap = this._soloPacing === 'relax' ? 1 : (this.isMobile ? 2 : 3);
     if (this._soloSpawnTimer <= 0 && alive.length < maxCap) {
-      this._spawnOneSoloEnemy();
-      this._soloSpawnTimer = this._soloPacing === 'peak' ? 1.8 : 2.8;
+      this._spawnOneSoloEnemy(false);
+      this._soloSpawnTimer = this._soloPacing === 'peak' ? 1.5 : 2.5;
     }
 
+    const px = this._soloPlayerX;
+    const pz = this._soloPlayerZ;
     const toRemove = [];
+
     for (const e of this._soloEnemies) {
       e.mixer.update(dt);
 
+      // Mantém plano de recorte alinhado ao chão real mesmo quando o jogador gira ou inclina o celular
+      if (e.state === 'entering' || e.state === 'retreat_portal') {
+        e.portalClipPlane.setFromNormalAndCoplanarPoint(floorNormal, floorPoint);
+      }
+
       if (e.hitFlashTimer > 0) {
         e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
-        const em = e.hitFlashTimer > 0 ? 0.55 : 0;
+        const em = e.hitFlashTimer > 0 ? 0.6 : 0;
         for (const m of e.meshes) {
           const mats = Array.isArray(m.material) ? m.material : [m.material];
           for (const mat of mats) if (mat.emissive) mat.emissive.setRGB(em, 0, 0);
@@ -1216,86 +1422,146 @@ class Weapon3DEngine {
       e.stateTimer -= dt;
       e.attackCooldown = Math.max(0, e.attackCooldown - dt);
       const pos = e.root.position;
-      const dist = Math.hypot(pos.x, pos.z);
+      const dx = px - pos.x;
+      const dz = pz - pos.z;
+      const dist = Math.hypot(dx, dz) || 0.001;
+      const dirX = dx / dist;
+      const dirZ = dz / dist;
 
       if (e.state === 'entering') {
-        // Portal abre no chão e gira enquanto o monstro escala subindo (clipe emerge [470..520])
         if (e.portalMesh) {
-          const p = 1 - Math.max(0, e.stateTimer / 1.7);
-          const pScale = p < 0.78 ? Math.min(1.25, p * 2.4) : Math.max(0.01, (1 - p) * 5.6);
+          const p = 1 - Math.max(0, e.stateTimer / 1.65);
+          const pScale = p < 0.78 ? Math.min(1.28, p * 2.5) : Math.max(0.01, (1 - p) * 5.6);
           e.portalMesh.scale.setScalar(pScale);
-          e.portalMesh.rotation.z += dt * 3.4;
+          e.portalMesh.rotation.z += dt * 3.8;
           e.portalMat.opacity = p < 0.8 ? 0.95 : Math.max(0, (1 - p) * 4.5);
         }
+        pos.y = e.floorOffset;
+        e.root.lookAt(px, e.floorOffset, pz);
         if (e.stateTimer <= 0) {
-          // Remove o plano de recorte assim que o monstro termina de escalar para fora do portal
-          for (const m of e.meshes) {
-            const mats = Array.isArray(m.material) ? m.material : [m.material];
-            for (const mat of mats) mat.clippingPlanes = [];
-          }
-          if (e.portalMesh) {
-            this.soloGroup.remove(e.portalMesh);
-            e.portalMesh.geometry?.dispose?.();
-            e.portalMat?.dispose?.();
-            e.portalMesh = null;
-          }
+          this._setEnemyClipping(e, false);
+          this._closePortalOn(e);
           e.state = 'approach';
-          e.stateTimer = 3.2 + Math.random() * 1.5;
-          this._playEnemyClip(e, 'walk', true, 1.15);
+          e.stateTimer = 2.4 + Math.random() * 1.4;
+          this._playEnemyClip(e, dist > 9 ? 'walk' : 'run', true, 1.2);
         }
       } else if (e.state === 'approach') {
-        const dirX = -pos.x / (dist || 1);
-        const dirZ = -pos.z / (dist || 1);
-        const speed = dist > 7.5 ? 2.15 : 2.65;
-        pos.x += (dirX * speed * 0.7 + e.strafeDir * 0.35) * dt;
-        pos.z += dirZ * speed * dt;
-        pos.x = THREE.MathUtils.clamp(pos.x, -5.8, 5.8);
-        e.root.lookAt(0, e.floorOffset, 0);
-        if (dist <= 2.95) {
+        const speed = dist > 8.5 ? 2.8 : 3.5;
+        // Movimento caótico: avança + zigue-zague lateral perpendicular
+        const perpX = -dirZ * e.strafeDir;
+        const perpZ = dirX * e.strafeDir;
+        const vx = dirX * speed + perpX * 1.05;
+        const vz = dirZ * speed + perpZ * 1.05;
+        pos.x += vx * dt;
+        pos.z += vz * dt;
+        e.root.lookAt(pos.x + vx, e.floorOffset, pos.z + vz);
+
+        if (dist <= 2.85) {
           e.state = 'attack';
-          e.stateTimer = 1.6;
-          e.attackCooldown = 0.45;
-          this._playEnemyClip(e, 'attack', true, 1.15);
-        } else if (dist < 8.5 && e.activeClip === e.clips.walk) {
-          this._playEnemyClip(e, 'run', true, 1.1);
-        } else if (e.stateTimer <= 0 && dist > 4.5) {
-          e.state = Math.random() < 0.3 ? 'jump' : 'strafe';
-          e.strafeDir = Math.random() < 0.5 ? -1 : 1;
-          e.stateTimer = e.state === 'jump' ? 1.4 : (1.8 + Math.random() * 1.1);
-          this._playEnemyClip(e, e.state === 'jump' ? 'jump' : 'walk', true, 1.2);
+          e.stateTimer = 1.5;
+          e.attackCooldown = 0.35;
+          this._playEnemyClip(e, 'attack', true, 1.2);
+        } else if (dist < 9.0 && e.activeClip === e.clips.walk) {
+          this._playEnemyClip(e, 'run', true, 1.2);
+        } else if (e.stateTimer <= 0 && dist > 4.2) {
+          const roll = Math.random();
+          if (roll < 0.35) {
+            e.state = 'jump';
+            e.stateTimer = 1.25;
+            this._playEnemyClip(e, 'jump', true, 1.25);
+          } else {
+            e.state = 'flank';
+            e.strafeDir = Math.random() < 0.5 ? -1 : 1;
+            e.stateTimer = 1.6 + Math.random() * 1.2;
+            this._playEnemyClip(e, 'run', true, 1.25);
+          }
         }
       } else if (e.state === 'jump') {
-        const dirX = -pos.x / (dist || 1);
-        const dirZ = -pos.z / (dist || 1);
-        pos.x += (dirX * 1.6 + e.strafeDir * 1.2) * dt;
-        pos.z += dirZ * 2.4 * dt;
-        e.root.lookAt(0, e.floorOffset, 0);
-        if (dist <= 2.95 || e.stateTimer <= 0) {
-          e.state = dist <= 2.95 ? 'attack' : 'approach';
-          e.stateTimer = 2.4;
-          this._playEnemyClip(e, dist <= 2.95 ? 'attack' : 'run', true, 1.15);
+        const vx = dirX * 4.1 - dirZ * e.strafeDir * 1.4;
+        const vz = dirZ * 4.1 + dirX * e.strafeDir * 1.4;
+        pos.x += vx * dt;
+        pos.z += vz * dt;
+        e.root.lookAt(pos.x + vx, e.floorOffset, pos.z + vz);
+        if (dist <= 2.85 || e.stateTimer <= 0) {
+          e.state = dist <= 2.85 ? 'attack' : 'approach';
+          e.stateTimer = 2.0;
+          this._playEnemyClip(e, dist <= 2.85 ? 'attack' : 'run', true, 1.2);
         }
-      } else if (e.state === 'strafe') {
-        pos.x += e.strafeDir * 2.1 * dt;
-        pos.z += 0.9 * dt;
-        if (Math.abs(pos.x) > 5.0) e.strafeDir *= -1;
-        e.root.lookAt(0, e.floorOffset, 0);
-        if (dist <= 2.95) {
+      } else if (e.state === 'flank') {
+        // Corre em órbita rápida ao redor do jogador para forçar movimentação 360°
+        const perpX = -dirZ * e.strafeDir;
+        const perpZ = dirX * e.strafeDir;
+        const vx = perpX * 3.8 + dirX * 0.9;
+        const vz = perpZ * 3.8 + dirZ * 0.9;
+        pos.x += vx * dt;
+        pos.z += vz * dt;
+        e.root.lookAt(pos.x + vx, e.floorOffset, pos.z + vz);
+        if (dist <= 2.85) {
           e.state = 'attack';
-          e.stateTimer = 1.6;
-          e.attackCooldown = 0.4;
-          this._playEnemyClip(e, 'attack', true, 1.15);
+          e.stateTimer = 1.4;
+          e.attackCooldown = 0.35;
+          this._playEnemyClip(e, 'attack', true, 1.2);
         } else if (e.stateTimer <= 0) {
           e.state = 'approach';
-          e.stateTimer = 2.6;
-          this._playEnemyClip(e, 'run', true, 1.1);
+          e.stateTimer = 2.2;
+          this._playEnemyClip(e, 'run', true, 1.2);
+        }
+      } else if (e.state === 'flee') {
+        // Vira de costas para o jogador e foge correndo para abrir portal de recuo e curar!
+        const awayX = -dirX * 4.4 - dirZ * e.strafeDir * 1.1;
+        const awayZ = -dirZ * 4.4 + dirX * e.strafeDir * 1.1;
+        pos.x += awayX * dt;
+        pos.z += awayZ * dt;
+        e.root.lookAt(pos.x + awayX, e.floorOffset, pos.z + awayZ);
+        if (dist >= 12.5 || e.stateTimer <= 0) {
+          e.state = 'retreat_portal';
+          e.stateTimer = 1.25;
+          const p = this._openPortalAt(pos.x, pos.z);
+          e.portalMesh = p.portalMesh;
+          e.portalMat = p.portalMat;
+          this._setEnemyClipping(e, true);
+          this._playEnemyClip(e, 'crouch', true, 1.2);
+        }
+      } else if (e.state === 'retreat_portal') {
+        // Afunda no portal com corpo cortado abaixo do chão, cura vida e reaparece em outro ângulo 360°!
+        const prog = 1 - Math.max(0, e.stateTimer / 1.25);
+        pos.y = e.floorOffset - prog * 2.1;
+        if (e.portalMesh) {
+          const pScale = prog < 0.72 ? Math.min(1.25, 0.25 + prog * 1.8) : Math.max(0.01, (1 - prog) * 4.5);
+          e.portalMesh.scale.setScalar(pScale);
+          e.portalMesh.rotation.z -= dt * 4.4;
+          e.portalMat.opacity = prog < 0.75 ? 0.95 : Math.max(0, (1 - prog) * 4);
+        }
+        if (e.stateTimer <= 0) {
+          this._closePortalOn(e);
+          e.hp = Math.min(e.maxHp, e.hp + 45);
+          const { sx, sz } = this._pickSpawnCoords360(false);
+          pos.set(sx, e.floorOffset, sz);
+          e.root.lookAt(px, e.floorOffset, pz);
+          const p = this._openPortalAt(sx, sz);
+          e.portalMesh = p.portalMesh;
+          e.portalMat = p.portalMat;
+          this._setEnemyClipping(e, true);
+          e.state = 'entering';
+          e.stateTimer = 1.65;
+          this._playEnemyClip(e, 'emerge', false, 1.05);
         }
       } else if (e.state === 'attack') {
-        // Permanece em combate corpo a corpo consumindo colete e vida até morrer ou matar o jogador!
-        e.root.lookAt(0, e.floorOffset, 0);
-        if (e.attackCooldown <= 0) {
-          e.attackCooldown = 1.15;
+        e.root.lookAt(px, e.floorOffset, pz);
+        if (dist > 3.6) {
+          e.state = 'approach';
+          e.stateTimer = 2.0;
+          this._playEnemyClip(e, 'run', true, 1.2);
+        } else if (e.attackCooldown <= 0) {
+          e.attackCooldown = 1.1;
           this._soloCallbacks?.onEnemyAttack?.({ enemyId: e.id, damage: 18 });
+          // Após atacar, pode flanquear ou fugir de costas para manter o combate dinâmico
+          if (e.stateTimer <= 0) {
+            e.state = Math.random() < 0.45 ? 'flank' : 'flee';
+            e.strafeDir = Math.random() < 0.5 ? -1 : 1;
+            e.stateTimer = e.state === 'flee' ? 2.4 : 1.7;
+            this._playEnemyClip(e, 'run', true, 1.3);
+          }
         }
       }
     }
@@ -1305,17 +1571,32 @@ class Weapon3DEngine {
       const idx = this._soloEnemies.indexOf(dead);
       if (idx >= 0) this._soloEnemies.splice(idx, 1);
     }
+
+    // Verifica trava de mira 3D a cada 3 quadros (custo mínimo) para destacar a mira sobre o monstro
+    if ((++this._soloFrameCount % 3) === 0 && this._soloEnemies.length > 0) {
+      this._soloRaycaster.setFromCamera(this._soloCenter, this.camera);
+      let hitAny = false;
+      for (const e of this._soloEnemies) {
+        if (e.state === 'death' || e.state === 'entering' || e.state === 'retreat_portal') continue;
+        if (this._soloRaycaster.intersectObjects(e.meshes, false).length > 0) {
+          hitAny = true;
+          break;
+        }
+      }
+      this._soloCrosshairLocked = hitAny;
+    } else if (this._soloEnemies.length === 0) {
+      this._soloCrosshairLocked = false;
+    }
+  }
+
+  isSoloCrosshairLocked() {
+    return Boolean(this.soloActive && this._soloCrosshairLocked);
   }
 
   _disposeEnemyInstance(e) {
     try { e.mixer.stopAllAction(); } catch {}
     if (this.soloGroup && e.root) this.soloGroup.remove(e.root);
-    if (e.portalMesh) {
-      if (this.soloGroup) this.soloGroup.remove(e.portalMesh);
-      try { e.portalMesh.geometry?.dispose?.(); } catch {}
-      try { e.portalMat?.dispose?.(); } catch {}
-      e.portalMesh = null;
-    }
+    this._closePortalOn(e);
     for (const m of e.meshes || []) {
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       for (const mat of mats) { try { mat.dispose(); } catch {} }
@@ -1332,7 +1613,7 @@ class Weapon3DEngine {
     let bestHit = null;
     let bestEnemy = null;
     for (const e of this._soloEnemies) {
-      if (e.state === 'death' || e.state === 'entering') continue;
+      if (e.state === 'death' || e.state === 'entering' || e.state === 'retreat_portal') continue;
       const hits = this._soloRaycaster.intersectObjects(e.meshes, false);
       if (hits.length > 0 && (!bestHit || hits[0].distance < bestHit.distance)) {
         bestHit = hits[0];
@@ -1354,28 +1635,53 @@ class Weapon3DEngine {
     if (bestEnemy.hp <= 0) {
       bestEnemy.state = 'death';
       bestEnemy.stateTimer = 1.45;
+      this._setEnemyClipping(bestEnemy, false);
+      this._closePortalOn(bestEnemy);
       this._playEnemyClip(bestEnemy, 'death', false, 1.15);
       return { hit: true, enemyId: bestEnemy.id, isHeadshot, damage: dmg, remainingHp: 0, eliminated: true };
     }
 
-    this._playEnemyClip(bestEnemy, 'crouch', false, 1.5);
-    bestEnemy.state = 'strafe';
-    bestEnemy.stateTimer = 1.1;
+    // Se ficar ferido (<45% HP), vira de costas e foge para abrir portal de cura!
+    if (bestEnemy.hp <= bestEnemy.maxHp * 0.45 && !bestEnemy.fledOnce) {
+      bestEnemy.fledOnce = true;
+      bestEnemy.state = 'flee';
+      bestEnemy.strafeDir = Math.random() < 0.5 ? -1 : 1;
+      bestEnemy.stateTimer = 2.6;
+      this._playEnemyClip(bestEnemy, 'run', true, 1.35);
+    } else {
+      this._playEnemyClip(bestEnemy, 'crouch', false, 1.5);
+      bestEnemy.state = 'flank';
+      bestEnemy.strafeDir = Math.random() < 0.5 ? -1 : 1;
+      bestEnemy.stateTimer = 1.15;
+    }
     return { hit: true, enemyId: bestEnemy.id, isHeadshot, damage: dmg, remainingHp: bestEnemy.hp, eliminated: false };
   }
 
+  /**
+   * Retorna posições relativas à direção atual do jogador em 360° completos (frente = rz < 0, trás = rz > 0).
+   */
   getSoloRadarPoints() {
     if (!this.soloActive || !this._soloEnemies?.length) return [];
-    const yaw = this.soloGroup?.rotation?.y || 0;
+    const yaw = this._soloYaw || 0;
     const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const px = this._soloPlayerX || 0;
+    const pz = this._soloPlayerZ || 0;
+    const maxRange = 18;
     return this._soloEnemies
       .filter((e) => e.state !== 'death')
       .map((e) => {
-        const rx = e.root.position.x * cos + e.root.position.z * sin;
-        const rz = -e.root.position.x * sin + e.root.position.z * cos;
+        const dx = e.root.position.x - px;
+        const dz = e.root.position.z - pz;
+        // Rotaciona pelo yaw do jogador para coordenadas da câmera (x = direita, z = atrás)
+        const rx = dx * cos + dz * sin;
+        const rz = -dx * sin + dz * cos;
+        const angle = Math.atan2(rx, -rz); // 0 = frente, +PI/2 = direita, -PI/2 = esquerda, PI = trás
         return {
-          nx: THREE.MathUtils.clamp(rx / 6.5, -1, 1),
-          dist: THREE.MathUtils.clamp(Math.abs(rz) / 12, 0.16, 0.88)
+          nx: THREE.MathUtils.clamp(rx / maxRange, -0.92, 0.92),
+          nz: THREE.MathUtils.clamp(rz / maxRange, -0.92, 0.92),
+          angle,
+          offscreen: Math.abs(angle) > 0.52,
+          fleeing: e.state === 'flee' || e.state === 'retreat_portal'
         };
       });
   }
@@ -1383,18 +1689,34 @@ class Weapon3DEngine {
   stopSoloEnemies() {
     this.soloActive = false;
     this._soloCallbacks = null;
+    this._soloCrosshairLocked = false;
     if (this._onSoloGyro) {
       window.removeEventListener('deviceorientation', this._onSoloGyro);
       this._onSoloGyro = null;
     }
+    const gameScreenEl = document.getElementById('game-screen');
+    if (gameScreenEl && this._onSoloPtrDown) {
+      gameScreenEl.removeEventListener('pointerdown', this._onSoloPtrDown);
+    }
+    if (this._onSoloPtrMove) window.removeEventListener('pointermove', this._onSoloPtrMove);
+    if (this._onSoloPtrUp) {
+      window.removeEventListener('pointerup', this._onSoloPtrUp);
+      window.removeEventListener('pointercancel', this._onSoloPtrUp);
+    }
+    if (this._onSoloKeyDown) window.removeEventListener('keydown', this._onSoloKeyDown);
+    if (this._onSoloKeyUp) window.removeEventListener('keyup', this._onSoloKeyUp);
+    this._onSoloPtrDown = this._onSoloPtrMove = this._onSoloPtrUp = null;
+    this._onSoloKeyDown = this._onSoloKeyUp = null;
+
     if (this._soloEnemies) {
       for (const e of this._soloEnemies) this._disposeEnemyInstance(e);
       this._soloEnemies = [];
     }
-    if (this.soloGroup) {
-      this.scene.remove(this.soloGroup);
-      this.soloGroup = null;
+    if (this.soloCameraRig) {
+      this.scene.remove(this.soloCameraRig);
+      this.soloCameraRig = null;
     }
+    this.soloGroup = null;
     this.camera.fov = 52;
     this.camera.updateProjectionMatrix();
   }

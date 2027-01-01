@@ -282,6 +282,7 @@
   <div id="game-screen">
     <video id="camera-video" autoplay playsinline muted></video>
     <div id="sim-bg"></div>
+    <div id="camera-fx-overlay" aria-hidden="true"></div>
     <canvas id="fx-canvas"></canvas>
     <canvas id="weapon-3d-canvas"></canvas>
     <div id="scope-overlay"></div>
@@ -620,6 +621,16 @@
             <div class="setting-row">
               <div class="setting-info"><strong>Qualidade Visual</strong><span>Controla desfoques e acabamento da interface.</span></div>
               <select id="set-quality"><option value="high">Alta</option><option value="medium">Média</option><option value="low">Desempenho</option></select>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><strong>Filtro Tático da Câmera</strong><span>Transforma o ambiente real da câmera com tonalidade militar, sépia ou visão noturna.</span></div>
+              <select id="set-cam-filter">
+                <option value="none">Original (Limpo)</option>
+                <option value="military">Militar Tático</option>
+                <option value="sepia">Deserto / Sépia</option>
+                <option value="nvg">Visão Noturna (NVG)</option>
+                <option value="noir">Operação Sombria</option>
+              </select>
             </div>
             <div class="setting-row">
               <div class="setting-info"><strong>Efeitos Visuais</strong><span>Transições e microanimações da interface.</span></div>

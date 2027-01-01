@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "client/js/game.js": {
-    "mtime": 1798780154.240258,
-    "seen": 1798780251.9765499,
-    "ast_hash": "c16ab70662f6dcf18f5aeab45b03c200",
+    "mtime": 1798782750.7460349,
+    "seen": 1798782847.7667046,
+    "ast_hash": "aa2aca2c5181ba032fe9bcc2d53b72e0",
     "semantic_hash": ""
   },
   "client/js/multiplayer.js": {
@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "client/js/ui.js": {
-    "mtime": 1798764355.3940506,
-    "seen": 1798773797.2504754,
-    "ast_hash": "8c7a3b03141c9aa94c721a9436391a23",
+    "mtime": 1798782812.0725038,
+    "seen": 1798782847.76672,
+    "ast_hash": "81e3214e3c5f59984f0d951b811b72de",
     "semantic_hash": ""
   },
   "client/js/updater.js": {
@@ -294,15 +294,15 @@
     "semantic_hash": ""
   },
   "client/js/vision.js": {
-    "mtime": 1798778106.0241117,
-    "seen": 1798778142.4777448,
-    "ast_hash": "5bc42f4f7a3f5ee98bd46db8ae96c4a6",
+    "mtime": 1798782678.491715,
+    "seen": 1798782847.7667272,
+    "ast_hash": "d61c286ac8575b59824f2882d9a4202d",
     "semantic_hash": ""
   },
   "client/js/weapon3d.js": {
-    "mtime": 1798780538.5384977,
-    "seen": 1798780681.8522465,
-    "ast_hash": "aae1587e08fa8b80bd4b15b7689df61a",
+    "mtime": 1798782592.373567,
+    "seen": 1798782847.7667315,
+    "ast_hash": "645d0052551736a91c37e92ae1037235",
     "semantic_hash": ""
   },
   "client/js/weapons.js": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "client/index.html": {
-    "mtime": 1798781258.8784218,
-    "seen": 1798781880.4861968,
-    "ast_hash": "c30c778ff7047e5e74adcda553d3205c",
+    "mtime": 1798782678.6138494,
+    "seen": 1798782847.7669556,
+    "ast_hash": "3805d3085dd5bb3fdb655723f4c8553a",
     "semantic_hash": ""
   },
   "client/assets/backgrounds/csar-hangar-desktop.webp": {

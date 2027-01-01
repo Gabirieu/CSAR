@@ -7,6 +7,7 @@ window.CSUI = (() => {
     sfx: true,
     volume: 100,
     quality: 'high',
+    camFilter: 'military',
     fx: true,
     hudScale: 100,
     hudOpacity: 100,
@@ -65,6 +66,15 @@ window.CSUI = (() => {
     document.body.classList.toggle('reduce-motion', Boolean(prefs.reduceMotion || !prefs.fx));
     document.body.classList.toggle('low-fx', prefs.quality === 'low');
 
+    // Aplica filtro tático GPU na câmera em partida
+    const gs = document.getElementById('game-screen');
+    if (gs) {
+      gs.classList.remove('cam-filter-military', 'cam-filter-sepia', 'cam-filter-nvg', 'cam-filter-noir');
+      if (prefs.camFilter && prefs.camFilter !== 'none') {
+        gs.classList.add(`cam-filter-${prefs.camFilter}`);
+      }
+    }
+
     // Conecta realmente ao motor de áudio
     if (window.CSAudio) {
       CSAudio.setMasterVolume?.((prefs.volume ?? 100) / 100);
@@ -121,11 +131,19 @@ window.CSUI = (() => {
   }
 
   async function toggleFullscreen() {
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
     try {
       if (!document.fullscreenElement) {
         const el = document.documentElement;
         if (el.requestFullscreen) await el.requestFullscreen();
         else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        else if (isIos) {
+          window.scrollTo(0, 1);
+          if (!isStandalone) {
+            showToast('No iPhone: Compartilhar -> Adicionar à Tela de Início ativa Tela Cheia nativa.', 4200);
+          }
+        }
       } else if (document.exitFullscreen) {
         await document.exitFullscreen();
       }
@@ -470,6 +488,8 @@ window.CSUI = (() => {
       document.getElementById('set-volume').value = String(prefs.volume);
       document.getElementById('set-vol-val').textContent = `${prefs.volume}%`;
       document.getElementById('set-quality').value = prefs.quality;
+      const cfEl = document.getElementById('set-cam-filter');
+      if (cfEl) cfEl.value = prefs.camFilter || 'military';
       document.getElementById('set-fx').checked = prefs.fx;
       document.getElementById('set-hud-scale').value = String(prefs.hudScale);
       document.getElementById('set-hud-scale-val').textContent = `${prefs.hudScale}%`;
@@ -499,6 +519,8 @@ window.CSUI = (() => {
       prefs.sfx = document.getElementById('set-sfx').checked;
       prefs.volume = Number(document.getElementById('set-volume').value);
       prefs.quality = document.getElementById('set-quality').value;
+      const cfEl = document.getElementById('set-cam-filter');
+      if (cfEl) prefs.camFilter = cfEl.value;
       prefs.fx = document.getElementById('set-fx').checked;
       prefs.hudScale = Number(document.getElementById('set-hud-scale').value);
       prefs.hudOpacity = Number(document.getElementById('set-hud-op').value);
@@ -533,7 +555,7 @@ window.CSUI = (() => {
       readAndApply();
     });
 
-    ['set-rotate-hint', 'set-music', 'set-sfx', 'set-volume', 'set-quality', 'set-fx', 'set-hud-scale', 'set-hud-op', 'set-font-size', 'set-reduce-motion', 'set-ch-color', 'set-ch-len', 'set-ch-thick', 'set-ch-gap', 'set-ch-dot'].forEach(id => {
+    ['set-rotate-hint', 'set-music', 'set-sfx', 'set-volume', 'set-quality', 'set-cam-filter', 'set-fx', 'set-hud-scale', 'set-hud-op', 'set-font-size', 'set-reduce-motion', 'set-ch-color', 'set-ch-len', 'set-ch-thick', 'set-ch-gap', 'set-ch-dot'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', readAndApply);
       if (el) el.addEventListener('change', readAndApply);

@@ -21,6 +21,50 @@
   transform-origin: center center;
 }
 #camera-video.scoped, #sim-bg.scoped { transform: scale(2.2); }
+
+/* Filtros táticos GPU de ambientação da câmera (zero custo de CPU, compatível com iOS Safari) */
+#game-screen.cam-filter-military #camera-video,
+#game-screen.cam-filter-military #sim-bg {
+  filter: contrast(1.16) saturate(0.68) sepia(0.26) hue-rotate(36deg) brightness(0.94);
+}
+#game-screen.cam-filter-sepia #camera-video,
+#game-screen.cam-filter-sepia #sim-bg {
+  filter: sepia(0.62) contrast(1.14) saturate(0.86) brightness(0.93);
+}
+#game-screen.cam-filter-nvg #camera-video,
+#game-screen.cam-filter-nvg #sim-bg {
+  filter: contrast(1.28) saturate(0.32) sepia(1) hue-rotate(68deg) brightness(0.88);
+}
+#game-screen.cam-filter-noir #camera-video,
+#game-screen.cam-filter-noir #sim-bg {
+  filter: grayscale(0.78) contrast(1.26) brightness(0.90);
+}
+#camera-fx-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+#game-screen.cam-filter-military #camera-fx-overlay {
+  opacity: 1;
+  background: radial-gradient(circle, transparent 54%, rgba(12, 22, 14, 0.52) 100%);
+}
+#game-screen.cam-filter-sepia #camera-fx-overlay {
+  opacity: 1;
+  background: radial-gradient(circle, transparent 52%, rgba(38, 22, 8, 0.48) 100%);
+}
+#game-screen.cam-filter-nvg #camera-fx-overlay {
+  opacity: 1;
+  background:
+    repeating-linear-gradient(0deg, rgba(16, 185, 129, 0.08) 0px, rgba(16, 185, 129, 0.08) 1px, transparent 1px, transparent 3px),
+    radial-gradient(circle, transparent 48%, rgba(2, 24, 12, 0.68) 100%);
+}
+#game-screen.cam-filter-noir #camera-fx-overlay {
+  opacity: 1;
+  background: radial-gradient(circle, transparent 48%, rgba(4, 8, 16, 0.62) 100%);
+}
 #sim-bg {
   display: none;
   background:

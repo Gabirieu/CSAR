@@ -126,19 +126,28 @@
     if (rotateOverlay) rotateOverlay.style.display = isPortraitMobile ? 'flex' : 'none';
   }
 
-  async function requestLandscapeFullscreen() {
+  async function requestLandscapeFullscreen(showIosHint = false) {
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      else if (isIos) {
+        // iOS Safari em aba não expõe requestFullscreen(): recolhe a barra superior no modo paisagem
+        window.scrollTo(0, 1);
+        if (showIosHint && !isStandalone && window.CSUI?.showToast) {
+          window.CSUI.showToast('No iPhone: toque em Compartilhar -> Adicionar à Tela de Início para Tela Cheia nativa.', 4200);
+        }
+      }
     } catch (e) {}
     try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
     checkOrientation();
   }
 
   window.addEventListener('resize', () => { resizeCanvas(); checkOrientation(); });
-  window.addEventListener('orientationchange', () => { setTimeout(() => { resizeCanvas(); checkOrientation(); }, 120); });
-  document.getElementById('btn-rotate-fullscreen')?.addEventListener('click', () => { requestLandscapeFullscreen(); });
+  window.addEventListener('orientationchange', () => { setTimeout(() => { window.scrollTo(0, 1); resizeCanvas(); checkOrientation(); }, 120); });
+  document.getElementById('btn-rotate-fullscreen')?.addEventListener('click', () => { requestLandscapeFullscreen(true); });
   checkOrientation();
 
   const invitedRoom = new URLSearchParams(window.location.search).get('room');
@@ -978,13 +987,38 @@
   function resizeCanvas() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
 
   // ================= FLOW =================
-  function launchGame(mode, code, opts = {}) {
+  async function launchGame(mode, code, opts = {}) {
     state.mode = mode; state.roomCode = code;
     state.playerName = nameInput.value.trim() || 'Operador';
     state.money = 16000; state.hp = 100; state.armor = 100; state.kills = 0; state.deaths = 0;
     state.lockedOut = false; state.invulnUntil = 0;
     state.inGame = true;
     window.__CSAR_IN_GAME__ = true;
+
+    // Pede permissão do giroscópio 360° no iOS dentro do gesto do usuário
+    if (mode === 'solo' && window.CSWeapon3D?.requestGyroPermission) {
+      window.CSWeapon3D.requestGyroPermission();
+    }
+    requestLandscapeFullscreen(false);
+
+    // Exibe tela de carregamento com barra real enquanto pré-carrega armas equipadas e monster.glb
+    const loadScreen = document.getElementById('loading-screen');
+    const loadBar = document.getElementById('loading-bar-fill');
+    const loadText = document.getElementById('loading-status-text');
+    if (loadScreen && window.CSWeapon3D?.preloadMatchAssets) {
+      loadScreen.classList.remove('hidden');
+      loadScreen.style.display = 'flex';
+      if (loadBar) loadBar.style.width = '18%';
+      if (loadText) loadText.textContent = mode === 'solo' ? 'Carregando arsenal 3D e mundo AR 360°...' : 'Carregando arsenal 3D...';
+      const ids = [state.slots[0], state.slots[1]].filter(Boolean);
+      await window.CSWeapon3D.preloadMatchAssets(ids, mode === 'solo', (pct) => {
+        if (loadBar) loadBar.style.width = `${Math.max(18, Math.min(100, pct))}%`;
+      }).catch(() => {});
+      if (loadBar) loadBar.style.width = '100%';
+      setTimeout(() => { loadScreen.classList.add('hidden'); }, 120);
+    }
+    if (!state.inGame) return;
+
     if (!opts.preservePlayers || mode !== 'multi') {
       state.players = { [state.playerId]: { name: state.playerName, kills: 0, deaths: 0, team: state.myTeam, isHost: state.isHost, lastSeen: Date.now() } };
     } else {
@@ -1019,7 +1053,6 @@
 
     startMatchTimer();
     CSAudio.playRoundStart();
-    requestLandscapeFullscreen();
     CSVision.start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl });
     equipActiveWeapon();
     if (mode === 'solo' && window.CSWeapon3D?.startSoloEnemies) {
@@ -1048,9 +1081,6 @@
           });
         }
       });
-    }
-    if (window.CSWeapon3D && !window.CSWeapon3D.isMobile && window.CSWeapon3D.preloadWeapons) {
-      window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
     }
   }
 
