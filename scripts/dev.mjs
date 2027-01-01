@@ -1,11 +1,18 @@
 // Servidor local do CSAR (100% estático, zero dependências externas, sem WinError 10054).
-// Desenvolvido por FGDeveloper's.
+// Aceita --dist ou FGD_SERVIR_DIST=1 para servir o artefato de publicação dist/ (paridade com produção).
+// Desenvolvido pela FGDeveloper's.
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const raiz = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const repoRaiz = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const usarDist = process.argv.includes('--dist') || process.env.FGD_SERVIR_DIST === '1';
+const raiz = usarDist ? join(repoRaiz, 'dist') : repoRaiz;
+if (usarDist && !existsSync(join(raiz, 'index.html'))) {
+  console.error('erro: dist/ não encontrado. Execute "npm run build" antes de servir --dist.');
+  process.exit(1);
+}
 const porta = Number(process.env.FGD_PORTA) || 4173;
 const iniciadoEm = Date.now();
 let totalReqs = 0;
@@ -31,7 +38,7 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-const BLOQUEADOS = /^\/(\.git|\.fgd|old|scripts|package\.json|iniciador de projetos\.bat|iniciar\.bat)(\/|$)/i;
+const BLOQUEADOS = /^\/(\.git|\.fgd|\.github|old|scripts|docs|graphify-out|package\.json|netlify\.toml|iniciador de projetos\.bat|iniciar\.bat|instalar\.bat|validar\.bat)(\/|$)/i;
 
 const diz = (texto) => console.log(`${new Date().toLocaleTimeString('pt-BR')}  ${texto}`);
 
@@ -163,6 +170,6 @@ server.on('error', (erro) => {
 });
 
 server.listen(porta, '127.0.0.1', () => {
-  diz(`CSAR pronto: ${resumoAssets.modelos3d.qtd} modelos 3D, ${resumoAssets.audios.qtd} áudios, ${resumoAssets.fundos.qtd} fundos (${resumoAssets.sw}).`);
+  diz(`CSAR pronto (${usarDist ? 'dist/' : 'raiz'}): ${resumoAssets.modelos3d.qtd} modelos 3D, ${resumoAssets.audios.qtd} áudios, ${resumoAssets.fundos.qtd} fundos (${resumoAssets.sw}).`);
   diz(`Local: http://127.0.0.1:${porta}`);
 });

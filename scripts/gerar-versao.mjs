@@ -1,13 +1,14 @@
-// Gera version.json com hash do commit, número crescente de build, data/hora BR e integridade SHA-256
-// dos módulos críticos; atualiza <meta name="fgd-versao">, ?v=<hash> no index.html e CACHE_NAME no sw.js.
-// Desenvolvido por FGDeveloper's.
+// Build de distribuição pública do CSAR (P01): empacota dist/ a partir de lista explícita (allowlist)
+// e injeta versão (hash, build, data BR e SHA-256) apenas no artefato final, sem reescrever os fontes.
+// Desenvolvido pela FGDeveloper's.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const distDir = join(raiz, 'dist');
 
 function obterHash() {
   const envSha = process.env.CF_PAGES_COMMIT_SHA || process.env.COMMIT_REF || process.env.GITHUB_SHA || '';
@@ -40,46 +41,134 @@ function formatarDataBR(date) {
   }
 }
 
-function sha256File(rel) {
-  const p = join(raiz, rel);
-  if (!existsSync(p)) return null;
-  return createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 16);
+function sha256Buffer(buf) {
+  return createHash('sha256').update(buf).digest('hex').slice(0, 16);
+}
+
+// Lista explícita (allowlist) dos arquivos públicos da distribuição
+function coletarListaPublica() {
+  const lista = new Set([
+    // Entrada, erro e PWA
+    'index.html',
+    '404.html',
+    'manifest.json',
+    'sw.js',
+    '_headers',
+    // CSS modular
+    'css/style.css',
+    'css/tokens.css',
+    'css/menus.css',
+    'css/hud.css',
+    'css/modals.css',
+    'css/effects.css',
+    // Módulos JS
+    'js/shield.js',
+    'js/updater.js',
+    'js/audio.js',
+    'js/weapons.js',
+    'js/multiplayer.js',
+    'js/combat.js',
+    'js/vision.js',
+    'js/weapon3d.js',
+    'js/ui.js',
+    'js/game.js',
+    // Ícones, OG e modelos base
+    'assets/icons/favicon.ico',
+    'assets/icons/favicon.png',
+    'assets/icons/icon-192.png',
+    'assets/icons/icon-512.png',
+    'assets/icons/logo-square.png',
+    'assets/icons/logo-wide.png',
+    'assets/og/og-image.jpg',
+    'assets/models/characters/operator.glb',
+    'assets/models/supplies/ammo-crate.glb',
+    'assets/models/supplies/armor-kit.glb',
+    // Fundos ativos
+    'assets/backgrounds/csar-hangar-desktop.webp',
+    'assets/backgrounds/csar-hangar-mobile-landscape.webp',
+    'assets/backgrounds/csar-laboratorio-desktop.webp',
+    'assets/backgrounds/csar-laboratorio-mobile-landscape.webp',
+    'assets/backgrounds/csar-urbano-desktop.webp',
+    'assets/backgrounds/csar-urbano-mobile-landscape.webp',
+    'assets/backgrounds/csar-urbano-mobile-portrait.webp',
+    // Manifesto de áudio
+    'assets/audio/manifest.json',
+  ]);
+
+  // Dependências de áudio declaradas no manifesto
+  const audioMan = JSON.parse(readFileSync(join(raiz, 'assets', 'audio', 'manifest.json'), 'utf8'));
+  for (const entry of Object.values(audioMan.catalog || {})) {
+    for (const f of (entry?.files || [])) lista.add(String(f).replace(/^\/+/, ''));
+  }
+
+  // Dependências 3D declaradas em js/weapons.js
+  const weaponsSrc = readFileSync(join(raiz, 'js', 'weapons.js'), 'utf8');
+  for (const m of weaponsSrc.matchAll(/assets\/models\/[^'"`\s]+\.glb/g)) {
+    lista.add(m[0]);
+  }
+
+  return [...lista].sort();
 }
 
 const agora = new Date();
 const version = obterHash();
 const build = obterBuildNumber();
 const label = formatarDataBR(agora);
+const arquivosPublicos = coletarListaPublica();
 
-const integrity = {};
-for (const f of ['js/game.js', 'js/multiplayer.js', 'js/audio.js', 'js/weapon3d.js', 'js/weapons.js', 'js/updater.js', 'js/shield.js']) {
-  const h = sha256File(f);
-  if (h) integrity[f] = h;
+// Garante ausência de referências quebradas antes de gerar dist/
+const ausentes = arquivosPublicos.filter((rel) => !existsSync(join(raiz, rel)));
+if (ausentes.length > 0) {
+  console.error('[ERRO] Arquivos públicos ausentes na origem:', ausentes.join(', '));
+  process.exit(1);
 }
 
-const info = { version, build, builtAt: agora.toISOString(), label, integrity };
-writeFileSync(join(raiz, 'version.json'), JSON.stringify(info, null, 2) + '\n', 'utf8');
+// Limpa e recria dist/ do zero (nunca altera arquivos fonte)
+rmSync(distDir, { recursive: true, force: true });
+mkdirSync(distDir, { recursive: true });
 
-// Atualiza CACHE_NAME no sw.js
-const swPath = join(raiz, 'sw.js');
-const swSrc = readFileSync(swPath, 'utf8');
-const swNew = swSrc.replace(/const CACHE_NAME\s*=\s*['"][^'"]+['"];/, `const CACHE_NAME = 'csar-pwa-${version}';`);
-if (swNew !== swSrc) writeFileSync(swPath, swNew, 'utf8');
+for (const rel of arquivosPublicos) {
+  const dst = join(distDir, rel);
+  mkdirSync(dirname(dst), { recursive: true });
+  copyFileSync(join(raiz, rel), dst);
+}
 
-// Atualiza <meta name="fgd-versao">, ?v=... e versão do rodapé no index.html
-const htmlPath = join(raiz, 'index.html');
-const htmlSrc = readFileSync(htmlPath, 'utf8');
-let htmlNew = htmlSrc
-  .replace(/(href="css\/style\.css)\?v=[^"]*"/g, `$1?v=${version}"`)
-  .replace(/(src="js\/[a-z0-9_-]+\.js)\?v=[^"]*"/g, `$1?v=${version}"`)
+// 1) Atualiza css/style.css apenas em dist/ (evita ?v=323 congelado)
+const distCssPath = join(distDir, 'css', 'style.css');
+const cssSrc = readFileSync(distCssPath, 'utf8');
+const cssDist = cssSrc.replace(/(\.\/[a-z0-9_-]+\.css)(?:\?v=[^'")]*)?/gi, `$1?v=${version}`);
+writeFileSync(distCssPath, cssDist, 'utf8');
+
+// 2) Atualiza sw.js apenas em dist/
+const distSwPath = join(distDir, 'sw.js');
+const swSrc = readFileSync(distSwPath, 'utf8');
+const swDist = swSrc.replace(/const CACHE_NAME\s*=\s*['"][^'"]+['"];/, `const CACHE_NAME = 'csar-pwa-${version}';`);
+writeFileSync(distSwPath, swDist, 'utf8');
+
+// 3) Atualiza index.html apenas em dist/
+const distHtmlPath = join(distDir, 'index.html');
+const htmlSrc = readFileSync(distHtmlPath, 'utf8');
+let htmlDist = htmlSrc
+  .replace(/(href="css\/style\.css)(?:\?v=[^"]*)?"/g, `$1?v=${version}"`)
+  .replace(/(src="js\/[a-z0-9_-]+\.js)(?:\?v=[^"]*)?"/g, `$1?v=${version}"`)
   .replace(/<span class="footer-version">[^<]*<\/span>/, `<span class="footer-version">CSAR v3.${build} · ${version}</span>`);
 
-if (/<meta name="fgd-versao"/.test(htmlNew)) {
-  htmlNew = htmlNew.replace(/<meta name="fgd-versao" content="[^"]*"\s*\/?>/, `<meta name="fgd-versao" content="${version}" />`);
+if (/<meta name="fgd-versao"/.test(htmlDist)) {
+  htmlDist = htmlDist.replace(/<meta name="fgd-versao" content="[^"]*"\s*\/?>/, `<meta name="fgd-versao" content="${version}" />`);
 } else {
-  htmlNew = htmlNew.replace(/<meta charset="UTF-8"\s*\/?>/, `<meta charset="UTF-8" />\n  <meta name="fgd-versao" content="${version}" />`);
+  htmlDist = htmlDist.replace(/<meta charset="UTF-8"\s*\/?>/, `<meta charset="UTF-8" />\n  <meta name="fgd-versao" content="${version}" />`);
 }
+writeFileSync(distHtmlPath, htmlDist, 'utf8');
 
-if (htmlNew !== htmlSrc) writeFileSync(htmlPath, htmlNew, 'utf8');
+// 4) Gera _redirects limpo em dist/ (caminhos inexistentes retornam 404 real via 404.html)
+writeFileSync(join(distDir, '_redirects'), '# Distribuição estática CSAR — caminhos ausentes retornam 404.html\n', 'utf8');
 
-console.log(`[OK] Versão gerada: v3.${build} · ${version} (${label})`);
+// 5) Gera dist/version.json com integridade SHA-256 de todos os JS e CSS da distribuição
+const integrity = {};
+for (const rel of arquivosPublicos.filter((f) => f.startsWith('js/') || f.startsWith('css/'))) {
+  integrity[rel] = sha256Buffer(readFileSync(join(distDir, rel)));
+}
+const info = { version, build, builtAt: agora.toISOString(), label, filesCount: arquivosPublicos.length + 2, integrity };
+writeFileSync(join(distDir, 'version.json'), JSON.stringify(info, null, 2) + '\n', 'utf8');
+
+console.log(`[OK] Distribuição dist/ gerada: v3.${build} · ${version} (${label}) · ${info.filesCount} arquivos públicos`);

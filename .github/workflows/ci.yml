@@ -24,8 +24,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Generate version metadata
+      - name: Build public distribution (dist/)
         run: npm run build
 
-      - name: Run static security and integrity checks
-        run: npm test
+      - name: Validate sources and dist/ artifact (strict)
+        run: npm run test:dist
+
+      - name: Run P01 artifact regression checks
+        run: npm run test:p01

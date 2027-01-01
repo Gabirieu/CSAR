@@ -37,7 +37,7 @@ flowchart LR
 | Conciliação | Revisões crescentes por sala, idempotência por sessão e solicitação, duração limitada da janela de deduplicação. Falta de revisão ou geração incompatível pede snapshot. Cliente descarta revisão antiga, limpa intenções pendentes quando a rodada muda e evita repetir compra ou placar. |
 | Tempo e latência | Prazo autoritativo de fase. RTT por ping/resposta correlacionados usando relógio monotônico local, com mediana móvel e indicação de variação. Não usar relógios de clientes para ordenar eventos. Snapshot ao voltar de aba suspensa, reconexão com espera progressiva e jitter. |
 | Liderança e presença | Um líder por revisão, seleção determinística por ordem de entrada e ID em empate. Definir prazo de tolerância, renovação de presença e política de encerramento por vazio. Recuperação de papel somente se ainda válido. |
-| Privacidade e controle | DP de eventos reduzidos ao mínimo, logs sem senhas, convites ou identificadores sensíveis e diretório sem membros de sala protegida. Transportes e bibliotecas estabelecidos, configuração de acesso por ambiente. Rejeitar versão incompatível com mensagem recuperável. |
+| Privacidade e controle | Dados por evento reduzidos ao mínimo, logs sem senhas, convites ou identificadores sensíveis e diretório sem membros de sala protegida. Transportes e bibliotecas estabelecidos, configuração de acesso por ambiente. Rejeitar versão incompatível com mensagem recuperável. |
 | Resiliência | Priorizar fase, confirmação e snapshot sobre efeitos efêmeros. Limitar fila de saída e dividir telemetria de estado de jogo. Retomar do estado persistido após reinício, sem consolidar situação puramente visual. |
 
 ## Backlog ordenado
@@ -64,6 +64,14 @@ flowchart LR
 3. Colocar crédito “Desenvolvido pela FGDeveloper's” e comentário curto de propósito, responsabilidades e invariantes em arquivos autorais comentáveis. Formatos sem comentários, mídias e terceiros recebem a ficha correspondente no inventário ou manifesto. Conservar licenças e proveniência de assets. Documentar decisões e contratos onde ajudam manutenção, evitando comentários que repetem sintaxe.
 4. Atualizar arquitetura, performance, segurança, deploy e testes à medida que o estado real mudar. Usar changelog para histórico, ADR para decisão aprovada e documentação de cada pacote para evidência.
 5. Preservar trabalho local. Commit é autorização separada. Atualizar Graphify após cada alteração e após commit autorizado. Antes desse commit, passar Ponytail Review e revisar o diff do pacote.
+
+## Operação e recuperação
+
+- **Ambientes**. Documentar desenvolvimento, prévia e produção com origem, namespace, versão de protocolo e senhas de teste independentes. O health local existente atesta o servidor de arquivos. A futura prontidão do multiplayer exige verificar admissão e armazenamento com dados sintéticos.
+- **Indicadores**. Medir tempo de conectar e de admitir separadamente, RTT p50/p95, atraso do snapshot, taxa de recuperação, ocupação, incompatibilidade de versão e falhas de atualização. Medir câmera e renderização apenas por tempo de operação, sem incluir quadros ou conteúdo. Revisar indicadores no baseline antes de definir limites de alerta.
+- **Capacidade**. No protótipo, registrar mensagens, bytes e armazenamento por sala de 2, 8 e 16 clientes, tempo ocioso e ativo, pressão de fila e custo projetado com os parâmetros da conta aprovada. Definir duração de sala vazia e janela de dados conforme o PRD.
+- **Rotina de incidente**. Dentro da prévia autorizada, reproduzir com sessões sintéticas, distinguir falha de distribuição, admissão, sincronização ou mídia, preservar o estado compatível e registrar horário e versão. Planejar rollback de frontend e protocolo juntos. Se um cliente antigo precisar atualizar, mostrar ação explícita fora da partida.
+- **CI**. Bloquear integração se o artefato não respeitar a lista pública, se contratos de sala falharem ou se o caso de atualização falhar. Atribuir fiscalização de dependências e permissões a um responsável. Guardar evidências de navegador, carga e regressão por revisão.
 
 ## Matriz mínima de execução
 

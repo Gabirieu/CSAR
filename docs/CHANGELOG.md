@@ -2,6 +2,8 @@
 
 **Assinatura:** Desenvolvido pela FGDeveloper’s
 
+Para a situação atual da distribuição, CSP, dependências e testes, consulte a [auditoria integral](AUDITORIA-INTEGRAL.md). Os registros abaixo preservam a descrição da época.
+
 ## v3.9 (31/12/2026) — Profissionalização Integral, Segurança e Homologação
 - **Segurança P0:** eliminados usos de `innerHTML` com dados de rede (`game.js`, `ui.js`, `updater.js`); adicionados SRI SHA-384 nas 3 bibliotecas CDN; removido `unsafe-eval` da CSP; adicionados `CORP: same-origin`, `HSTS`, bloqueio 404 para `/old/*`, `/scripts/*`, `/docs/*`, `*.bat` em `_redirects`, validação estrita + anti-prototype-pollution + rate limit + E2E AES-256-GCM (salas com senha) em `multiplayer.js` e `js/shield.js`.
 - **Auto-atualização FGD:** implementado `js/updater.js` + `scripts/gerar-versao.mjs` (`version.json`, `<meta name="fgd-versao">`, círculo vermelho girando `Atualizando` e confirmação `OK 👍 versão <hash> · data/hora`).

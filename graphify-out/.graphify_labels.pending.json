@@ -16,7 +16,7 @@
   "14": "combat.js",
   "15": "Índice completo",
   "16": "vision.js",
-  "17": "Tunel",
+  "17": "testar-dist.mjs",
   "18": "catalog",
   "19": "menu-ambience",
   "20": "Plano de execução do Gemini",
@@ -43,7 +43,7 @@
   "41": "ui-click",
   "42": "ui-select",
   "43": "victory",
-  "44": "1. Controles Implementados",
+  "44": "CSAR — Arquitetura Técnica",
   "45": "CSAR — Guia de Manutenção",
   "46": "CSAR — Evidências e Matriz de Testes",
   "47": "CSAR — Changelog",
@@ -55,5 +55,6 @@
   "53": "Auditoria integral do CSAR",
   "54": "PRD de profissionalização do CSAR",
   "55": "CSAR — Relatório de Auditoria e Homologação",
-  "56": "AUDITORIA-INTEGRAL.md"
+  "56": "AUDITORIA-INTEGRAL.md",
+  "57": "CSAR — Desempenho e Otimização Mobile"
 }

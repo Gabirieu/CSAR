@@ -1,5 +1,7 @@
 # CSAR — Relatório de Auditoria e Homologação
 
+Registro histórico. Para decisões atuais, consulte a [auditoria integral de `bf5d0b7`](AUDITORIA-INTEGRAL.md).
+
 **Data:** 31/12/2026  
 **Produção:** https://csar.fgdhub.com  
 **Assinatura:** Desenvolvido pela FGDeveloper’s

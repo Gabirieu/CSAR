@@ -2,6 +2,8 @@
 
 **Assinatura:** Desenvolvido pela FGDeveloper’s
 
+A [auditoria integral](AUDITORIA-INTEGRAL.md) identifica limites de admissão, privacidade, distribuição e testes nos achados A01–A05, A12 e A14.
+
 ## 1. Controles Implementados
 
 ### 1.1 Segurança do DOM e Anti-XSS
@@ -21,11 +23,12 @@
 - **CSP:** `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `base-uri 'self'` e `upgrade-insecure-requests` (`'unsafe-eval'` mantido estritamente por exigência comprovada do runtime `@tensorflow/tfjs@4.20.0`).
 - **CORP:** `Cross-Origin-Resource-Policy: same-origin` em `/assets/*`, `/js/*`, `/css/*` e `/version.json` (bloqueia hotlink direto por terceiros).
 - **HSTS:** `max-age=31536000; includeSubDomains; preload`.
-- **Bloqueio de artefatos internos:** `/old/*`, `/scripts/*`, `/docs/*`, `/.github/*`, `/package.json` e `*.bat` retornam `404` via `_redirects`.
+- **Artefatos internos:** `_redirects` tenta devolver 404, mas o Pages não suporta essa reescrita. A saída por lista de inclusão está pendente. [Redirects do Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/redirects/)
 
 ### 1.4 Cadeia de Fornecimento (SRI)
-- As 3 bibliotecas carregadas por CDN em `index.html` possuem versão fixa e **Subresource Integrity (SHA-384)** com `crossorigin="anonymous"`:
+- Os quatro scripts clássicos por CDN em `index.html` declaram versão e SRI SHA-384 com `crossorigin="anonymous"`. O validador verifica presença do atributo. A verificação dos bytes recebidos exige navegador com acesso ao CDN.
   - `@tensorflow/tfjs@4.20.0`
+  - `@tensorflow-models/pose-detection@2.1.3`
   - `@tensorflow-models/coco-ssd@2.2.3`
   - `mqtt@5.10.1`
 - `three@0.169.0` carregado via ES Module importmap com versão fixa.
@@ -33,10 +36,10 @@
 ### 1.5 Privacidade e LGPD
 - Imagens da câmera permanecem **100% locais** na memória do dispositivo; nunca são gravadas, armazenadas ou enviadas a servidores externos.
 - Sem coleta de biometria, sem contas de usuário e sem banco de dados externo.
-- Preferências locais salvas apenas em `localStorage` após consentimento LGPD.
+- Preferências, codinome e HUD têm rotinas próprias de `localStorage`. A relação dessas chaves com o aceite e o envio de metadados ao diretório MQTT precisam de revisão.
 
 ## 2. Limitações e Riscos Residuais
-- **Brokers MQTT públicos:** salas abertas sem senha trafegam em brokers públicos (EMQX/HiveMQ) sem autenticação central de contas; para maior privacidade, utilize salas com senha (E2E AES-256-GCM) ou um broker privado autenticado no futuro.
+- **Brokers MQTT públicos:** inscrição em tópico e validação de mensagem não estabelecem admissão nem papel. O fluxo de entrada por senha está incompleto e a listagem pública contém metadados de salas protegidas.
 - **`unsafe-inline` na CSP:** mantido apenas para o `<script type="importmap">` e estilos inline pontuais do HUD; pode ser eliminado futuramente se o importmap e os estilos forem externalizados.
 - **Proteção de assets em WebGL estático:** `CORP: same-origin` e `js/shield.js` bloqueiam hotlinking e cópia casual, mas qualquer arquivo renderizado pelo navegador é tecnicamente acessível a usuários avançados via DevTools (limitação inerente à Web sem DRM).
 

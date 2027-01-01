@@ -2,13 +2,17 @@
 
 **Assinatura:** Desenvolvido pela FGDeveloper’s
 
+## Verificação atual em `bf5d0b7`
+
+`npm test` e a sintaxe de 17 arquivos passaram no Windows. O build de versão rodou em cópia temporária. O Edge verificou menu e convite em seis viewports com tráfego externo bloqueado. Com MQTT simulado, desktop e mobile confirmaram a abertura prematura de lobby, prontidão sem confirmação e foco atrás do modal. Consulte a [auditoria integral](AUDITORIA-INTEGRAL.md) para o recorte e as pendências.
+
 ## 1. Como Executar Localmente
 
 - **Validação estática e segurança:** `VALIDAR.bat` ou `npm test` (`node scripts/validar.mjs`).
 - **Build de versionamento:** `npm run build` (`node scripts/gerar-versao.mjs`).
 - **Ambiente local (Iniciador FGD v4):** `INICIAR.bat` ou `iniciador de projetos.bat` (porta `4173`, com tecla `[T]` para túnel HTTPS mobile).
 
-## 2. Matriz de Testes Executados
+## 2. Matriz histórica de testes
 
 | Teste | Tipo | Resultado | Observação |
 |---|---|---|---|

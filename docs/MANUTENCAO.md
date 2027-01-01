@@ -2,6 +2,8 @@
 
 **Assinatura:** Desenvolvido pela FGDeveloper’s
 
+Use o [inventário](INVENTARIO-AUDITORIA.md) para localizar os componentes e o [plano de execução](PLANO-GEMINI.md) para atualizar seus contratos. O túnel cria um endereço público. Mantenha-o desligado nos testes locais comuns.
+
 ## 1. Fluxo Diário de Desenvolvimento (Windows)
 
 1. **Conferir ambiente:** execute `INSTALAR.bat` (valida Node.js >= 22.18, gera `version.json` e roda `npm test`).
@@ -16,7 +18,7 @@
 
 - **Armas 3D:** salve o `.glb` na categoria em `assets/models/weapons/<categoria>/`, registre em `js/weapons.js` e execute `VALIDAR.bat`.
 - **Áudios:** converta para MP3 `44.1 kHz mono 96 kbps` (removendo silêncio inicial para tiros), adicione em `assets/audio/`, registre em `assets/audio/manifest.json` e `js/audio.js`, e execute `VALIDAR.bat`.
-- **Arquivos obsoletos:** nunca delete sem histórico — mova para `old/` (bloqueado na distribuição pública via `_redirects`).
+- **Arquivos obsoletos:** mova para `old/` após verificar referências e registrar a forma de recuperação. O pacote P01 cobre a exclusão física da pasta do artefato público.
 
 ---
 *Desenvolvido pela FGDeveloper’s.*

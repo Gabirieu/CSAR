@@ -1,8 +1,10 @@
 # Catálogo de Armas 3D e Pipeline de Animações — CSAR
 
-## 1. Os 8 Modelos `.glb` Ativos e Calibrados
+O catálogo atual tem 14 modelos de armas virtuais em `assets/models/weapons/`, configurados em [js/weapons.js](../js/weapons.js). O [inventário](INVENTARIO-AUDITORIA.md#ativos-61) lista também o operador do menu e os dois suprimentos.
 
-Todos os arquivos ativos ficam em `assets/models-3d/` e são configurados em `js/weapons.js` (os antigos `csar-3d-03.glb` e `csar-3d-08.glb` foram arquivados em `old/models-3d/`):
+## 1. Catálogo v1 de referência
+
+Os IDs e caminhos desta tabela são históricos. Há dois GLBs legados em `old/models-3d/` e um registro em `old/catalog-v1.json`.
 
 | ID | Nome no Jogo | Categoria | Slot | Preço | Animações |
 | --- | --- | --- | --- | --- | --- |
@@ -35,7 +37,7 @@ Clipes extras contidos nos `.glb` (como `PostFire`, `PriorToReload`, `ReloadLast
 
 - `_sanitizeModel()` oculta malhas auxiliares de rig (`Plane.*`, `Circle.*`) presentes em `csar-3d-03.glb`.
 - `_computeVisibleBox()` aplica a pose `idle` e atualiza os ossos (`skeleton.update()`) antes de calcular o enquadramento, garantindo escala correta para `SkinnedMesh` como `csar-3d-08.glb`.
-- Na Loja Tática, `renderShopPreview()` renderiza o `.glb` real girando 360° e captura a miniatura PNG para o card; `stopShopPreview()` interrompe o loop ao fechar a loja para consumo zero de GPU durante a partida.
+- A loja carrega GLBs para miniaturas e prévia. `stopShopPreview()` interrompe o loop da prévia. Liberação de recursos, tamanho de cache e custo de GPU ainda exigem o perfil de P08.
 
 ---
 

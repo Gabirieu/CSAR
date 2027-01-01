@@ -1,6 +1,9 @@
 # Logs e estado local do Iniciador FGD v4
 .fgd/
 
+# Artefato de distribuição pública gerado por npm run build (P01)
+dist/
+
 # Dependências / temporários
 node_modules/
 .DS_Store
