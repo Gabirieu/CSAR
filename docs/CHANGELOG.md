@@ -4,6 +4,13 @@
 
 Para a situação atual da distribuição, CSP, dependências e testes, consulte a [auditoria integral](AUDITORIA-INTEGRAL.md). Os registros abaixo preservam a descrição da época.
 
+## v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados
+- **P05 e P06 (Multiplayer autoritativo local):** expandidos `client/src/multiplayer/protocol.ts` e `room-authority.ts` (`countdown -> playing -> results`, compra autoritativa `buy_item` idempotente, `end_match`, `ping`, encerramento por sala vazia); criados `directory.ts` (`previewInvite` sem presença fantasma) e `client-sync.ts` (reconciliador de revisão/rodada, retorno de aba, RTT monotônico com mediana móvel/jitter e backoff exponencial). Cobertos por `npm run test:p05` e `npm run test:p06` (2, 8 e 16 clientes).
+- **P07 (Acessibilidade e UX):** adicionados `aria-labelledby`, `role="button"`, `tabindex="0"` e anéis `:focus-visible` globais em `client/index.html` e `client/css/tokens.css`, mantendo `prefers-reduced-motion` e `safe-area-inset-*`.
+- **P08 e P09 (GPU adaptativa, AR, observabilidade e orquestração):** criados `client/src/runtime/perf-profile.ts` (histerese `high/medium/eco/fallback2d`, cache LRU com descarte e probe WebXR com fallback `virtual-arena`) e `client/src/runtime/telemetry.ts` (sanitização de senhas/tokens/convites e métricas RTT p50/p95). Validados em `npm run test:p09` (incluindo `/health` e encerramento limpo de `scripts/dev.mjs`).
+- **Armas, Scopes e Modo Solo 3D:** todas as 33 armas com `holster` explícito para frente, recarga dupla (tática vs. vazia + recarga automática + alerta de munição baixa), 6 retículos SVG exclusivos de sniper com máscara `#000` sólida e modo Solo 3D com `monster.glb` emergindo de portal giratório com plano de corte na GPU (`localClippingEnabled`).
+- **Iniciador e CI:** `INICIAR.bat` unificado (instalar -> validar -> iniciar); `npm run test:all` e `.github/workflows/ci.yml` executam P01–P09 integralmente.
+
 ## v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`
 - **P01 (Distribuição pública `dist/`):** build estrito por allowlist em `scripts/gerar-versao.mjs` sem reescrever fontes; validação de hashes SHA-256, referências locais HTML/CSS e regressões automatizadas (`npm run test:p01`).
 - **P02 (Atualização e cache):** `client/sw.js` bloqueia fallback HTML em assets (`HTTP 503`) e cacheia apenas o conjunto offline acordado; `client/js/updater.js` coordena abas via `BroadcastChannel`, adia recarga durante partida ativa (`csar:match-exit`) e registra evidências de upgrade interrompido e rollback.

@@ -294,7 +294,7 @@
         <div class="pill-xs" id="pill-ai"><span class="dot"></span><span id="pill-ai-text">IA...</span></div>
       </div>
 
-      <div class="match-strip" id="btn-open-scoreboard" title="Abrir placar (Tab)">
+      <div class="match-strip" id="btn-open-scoreboard" role="button" tabindex="0" aria-label="Abrir placar" title="Abrir placar (Tab)">
         <span class="money" id="hud-money">$16000</span>
         <span class="sep-v"></span>
         <span>K <span class="gold" id="hud-kills">0</span></span>
@@ -310,7 +310,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             <span>Loja</span>
           </button>
-          <div class="room-tag" id="btn-share-room" title="Compartilhar sala">
+          <div class="room-tag" id="btn-share-room" role="button" tabindex="0" aria-label="Compartilhar sala" title="Compartilhar sala">
             <span id="hud-room-code">SOLO</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           </div>
@@ -484,9 +484,9 @@
     </div>
 
     <!-- CONFIRMAÇÃO DE SAÍDA -->
-    <div class="modal-backdrop" id="confirm-exit-modal" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="confirm-exit-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-exit-title">
       <div class="modal-box sm">
-        <div class="modal-head"><h3>Confirmar Saída</h3></div>
+        <div class="modal-head"><h3 id="confirm-exit-title">Confirmar Saída</h3></div>
         <div class="modal-body"><p style="font-size:0.84rem;color:var(--text-secondary);line-height:1.5;">Deseja encerrar sua sessão atual e retornar ao menu principal?</p></div>
         <div class="modal-foot">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-exit">Cancelar</button>
@@ -496,9 +496,9 @@
     </div>
 
     <!-- RESULTADO DA PARTIDA -->
-    <div class="modal-backdrop" id="results-modal" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="results-modal" role="dialog" aria-modal="true" aria-labelledby="results-title">
       <div class="modal-box sm">
-        <div class="modal-head"><h3>Resultado do Round</h3></div>
+        <div class="modal-head"><h3 id="results-title">Resultado do Round</h3></div>
         <div class="modal-body">
           <div class="results-grid">
             <div class="result-tile"><span>Pontos</span><strong id="res-kills">0</strong></div>

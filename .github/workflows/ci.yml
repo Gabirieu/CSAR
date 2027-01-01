@@ -48,3 +48,12 @@ jobs:
 
       - name: Run P04 authoritative room (16-client) tests
         run: npm run test:p04
+
+      - name: Run P05 directory, admission & invite privacy tests
+        run: npm run test:p05
+
+      - name: Run P06 real-time match, purchase, RTT & reconciliation tests
+        run: npm run test:p06
+
+      - name: Run P08+P09 GPU hysteresis, WebXR fallback, log redaction & health tests
+        run: npm run test:p09

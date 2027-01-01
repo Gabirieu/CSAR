@@ -45,7 +45,7 @@
   "43": "shot-rifle",
   "44": "CSAR — Arquitetura Técnica",
   "45": "CSAR — Guia de Manutenção",
-  "46": "CSAR — Evidências e Matriz de Testes",
+  "46": "createRoomDirectory",
   "47": "Documentação Técnica — CSAR",
   "48": "shot-shotgun",
   "49": "shot-smg",
@@ -68,5 +68,11 @@
   "66": "MonitorSalas",
   "67": "Pasta `old/` — Arquivo de Itens Obsoletos",
   "68": "ADR P04 — Autoridade de Sala e Transporte Multiplayer",
-  "69": "CHANGELOG.md"
+  "69": "CHANGELOG.md",
+  "70": "perf-profile.ts",
+  "71": "client-sync.ts",
+  "72": "createRoomAuthority",
+  "73": "telemetry.ts",
+  "74": "MatchPhase",
+  "75": "directory.ts"
 }

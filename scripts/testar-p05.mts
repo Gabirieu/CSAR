@@ -82,7 +82,7 @@ teste('P05 Simultaneidade 1x1, troca de time, prontidão, retomada e encerrament
 
   assert.equal(room.handle({
     protocolVersion: protoMod.PROTOCOL_VERSION,
-    requestId: 'j1',
+    requestId: 'req-j1',
     type: 'join',
     memberId: 'p1',
     codename: 'AlphaOne',
@@ -91,7 +91,7 @@ teste('P05 Simultaneidade 1x1, troca de time, prontidão, retomada e encerrament
 
   assert.equal(room.handle({
     protocolVersion: protoMod.PROTOCOL_VERSION,
-    requestId: 'j2',
+    requestId: 'req-j2',
     type: 'join',
     memberId: 'p2',
     codename: 'BravoOne',
@@ -101,7 +101,7 @@ teste('P05 Simultaneidade 1x1, troca de time, prontidão, retomada e encerrament
   // 3º jogador rejeitado no 1x1
   const third = room.handle({
     protocolVersion: protoMod.PROTOCOL_VERSION,
-    requestId: 'j3',
+    requestId: 'req-j3',
     type: 'join',
     memberId: 'p3',
     codename: 'Extra'
@@ -112,18 +112,18 @@ teste('P05 Simultaneidade 1x1, troca de time, prontidão, retomada e encerrament
   // Prontidão e saída
   assert.equal(room.handle({
     protocolVersion: protoMod.PROTOCOL_VERSION,
-    requestId: 'r1',
+    requestId: 'req-r1',
     type: 'set_ready',
     memberId: 'p2',
     ready: true
   }).ok, true);
 
   // p1 sai -> p2 vira host determinístico
-  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'l1', type: 'leave', memberId: 'p1' });
+  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'req-l1', type: 'leave', memberId: 'p1' });
   assert.equal(room.snapshot().hostId, 'p2');
 
   // p2 sai -> sala fica vazia e fecha após emptyCloseMs (10s)
-  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'l2', type: 'leave', memberId: 'p2' });
+  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'req-l2', type: 'leave', memberId: 'p2' });
   clock += 10_500;
   dir.tickAll();
   assert.equal(dir.getRoom('DUEL1'), null, 'Sala vazia deve encerrar e sair do diretório');

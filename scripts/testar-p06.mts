@@ -23,8 +23,8 @@ teste('P06 Fases countdown->playing->results e compra autoritativa sem cobrança
   let clock = 10_000;
   const room = authMod.createRoomAuthority({ roomCode: 'MATCH1', roomName: 'Arena P06', maxPlayers: 8, now: () => clock });
 
-  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'j1', type: 'join', memberId: 'h1', codename: 'Host' });
-  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'j2', type: 'join', memberId: 'c2', codename: 'Guest' });
+  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'req-j1', type: 'join', memberId: 'h1', codename: 'Host' });
+  room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'req-j2', type: 'join', memberId: 'c2', codename: 'Guest' });
 
   const started = room.handle({
     protocolVersion: protoMod.PROTOCOL_VERSION,
@@ -112,7 +112,7 @@ teste('P06 Carga e convergência com 2, 8 e 16 clientes sob eventos concorrentes
       reconcilers.push(syncMod.createClientReconciler());
     }
 
-    room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'go', type: 'start_match', memberId: 'u-1', durationSec: 120 });
+    room.handle({ protocolVersion: protoMod.PROTOCOL_VERSION, requestId: 'req-go', type: 'start_match', memberId: 'u-1', durationSec: 120 });
 
     // Cada cliente registra uma eliminação válida no adversário seguinte
     for (let i = 1; i <= count; i++) {

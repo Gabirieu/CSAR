@@ -16,7 +16,11 @@
     "test:p01": "node scripts/testar-dist.mjs",
     "test:ts1": "node scripts/testar-ts1.mts",
     "test:p03": "node scripts/testar-p03.mts",
-    "test:p04": "node scripts/testar-p04.mts"
+    "test:p04": "node scripts/testar-p04.mts",
+    "test:p05": "node scripts/testar-p05.mts",
+    "test:p06": "node scripts/testar-p06.mts",
+    "test:p09": "node scripts/testar-p09.mts",
+    "test:all": "npm run typecheck && npm run build && npm run test:dist && npm run test:p01 && npm run test:ts1 && npm run test:p03 && npm run test:p04 && npm run test:p05 && npm run test:p06 && npm run test:p09"
   },
   "fgdIniciador": {
     "servicos": [

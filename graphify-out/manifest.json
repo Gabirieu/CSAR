@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798773956.6919272,
-    "seen": 1798774026.881739,
-    "ast_hash": "1b5320b40382e3e838eff383d6b199f7",
+    "mtime": 1798781307.6290865,
+    "seen": 1798781880.4861596,
+    "ast_hash": "9d761f4642ba9950bedb9e66f4f9bac6",
     "semantic_hash": ""
   },
   "scripts/dev.mjs": {
@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1798773956.7231107,
-    "seen": 1798774026.8817666,
-    "ast_hash": "db688beca3d3a798bf2714f32b86118c",
+    "mtime": 1798781354.6565442,
+    "seen": 1798781880.486193,
+    "ast_hash": "f01d09c9f7b907b8fda5ad62a13e3503",
     "semantic_hash": ""
   },
   "docs/ARMAS-3D.md": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "docs/CHANGELOG.md": {
-    "mtime": 1798776450.7894568,
-    "seen": 1798776477.6536992,
-    "ast_hash": "70638450af5ca4d3ffb0c1fd87f5213b",
+    "mtime": 1798781819.448385,
+    "seen": 1798781880.4862113,
+    "ast_hash": "bcc3142d6ae353da7d45f42d84263947",
     "semantic_hash": ""
   },
   "docs/DEPLOY.md": {
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "docs/TESTES.md": {
-    "mtime": 1798776655.6789062,
-    "seen": 1798776713.7101068,
-    "ast_hash": "d64508f34c3a21d45eaf13841398f6c9",
+    "mtime": 1798781819.4124312,
+    "seen": 1798781880.4862342,
+    "ast_hash": "6e9f58072f6cd1aefc3ba8779397d6d5",
     "semantic_hash": ""
   },
   "old/README.md": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "client/index.html": {
-    "mtime": 1798769527.2838688,
-    "seen": 1798773797.2505875,
-    "ast_hash": "36fcf3f5a6fcf14045ee8a7fdbfd2469",
+    "mtime": 1798781258.8784218,
+    "seen": 1798781880.4861968,
+    "ast_hash": "c30c778ff7047e5e74adcda553d3205c",
     "semantic_hash": ""
   },
   "client/assets/backgrounds/csar-hangar-desktop.webp": {
@@ -660,15 +660,15 @@
     "semantic_hash": ""
   },
   "client/src/multiplayer/protocol.ts": {
-    "mtime": 1798773897.7695787,
-    "seen": 1798774026.8817136,
-    "ast_hash": "29137b7883822666c6aaeda99076a003",
+    "mtime": 1798780974.1524613,
+    "seen": 1798781880.4861324,
+    "ast_hash": "0e83454fbba0484930492c61715af933",
     "semantic_hash": ""
   },
   "client/src/multiplayer/room-authority.ts": {
-    "mtime": 1798773984.3594675,
-    "seen": 1798774026.8817163,
-    "ast_hash": "a37b6e8f8cf5e2ae54944901e5e365b3",
+    "mtime": 1798780974.244349,
+    "seen": 1798781880.4861343,
+    "ast_hash": "2fbacca9629d3f1f2661accc94944436",
     "semantic_hash": ""
   },
   "scripts/mqtt-monitor.d.mts": {
@@ -693,6 +693,48 @@
     "mtime": 1798776450.3499653,
     "seen": 1798776477.6537175,
     "ast_hash": "4ac89955cb75455a41e85778d22c9bc7",
+    "semantic_hash": ""
+  },
+  "client/src/multiplayer/client-sync.ts": {
+    "mtime": 1798780974.5131967,
+    "seen": 1798781880.4861274,
+    "ast_hash": "62dc52c4d7d09520ecdb7e40dda9c064",
+    "semantic_hash": ""
+  },
+  "client/src/multiplayer/directory.ts": {
+    "mtime": 1798780974.4346166,
+    "seen": 1798781880.48613,
+    "ast_hash": "1ca02ea64b5cb71cf079b6bc57bf2320",
+    "semantic_hash": ""
+  },
+  "client/src/runtime/perf-profile.ts": {
+    "mtime": 1798781258.9537778,
+    "seen": 1798781880.4861364,
+    "ast_hash": "ac1ed1e7331e4e6cda4946a7637c16a2",
+    "semantic_hash": ""
+  },
+  "client/src/runtime/telemetry.ts": {
+    "mtime": 1798781258.9889092,
+    "seen": 1798781880.486138,
+    "ast_hash": "ad96492364ea0397178bf8edc3d651fb",
+    "semantic_hash": ""
+  },
+  "scripts/testar-p05.mts": {
+    "mtime": 1798781515.7266092,
+    "seen": 1798781880.486183,
+    "ast_hash": "3de89af64bdf030bf659f6c9681196ec",
+    "semantic_hash": ""
+  },
+  "scripts/testar-p06.mts": {
+    "mtime": 1798781515.7788293,
+    "seen": 1798781880.4861846,
+    "ast_hash": "dea13c92388cde2f3c2087f9dc916108",
+    "semantic_hash": ""
+  },
+  "scripts/testar-p09.mts": {
+    "mtime": 1798781715.0379357,
+    "seen": 1798781880.4861865,
+    "ast_hash": "bff7838fb68237a9b971ddf65fdddd76",
     "semantic_hash": ""
   }
 }
