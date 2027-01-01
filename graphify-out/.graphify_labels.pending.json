@@ -1,6 +1,7 @@
 {
   "0": "fgd-iniciar.mts",
   "1": "types.ts",
+  "2": "protocol.ts",
   "3": "Weapon3DEngine",
   "4": "ui.js",
   "5": "game.js",
@@ -9,7 +10,7 @@
   "8": "MonitorSalas",
   "9": "validar.mjs",
   "10": "audio.js",
-  "11": "protocol.ts",
+  "11": "createGameSession",
   "12": "dev.mjs",
   "13": "fgd-tunel.mts",
   "14": "updater.js",
@@ -44,7 +45,7 @@
   "43": "shot-rifle",
   "44": "CSAR — Arquitetura Técnica",
   "45": "CSAR — Guia de Manutenção",
-  "46": "previewInvite",
+  "46": "createRoomDirectory",
   "47": "Documentação Técnica — CSAR",
   "48": "shot-shotgun",
   "49": "shot-smg",
@@ -67,7 +68,11 @@
   "66": "MonitorSalas",
   "67": "Pasta `old/` — Arquivo de Itens Obsoletos",
   "68": "ADR P04 — Autoridade de Sala e Transporte Multiplayer",
+  "69": "createRoomAuthority",
   "70": "perf-profile.ts",
   "71": "client-sync.ts",
-  "73": "telemetry.ts"
+  "72": "MatchPhase",
+  "73": "telemetry.ts",
+  "74": "directory.ts",
+  "75": "CSAR — Changelog"
 }

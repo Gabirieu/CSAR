@@ -256,7 +256,8 @@ window.CSWeapons = {
     price: 1900,
     file: 'assets/models/weapons/shotguns/r870.glb',
     auto: false,
-    fireRateMs: 760,
+    fireRateMs: 920,
+    fireCycleMs: 880,
     damage: 88,
     headshotDamage: 100,
     magSize: 6,
@@ -266,7 +267,7 @@ window.CSWeapons = {
     sound: 'shotgun',
     shake: 0.028,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 15], reload: [43, 94], holster: [96, 113], draw: [113, 134], idle: [139, 157] },
+    subclips: { fps: 30, fire: [0, 42], reload: [43, 94], holster: [96, 113], draw: [113, 134], idle: [139, 157] },
     transform: { scale: 1.36, pos: [0.18, -0.11, -0.53], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'escopeta-patrulha': {
@@ -278,7 +279,8 @@ window.CSWeapons = {
     price: 1850,
     file: 'assets/models/weapons/shotguns/m500.glb',
     auto: false,
-    fireRateMs: 780,
+    fireRateMs: 860,
+    fireCycleMs: 820,
     damage: 86,
     headshotDamage: 100,
     magSize: 6,
@@ -288,7 +290,7 @@ window.CSWeapons = {
     sound: 'shotgun',
     shake: 0.027,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 24], reload: [26, 73], holster: [73, 82], draw: [82, 99], idle: [99, 111] },
+    subclips: { fps: 30, fire: [0, 26], reload: [27, 73], holster: [73, 82], draw: [82, 99], idle: [99, 111] },
     transform: { scale: 1.24, pos: [0.18, -0.24, -0.66], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'escopeta-vigia': {
@@ -300,7 +302,8 @@ window.CSWeapons = {
     price: 2150,
     file: 'assets/models/weapons/shotguns/spas12.glb',
     auto: false,
-    fireRateMs: 700,
+    fireRateMs: 860,
+    fireCycleMs: 820,
     damage: 90,
     headshotDamage: 100,
     magSize: 8,
@@ -310,7 +313,7 @@ window.CSWeapons = {
     sound: 'shotgun',
     shake: 0.028,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 18], reload: [34, 90], holster: [90, 101], draw: [101, 125], idle: [125, 137] },
+    subclips: { fps: 30, fire: [0, 33], reload: [34, 90], holster: [90, 101], draw: [101, 125], idle: [125, 137] },
     transform: { scale: 1.30, pos: [0.18, -0.19, -0.56], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'cano-curto': {
@@ -327,12 +330,12 @@ window.CSWeapons = {
     headshotDamage: 100,
     magSize: 2,
     maxReserve: 24,
-    reloadMs: 1950,
+    reloadMs: 2250,
     scope: false,
     sound: 'shotgun',
     shake: 0.030,
     muzzleOffset: [0.0, 0.06, -0.48],
-    subclips: { fps: 30, fire: [0, 14], reload: [14, 106], reloadEmpty: [106, 195], holster: [195, 204], draw: [204, 220], idle: [239, 251] },
+    subclips: { fps: 30, fire: [0, 14], reload: [15, 104], reloadEmpty: [106, 194], holster: [195, 204], draw: [204, 220], idle: [239, 251] },
     transform: { scale: 1.24, pos: [0.19, -0.14, -0.52], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'cano-curto-dupla': {

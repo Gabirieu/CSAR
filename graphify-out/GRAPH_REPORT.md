@@ -1,23 +1,24 @@
 # Graph Report - CSAR  (2027-01-01)
 
 ## Corpus Check
-- 66 files · ~108,384 words
+- 66 files · ~108,546 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 54 file(s) not represented in the graph (top: .glb 39, .bat 5, .css 5)
+- Unclassified: 55 file(s) not represented in the graph (top: .glb 39, .bat 5, .css 5)
 
 ## Summary
-- 950 nodes · 1515 edges · 71 communities (66 shown, 5 thin omitted)
+- 951 nodes · 1517 edges · 76 communities (71 shown, 5 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ee5513ae`
+- Built from commit: `13adf837`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - fgd-iniciar.mts
 - types.ts
+- protocol.ts
 - Weapon3DEngine
 - ui.js
 - game.js
@@ -26,7 +27,7 @@
 - MonitorSalas
 - validar.mjs
 - audio.js
-- protocol.ts
+- createGameSession
 - dev.mjs
 - fgd-tunel.mts
 - updater.js
@@ -61,7 +62,7 @@
 - shot-rifle
 - CSAR — Arquitetura Técnica
 - CSAR — Guia de Manutenção
-- previewInvite
+- createRoomDirectory
 - Documentação Técnica — CSAR
 - shot-shotgun
 - shot-smg
@@ -81,9 +82,13 @@
 - MonitorSalas
 - Pasta `old/` — Arquivo de Itens Obsoletos
 - ADR P04 — Autoridade de Sala e Transporte Multiplayer
+- createRoomAuthority
 - perf-profile.ts
 - client-sync.ts
+- MatchPhase
 - telemetry.ts
+- directory.ts
+- CSAR — Changelog
 
 ## God Nodes (most connected - your core abstractions)
 1. `Weapon3DEngine` - 46 edges
@@ -112,7 +117,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (71 total, 5 thin omitted)
+## Communities (76 total, 5 thin omitted)
 
 ### Community 0 - "fgd-iniciar.mts"
 Cohesion: 0.06
@@ -121,6 +126,10 @@ Nodes (51): ABAS, acharNpm(), Ajuste, ajusteDoProjeto(), ambar, arvoreDe(), caix
 ### Community 1 - "types.ts"
 Cohesion: 0.07
 Nodes (32): AUDIO_CATALOG, AUDIO_EFFECT_IDS, compareVariantFiles(), g, INDEXED_VARIANT_EFFECTS, normalizePath(), validateAudioManifest(), ARMOR_ABSORB (+24 more)
+
+### Community 2 - "protocol.ts"
+Cohesion: 0.24
+Nodes (11): ClientCommand, CommandReply, MAX_COMMAND_BYTES, MAX_ROOM_PLAYERS, MemberRole, MemberState, PROTOCOL_VERSION, ProtocolErrorCode (+3 more)
 
 ### Community 3 - "Weapon3DEngine"
 Cohesion: 0.07
@@ -152,11 +161,11 @@ Nodes (17): args, audioManPath, audioRelFiles, clientDir, cspHeaders, cspNetlify
 
 ### Community 10 - "audio.js"
 Cohesion: 0.10
-Nodes (37): cancelReloadSound(), canUseAudio(), init(), loadBuffer(), markUnlocked(), noiseBuf(), outNode(), playBuy() (+29 more)
+Nodes (38): cancelReloadSound(), canUseAudio(), computeShotOnsetSec(), init(), loadBuffer(), markUnlocked(), noiseBuf(), outNode() (+30 more)
 
-### Community 11 - "protocol.ts"
-Cohesion: 0.06
-Nodes (47): MatchPhase, createRoomDirectory(), createRoom(), getRoom(), normalizeCode(), CreateRoomInput, InvitePreview, RoomAuthorityInstance (+39 more)
+### Community 11 - "createGameSession"
+Cohesion: 0.19
+Nodes (11): Clock, createGameSession(), clearTimer(), isCurrent(), releaseResources(), restart(), runGuarded(), setPhase() (+3 more)
 
 ### Community 12 - "dev.mjs"
 Cohesion: 0.22
@@ -294,9 +303,9 @@ Nodes (5): 1. Visão Geral, 2. Estrutura de Diretórios, 3. Módulos TypeScript 
 Cohesion: 0.67
 Nodes (3): 1. Fluxo Diário de Desenvolvimento (Windows), 2. Adicionando Novas Armas ou Áudios, CSAR — Guia de Manutenção
 
-### Community 46 - "previewInvite"
-Cohesion: 0.22
-Nodes (8): previewInvite(), CSAR — Changelog, v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`, v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados, v3.9 (31/12/2026) — Profissionalização Integral, Segurança e Homologação, 1. Como Executar Localmente, 2. Matriz Atual de Verificação, CSAR — Evidências e Matriz de Testes
+### Community 46 - "createRoomDirectory"
+Cohesion: 0.21
+Nodes (8): createRoomDirectory(), createRoom(), getRoom(), normalizeCode(), previewInvite(), 1. Como Executar Localmente, 2. Matriz Atual de Verificação, CSAR — Evidências e Matriz de Testes
 
 ### Community 47 - "Documentação Técnica — CSAR"
 Cohesion: 0.40
@@ -366,6 +375,10 @@ Nodes (3): Pasta `old/` — Arquivo de Itens Obsoletos, Regra de Uso, Reorganiza
 Cohesion: 0.40
 Nodes (5): ADR P04 — Autoridade de Sala e Transporte Multiplayer, Critérios de decisão pendentes do proprietário, Opções avaliadas, Problema (Achados A01, A02, A03, A05, A07), Recomendação técnica (para homologação)
 
+### Community 69 - "createRoomAuthority"
+Cohesion: 0.33
+Nodes (11): sanitizeCodename(), validateClientCommand(), createRoomAuthority(), chooseBalancedTeam(), electHostId(), expireStaleMembers(), fail(), handle() (+3 more)
+
 ### Community 70 - "perf-profile.ts"
 Cohesion: 0.14
 Nodes (15): ArCapability, ArMode, createAdaptiveQualityController(), forceFallback2D(), getBudget(), recordFrameMs(), createBoundedResourceCache(), clear() (+7 more)
@@ -374,9 +387,21 @@ Nodes (15): ArCapability, ArMode, createAdaptiveQualityController(), forceFallba
 Cohesion: 0.15
 Nodes (7): createClientReconciler(), createRttEstimator(), completePong(), stats(), PendingIntent, ReconcileResult, RttStats
 
+### Community 72 - "MatchPhase"
+Cohesion: 0.47
+Nodes (5): MatchPhase, SessionEvents, SessionMode, SessionSnapshot, SYSTEM_CLOCK
+
 ### Community 73 - "telemetry.ts"
 Cohesion: 0.33
 Nodes (4): createTelemetryCollector(), sanitizeLogPayload(), sanitizeLogString(), TelemetrySummary
+
+### Community 74 - "directory.ts"
+Cohesion: 0.40
+Nodes (5): CreateRoomInput, InvitePreview, RoomAuthorityInstance, PublicDirectoryEntry, RoomOptions
+
+### Community 75 - "CSAR — Changelog"
+Cohesion: 0.50
+Nodes (4): CSAR — Changelog, v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`, v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados, v3.9 (31/12/2026) — Profissionalização Integral, Segurança e Homologação
 
 ## Knowledge Gaps
 - **5 isolated node(s):** `./tsconfig.base.json`, `./tsconfig.base.json`, `./tsconfig.base.json`, `@types/node`, `typescript`
@@ -386,7 +411,7 @@ Nodes (4): createTelemetryCollector(), sanitizeLogPayload(), sanitizeLogString()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `previewInvite()` connect `previewInvite` to `protocol.ts`?**
+- **Why does `previewInvite()` connect `createRoomDirectory` to `CSAR — Changelog`?**
   _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `createRoomAuthority()` (e.g. with `directoryEntry()` and `expireStaleMembers()`) actually correct?**
   _`createRoomAuthority()` has 5 INFERRED edges - model-reasoned connections that need verification._
@@ -394,9 +419,9 @@ _Questions this graph is uniquely positioned to answer:_
   _5 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `fgd-iniciar.mts` be split into smaller, more focused modules?**
   _Cohesion score 0.061122538936232734 - nodes in this community are weakly interconnected._
-- **Why does `createRoomDirectory()` connect `protocol.ts` to `previewInvite`?**
+- **Why does `createRoomDirectory()` connect `createRoomDirectory` to `directory.ts`, `createRoomAuthority`?**
   _High betweenness centrality (0.080) - this node is a cross-community bridge._
 - **Should `types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07179487179487179 - nodes in this community are weakly interconnected._
-- **Why does `CSAR — Changelog` connect `previewInvite` to `docs/README.md`?**
+- **Why does `CSAR — Changelog` connect `CSAR — Changelog` to `docs/README.md`?**
   _High betweenness centrality (0.049) - this node is a cross-community bridge._

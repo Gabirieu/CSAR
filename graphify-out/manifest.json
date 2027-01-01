@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "client/js/audio.js": {
-    "mtime": 1798772232.161323,
-    "seen": 1798773797.2504525,
-    "ast_hash": "014fda9df308d5567d586ce54e1a4389",
+    "mtime": 1798785316.423555,
+    "seen": 1798785399.0074637,
+    "ast_hash": "d96d09888c36a605bc1fc4cce36bc236",
     "semantic_hash": ""
   },
   "client/js/combat.js": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "client/js/weapons.js": {
-    "mtime": 1798780152.8402987,
-    "seen": 1798780251.9765804,
-    "ast_hash": "2a40fe4e7596ef14f1ed844dfc9311c1",
+    "mtime": 1798785316.4950814,
+    "seen": 1798785399.0074868,
+    "ast_hash": "1ca73c5836345816bfa0dd67a6d0826d",
     "semantic_hash": ""
   },
   "client/manifest.json": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "client/assets/audio/weapons/shotguns/shotgun_shot.mp3": {
-    "mtime": 1798755072.148593,
-    "seen": 1798773797.2507787,
-    "ast_hash": "59d99e102093e29082e36b0df17a2b26",
+    "mtime": 1798785316.2322907,
+    "seen": 1798785399.0076945,
+    "ast_hash": "1ea8d2a32f24a9ac43ad0d3fdf384147",
     "semantic_hash": ""
   },
   "client/assets/audio/weapons/smgs/smg_reload-r2.mp3": {
@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "client/assets/audio/weapons/snipers/sniper_shot.mp3": {
-    "mtime": 1798755072.6321635,
-    "seen": 1798773797.2507908,
-    "ast_hash": "72fcedd4f3348da769ef84d8bbaf5bd5",
+    "mtime": 1798785316.1487179,
+    "seen": 1798785399.0077028,
+    "ast_hash": "bf087259bfbca0989662341c91d8db57",
     "semantic_hash": ""
   },
   "client/src/multiplayer/protocol.ts": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/ADR-P04-AUTORIDADE.md": {
-    "mtime": 1798773897.7114148,
-    "seen": 1798774026.8817725,
-    "ast_hash": "56c392328578f3c095e9a22177a86afb",
+    "mtime": 1798783875.8212335,
+    "seen": 1798785399.0075736,
+    "ast_hash": "32ea8037ba07b9ba9523cc96a6b7a418",
     "semantic_hash": ""
   },
   "docs/README.md": {

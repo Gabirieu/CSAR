@@ -38,7 +38,30 @@ window.CSAudio = (() => {
   };
 
   const bufferCache = new Map();
+  const onsetCache = new Map();
   const loadingMap = new Map();
+
+  // Detecta o ponto exato do impacto no AudioBuffer decodificado (elimina padding de encoder MP3 em todos os navegadores)
+  function computeShotOnsetSec(buf) {
+    try {
+      const ch = buf.getChannelData(0);
+      const sr = buf.sampleRate || 44100;
+      const scanLen = Math.min(ch.length, Math.floor(sr * 0.35));
+      let peak = 0;
+      for (let i = 0; i < scanLen; i++) {
+        const a = Math.abs(ch[i]);
+        if (a > peak) peak = a;
+      }
+      if (peak < 0.02) return 0;
+      const thresh = peak * 0.28;
+      for (let i = 0; i < scanLen; i++) {
+        if (Math.abs(ch[i]) >= thresh) {
+          return Math.max(0, (i / sr) - 0.002);
+        }
+      }
+    } catch { /* noop */ }
+    return 0;
+  }
   let ambienceSrc = null;
   let ambienceGain = null;
   let ambienceWantPlay = false;
@@ -290,7 +313,12 @@ window.CSAudio = (() => {
           g.gain.value = entry.vol || 0.88;
           src.connect(g);
           g.connect(outNode());
-          src.start(0);
+          let offset = onsetCache.get(file);
+          if (offset === undefined) {
+            offset = computeShotOnsetSec(buf);
+            onsetCache.set(file, offset);
+          }
+          src.start(0, offset);
           return;
         } catch { /* fallback abaixo */ }
       }
