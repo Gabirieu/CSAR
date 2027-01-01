@@ -8,6 +8,7 @@
   display: none;
   background: #000;
   overflow: hidden;
+  touch-action: none; /* arrastar para olhar 360° sem o navegador interceptar o gesto */
 }
 
 #camera-video, #sim-bg {

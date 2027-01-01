@@ -646,28 +646,26 @@
     clearTimeout(bloomTimer);
     bloomTimer = setTimeout(() => crosshairEl.classList.remove('bloom'), 70);
 
-    // No Modo Solo, prioriza Raycast 3D real nos inimigos (monster.glb) na cena
-    if (state.mode === 'solo' && window.CSWeapon3D?.raycastSoloShot) {
-      const hit3d = window.CSWeapon3D.raycastSoloShot(w.damage, w.headshotDamage);
-      if (hit3d.hit) {
-        state.lastHitSentTime = now;
-        const isHS = hit3d.isHeadshot;
-        CSAudio.playHit(isHS);
-        hitmarkerEl.classList.toggle('headshot', isHS);
-        hitmarkerEl.classList.add('show');
-        setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
-        const variant = isHS ? 'headshot' : (hit3d.remainingHp > 50 ? 'shield' : 'body');
-        spawnDamagePopup(isHS ? `${hit3d.damage}!` : `${hit3d.damage}`, variant);
-        if (hit3d.eliminated) {
-          state.kills++;
-          state.money += isHS ? 650 : 500;
-          state.players[state.playerId].kills = state.kills;
-          addKillFeed(state.playerName, 'MONSTRO', w.shortName, isHS);
-          spawnDamagePopup(isHS ? 'HEADSHOT +$650' : 'ELIMINADO +$500', 'elim');
-          updateHUD();
-        }
-        return;
+    // Modo Solo: acerto 3D real contra os monstros (nunca cai no alvo da IA de câmera)
+    if (state.mode === 'solo') {
+      const hit3d = window.CSWeapon3D?.raycastSoloShot?.(w.damage, w.headshotDamage) || { hit: false };
+      if (!hit3d.hit) return;
+      state.lastHitSentTime = now;
+      const isHS = hit3d.isHeadshot;
+      CSAudio.playHit(isHS);
+      hitmarkerEl.classList.toggle('headshot', isHS);
+      hitmarkerEl.classList.add('show');
+      setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
+      spawnDamagePopup(isHS ? `${hit3d.damage}!` : `${hit3d.damage}`, isHS ? 'headshot' : (hit3d.remainingHp > 50 ? 'shield' : 'body'));
+      if (hit3d.eliminated) {
+        state.kills++;
+        state.money += isHS ? 650 : 500;
+        state.players[state.playerId].kills = state.kills;
+        addKillFeed(state.playerName, 'MONSTRO', w.shortName, isHS);
+        spawnDamagePopup(isHS ? 'HEADSHOT +$650' : 'ELIMINADO +$500', 'elim');
+        updateHUD();
       }
+      return;
     }
 
     if (state.targetLocked && (now - state.lastHitSentTime >= 160)) {
@@ -680,34 +678,18 @@
       hitmarkerEl.classList.add('show');
       setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
 
-      if (state.mode === 'solo') {
-        const res = CSCombat.applySoloTargetHit(state.lockedTargetId, dmg, isHS);
-        const variant = isHS ? 'headshot' : (res.remainingHp > 50 ? 'shield' : 'body');
-        spawnDamagePopup(isHS ? `${dmg}!` : `${dmg}`, variant);
-        if (res.eliminated) {
-          state.kills++;
-          state.money += 500;
-          state.players[state.playerId].kills = state.kills;
-          addKillFeed(state.playerName, 'ALVO', w.shortName, isHS);
-          spawnDamagePopup(isHS ? 'HEADSHOT +$500' : 'ELIMINADO +$500', 'elim');
-          updateHUD();
-        }
-      } else {
-        CSMultiplayer.send({
-          type: 'HIT',
-          shooterId: state.playerId,
-          shooterName: state.playerName,
-          weapon: w.shortName,
-          category: w.category,
-          damage: dmg,
-          headshot: isHS
-        });
-        const variant = isHS ? 'headshot' : (dmg >= 45 ? 'shield' : 'body');
-        spawnDamagePopup(isHS ? `${dmg}!` : `${dmg}`, variant);
-      }
+      CSMultiplayer.send({
+        type: 'HIT',
+        shooterId: state.playerId,
+        shooterName: state.playerName,
+        weapon: w.shortName,
+        category: w.category,
+        damage: dmg,
+        headshot: isHS
+      });
+      spawnDamagePopup(isHS ? `${dmg}!` : `${dmg}`, isHS ? 'headshot' : (dmg >= 45 ? 'shield' : 'body'));
     }
   }
-
   function autoFireLoop() {
     if (!state.isFiring) { autoFireRafId = null; return; }
     if (!state.inGame || state.reloading || state.lockedOut) { stopAutoFire(); return; }
@@ -1057,6 +1039,8 @@
     equipActiveWeapon();
     if (mode === 'solo' && window.CSWeapon3D?.startSoloEnemies) {
       window.CSWeapon3D.startSoloEnemies({
+        isFiring: () => state.isFiring,
+        onSpawnWarning: ({ label, dist }) => showBanner(`PORTAL ${label} · ${Math.round(dist)}m`, '#f97316', 1500),
         onEnemyAttack: ({ damage }) => {
           CSCombat.applyLocalDamage(state, {
             damage,

@@ -73,6 +73,7 @@
   "71": "client-sync.ts",
   "72": "MatchPhase",
   "73": "telemetry.ts",
-  "74": "directory.ts",
-  "75": "CSAR — Changelog"
+  "74": "createRttEstimator",
+  "75": "CSAR — Evidências e Matriz de Testes",
+  "76": "SoloWorld"
 }

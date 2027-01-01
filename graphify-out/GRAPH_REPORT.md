@@ -1,17 +1,17 @@
 # Graph Report - CSAR  (2027-01-01)
 
 ## Corpus Check
-- 66 files · ~108,546 words
+- 69 files · ~111,320 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 55 file(s) not represented in the graph (top: .glb 39, .bat 5, .css 5)
 
 ## Summary
-- 951 nodes · 1517 edges · 76 communities (71 shown, 5 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.87)
+- 1002 nodes · 1661 edges · 77 communities (72 shown, 5 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 79 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `13adf837`
+- Built from commit: `1b022373`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -87,22 +87,25 @@
 - client-sync.ts
 - MatchPhase
 - telemetry.ts
-- directory.ts
-- CSAR — Changelog
+- createRttEstimator
+- CSAR — Evidências e Matriz de Testes
+- SoloWorld
 
 ## God Nodes (most connected - your core abstractions)
-1. `Weapon3DEngine` - 46 edges
-2. `Iniciador` - 30 edges
-3. `catalog` - 25 edges
-4. `playSample()` - 15 edges
-5. `createRoomAuthority()` - 15 edges
-6. `scripts` - 14 edges
-7. `triggerShot()` - 13 edges
-8. `initSettingsBindings()` - 13 edges
-9. `start()` - 13 edges
-10. `createGameSession()` - 13 edges
+1. `SoloWorld` - 35 edges
+2. `Weapon3DEngine` - 32 edges
+3. `Iniciador` - 30 edges
+4. `catalog` - 25 edges
+5. `playSample()` - 15 edges
+6. `createRoomAuthority()` - 15 edges
+7. `scripts` - 15 edges
+8. `triggerShot()` - 13 edges
+9. `initSettingsBindings()` - 13 edges
+10. `start()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `v3.25 (01/01/2027) — Homologação Final P11, Mundo AR 360°, Áudio 0 ms e Shotguns Pump-Action` --references--> `computeShotOnsetSec()`  [INFERRED]
+  docs/CHANGELOG.md → client/js/audio.js
 - `Verificação registrada em `dist/` (PCM + cache frio e quente)` --references--> `warmCoreSfx()`  [INFERRED]
   docs/AUDIO.md → client/js/audio.js
 - `1.1 Segurança do DOM e Anti-XSS` --references--> `addKillFeed()`  [INFERRED]
@@ -111,13 +114,11 @@
   docs/PERFORMANCE.md → client/js/game.js
 - `1.1 Segurança do DOM e Anti-XSS` --references--> `startRoomsBrowser()`  [INFERRED]
   docs/SEGURANCA.md → client/js/game.js
-- `1.1 Segurança do DOM e Anti-XSS` --references--> `renderScoreboard()`  [INFERRED]
-  docs/SEGURANCA.md → client/js/ui.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (76 total, 5 thin omitted)
+## Communities (77 total, 5 thin omitted)
 
 ### Community 0 - "fgd-iniciar.mts"
 Cohesion: 0.06
@@ -128,11 +129,11 @@ Cohesion: 0.07
 Nodes (32): AUDIO_CATALOG, AUDIO_EFFECT_IDS, compareVariantFiles(), g, INDEXED_VARIANT_EFFECTS, normalizePath(), validateAudioManifest(), ARMOR_ABSORB (+24 more)
 
 ### Community 2 - "protocol.ts"
-Cohesion: 0.24
-Nodes (11): ClientCommand, CommandReply, MAX_COMMAND_BYTES, MAX_ROOM_PLAYERS, MemberRole, MemberState, PROTOCOL_VERSION, ProtocolErrorCode (+3 more)
+Cohesion: 0.18
+Nodes (15): CreateRoomInput, InvitePreview, RoomAuthorityInstance, ClientCommand, CommandReply, MAX_COMMAND_BYTES, MAX_ROOM_PLAYERS, MemberRole (+7 more)
 
 ### Community 3 - "Weapon3DEngine"
-Cohesion: 0.07
+Cohesion: 0.09
 Nodes (7): createMuzzleTexture(), createPortalTexture(), Weapon3DEngine, 1. Catálogo v1 de referência, 2. Os 5 Estados Padronizados de Animação, 3. Saneamento e Preview 360° na Loja, Catálogo de Armas 3D e Pipeline de Animações — CSAR
 
 ### Community 4 - "ui.js"
@@ -149,10 +150,10 @@ Nodes (23): agora, arquivosPublicos, ausentes, build, clientDir, cssDist, cssSrc
 
 ### Community 7 - "package.json"
 Cohesion: 0.06
-Nodes (30): description, devDependencies, @types/node, typescript, engines, node, fgdIniciador, abrir (+22 more)
+Nodes (31): description, devDependencies, @types/node, typescript, engines, node, fgdIniciador, abrir (+23 more)
 
 ### Community 8 - "MonitorSalas"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (7): BROKERS, encRemLen(), encStr(), MonitorSalas, PKT_PINGREQ, pktConnect(), pktSubscribe()
 
 ### Community 9 - "validar.mjs"
@@ -168,8 +169,8 @@ Cohesion: 0.19
 Nodes (11): Clock, createGameSession(), clearTimer(), isCurrent(), releaseResources(), restart(), runGuarded(), setPhase() (+3 more)
 
 ### Community 12 - "dev.mjs"
-Cohesion: 0.22
-Nodes (6): diz(), iniciadoEm, MIME, repoRaiz, resumoAssets, server
+Cohesion: 0.14
+Nodes (8): diz(), iniciadoEm, MIME, repoRaiz, resumoAssets, server, manifestReal, raiz
 
 ### Community 13 - "fgd-tunel.mts"
 Cohesion: 0.22
@@ -216,12 +217,12 @@ Cohesion: 0.20
 Nodes (9): compilerOptions, forceConsistentCasingInFileNames, isolatedModules, noFallthroughCasesInSwitch, noImplicitOverride, noUncheckedIndexedAccess, skipLibCheck, strict (+1 more)
 
 ### Community 24 - "combat.js"
-Cohesion: 0.36
+Cohesion: 0.43
 Nodes (6): applyLocalDamage(), claimElimination(), completeRespawn(), computeDamage(), makeElimId(), showDeathScreen()
 
 ### Community 25 - "testar-dist.mjs"
-Cohesion: 0.20
-Nodes (6): distOrigem, raiz, rodarValidar(), testarCenario(), manifestReal, raiz
+Cohesion: 0.22
+Nodes (5): distOrigem, raiz, rodarValidar(), testarCenario(), raiz
 
 ### Community 26 - "catalog"
 Cohesion: 0.33
@@ -304,8 +305,8 @@ Cohesion: 0.67
 Nodes (3): 1. Fluxo Diário de Desenvolvimento (Windows), 2. Adicionando Novas Armas ou Áudios, CSAR — Guia de Manutenção
 
 ### Community 46 - "createRoomDirectory"
-Cohesion: 0.21
-Nodes (8): createRoomDirectory(), createRoom(), getRoom(), normalizeCode(), previewInvite(), 1. Como Executar Localmente, 2. Matriz Atual de Verificação, CSAR — Evidências e Matriz de Testes
+Cohesion: 0.19
+Nodes (10): createRoomDirectory(), createRoom(), getRoom(), normalizeCode(), previewInvite(), CSAR — Changelog, v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`, v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados (+2 more)
 
 ### Community 47 - "Documentação Técnica — CSAR"
 Cohesion: 0.40
@@ -384,8 +385,8 @@ Cohesion: 0.14
 Nodes (15): ArCapability, ArMode, createAdaptiveQualityController(), forceFallback2D(), getBudget(), recordFrameMs(), createBoundedResourceCache(), clear() (+7 more)
 
 ### Community 71 - "client-sync.ts"
-Cohesion: 0.15
-Nodes (7): createClientReconciler(), createRttEstimator(), completePong(), stats(), PendingIntent, ReconcileResult, RttStats
+Cohesion: 0.18
+Nodes (5): createClientReconciler(), PendingIntent, ReconcileResult, RttStats, RoomSnapshot
 
 ### Community 72 - "MatchPhase"
 Cohesion: 0.47
@@ -395,33 +396,37 @@ Nodes (5): MatchPhase, SessionEvents, SessionMode, SessionSnapshot, SYSTEM_CLOCK
 Cohesion: 0.33
 Nodes (4): createTelemetryCollector(), sanitizeLogPayload(), sanitizeLogString(), TelemetrySummary
 
-### Community 74 - "directory.ts"
-Cohesion: 0.40
-Nodes (5): CreateRoomInput, InvitePreview, RoomAuthorityInstance, PublicDirectoryEntry, RoomOptions
+### Community 74 - "createRttEstimator"
+Cohesion: 0.67
+Nodes (3): createRttEstimator(), completePong(), stats()
 
-### Community 75 - "CSAR — Changelog"
+### Community 75 - "CSAR — Evidências e Matriz de Testes"
 Cohesion: 0.50
-Nodes (4): CSAR — Changelog, v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`, v3.21 (01/01/2027) — P05–P09, Solo 3D com Portal/Clipping, Recarga Dupla e Scopes Dedicados, v3.9 (31/12/2026) — Profissionalização Integral, Segurança e Homologação
+Nodes (3): 1. Como Executar Localmente, 2. Matriz Atual de Verificação, CSAR — Evidências e Matriz de Testes
+
+### Community 76 - "SoloWorld"
+Cohesion: 0.09
+Nodes (26): approachAngle(), assignSurroundSlots(), ATTACK_RADIUS, bearingLabel(), bodySpheres(), clamp(), createStepDetector(), deviceToHeadingPitch() (+18 more)
 
 ## Knowledge Gaps
 - **5 isolated node(s):** `./tsconfig.base.json`, `./tsconfig.base.json`, `./tsconfig.base.json`, `@types/node`, `typescript`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 456 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 458 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `previewInvite()` connect `createRoomDirectory` to `CSAR — Changelog`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
-- **Are the 5 inferred relationships involving `createRoomAuthority()` (e.g. with `directoryEntry()` and `expireStaleMembers()`) actually correct?**
-  _`createRoomAuthority()` has 5 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `Catálogo de Armas 3D e Pipeline de Animações — CSAR` connect `Weapon3DEngine` to `docs/README.md`?**
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
 - **What connects `./tsconfig.base.json`, `./tsconfig.base.json`, `./tsconfig.base.json` to the rest of the system?**
   _5 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `fgd-iniciar.mts` be split into smaller, more focused modules?**
-  _Cohesion score 0.061122538936232734 - nodes in this community are weakly interconnected._
-- **Why does `createRoomDirectory()` connect `createRoomDirectory` to `directory.ts`, `createRoomAuthority`?**
-  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+  _Cohesion score 0.060240963855421686 - nodes in this community are weakly interconnected._
+- **Why does `previewInvite()` connect `createRoomDirectory` to `CSAR — Evidências e Matriz de Testes`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07179487179487179 - nodes in this community are weakly interconnected._
-- **Why does `CSAR — Changelog` connect `CSAR — Changelog` to `docs/README.md`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Should `Weapon3DEngine` be split into smaller, more focused modules?**
+  _Cohesion score 0.08906882591093117 - nodes in this community are weakly interconnected._
+- **Should `ui.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.0928030303030303 - nodes in this community are weakly interconnected._

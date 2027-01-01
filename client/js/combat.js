@@ -11,12 +11,10 @@ window.CSCombat = (() => {
   };
 
   const processedElims = new Set();
-  const soloTargetHp = new Map();
   let respawnTimerId = null;
 
   function resetMatchState() {
     processedElims.clear();
-    soloTargetHp.clear();
     if (respawnTimerId) {
       clearInterval(respawnTimerId);
       respawnTimerId = null;
@@ -36,22 +34,6 @@ window.CSCombat = (() => {
     const absorbed = Math.min(armor, Math.round(base * ratio));
     const hpLoss = Math.max(1, base - absorbed);
     return { hpLoss, armorLoss: absorbed };
-  }
-
-  /**
-   * Aplica dano em alvo virtual no Modo Solo com HP real (100 HP por alvo).
-   * Retorna { eliminated, remainingHp }.
-   */
-  function applySoloTargetHit(targetKey, damage, isHeadshot) {
-    const key = String(targetKey ?? '0');
-    const cur = soloTargetHp.has(key) ? soloTargetHp.get(key) : 100;
-    const next = Math.max(0, cur - damage);
-    if (next <= 0 || isHeadshot && damage >= 100) {
-      soloTargetHp.set(key, 100);
-      return { eliminated: true, remainingHp: 0 };
-    }
-    soloTargetHp.set(key, next);
-    return { eliminated: false, remainingHp: next };
   }
 
   /**
@@ -177,7 +159,6 @@ window.CSCombat = (() => {
   return {
     resetMatchState,
     computeDamage,
-    applySoloTargetHit,
     claimElimination,
     makeElimId,
     applyLocalDamage,

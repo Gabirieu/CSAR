@@ -46,6 +46,9 @@ jobs:
       - name: Run P03 deterministic session & Solo arena tests
         run: npm run test:p03
 
+      - name: Run Solo AR 360 math, gyro, surround & hit tests
+        run: npm run test:solo
+
       - name: Run P04 authoritative room (16-client) tests
         run: npm run test:p04
 

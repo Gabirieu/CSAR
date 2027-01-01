@@ -71,6 +71,8 @@ function coletarListaPublica() {
     'js/combat.js',
     'js/vision.js',
     'js/weapon3d.js',
+    'js/solo-math.js',
+    'js/solo-world.js',
     'js/ui.js',
     'js/game.js',
     // Ícones, OG e modelos base

@@ -505,41 +505,51 @@ window.CSVision = (() => {
   }
 
   // Setas direcionais táticas na borda da tela apontando monstros fora do campo de visão 360°
-  function drawSoloThreatArrows(ctx, cw, ch) {
+  // laranja = atacando, ciano = fugindo, amarelo pulsante = portal abrindo (de onde o monstro vai nascer)
+  function drawSoloThreatArrows(ctx, cw, ch, nowSec) {
     const soloPts = window.CSWeapon3D?.getSoloRadarPoints?.() || [];
     if (!soloPts.length) return;
     const cx = cw / 2;
     const cy = ch / 2;
-    const rx = Math.min(cw * 0.42, 340);
-    const ry = Math.min(ch * 0.38, 220);
+    const rx = Math.min(cw * 0.40, 420);
+    const ry = Math.min(ch * 0.36, 230);
+    ctx.font = '700 12px Rajdhani, sans-serif';
+    ctx.textAlign = 'center';
 
     for (const pt of soloPts) {
       if (!pt.offscreen) continue;
       // angle: 0 = frente, +PI/2 = direita, -PI/2 = esquerda, PI = trás
       const dirX = Math.sin(pt.angle);
       const dirY = -Math.cos(pt.angle);
-      const ax = cx + dirX * rx;
-      const ay = cy + dirY * ry;
-      const rot = Math.atan2(dirY, dirX);
+      const pulse = pt.spawning ? 0.65 + 0.35 * Math.sin(nowSec * 9) : 1;
+      const rgb = pt.spawning ? '250, 204, 21' : (pt.fleeing ? '34, 211, 238' : '249, 115, 22');
 
       ctx.save();
-      ctx.translate(ax, ay);
-      ctx.rotate(rot);
-      ctx.fillStyle = pt.fleeing ? 'rgba(34, 211, 238, 0.85)' : 'rgba(249, 115, 22, 0.92)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.translate(cx + dirX * rx, cy + dirY * ry);
+      ctx.globalAlpha = pulse;
+      ctx.save();
+      ctx.rotate(Math.atan2(dirY, dirX));
+      ctx.fillStyle = `rgba(${rgb}, 0.95)`;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(-8, -9);
+      ctx.moveTo(16, 0);
+      ctx.lineTo(-9, -10);
       ctx.lineTo(-4, 0);
-      ctx.lineTo(-8, 9);
+      ctx.lineTo(-9, 10);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.lineWidth = 3;
+      const txt = `${Math.round(pt.dist)}m`;
+      ctx.strokeText(txt, 0, 26);
+      ctx.fillText(txt, 0, 26);
+      ctx.restore();
     }
   }
-
   async function loadDetector(state) {
     if (state.model && detectorKind) return state.model;
     if (typeof window.tf === 'undefined') throw new Error('TF.js indisponível');
@@ -687,7 +697,7 @@ window.CSVision = (() => {
 
       if (isSolo3D) {
         locked = Boolean(window.CSWeapon3D?.isSoloCrosshairLocked?.());
-        drawSoloThreatArrows(fxCtx, cw, ch);
+        drawSoloThreatArrows(fxCtx, cw, ch, nowSec);
       } else {
         for (let i = 0; i < renderList.length; i++) {
           const target = renderList[i];
