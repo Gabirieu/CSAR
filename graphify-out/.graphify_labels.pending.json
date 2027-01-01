@@ -46,7 +46,7 @@
   "44": "CSAR — Arquitetura Técnica",
   "45": "CSAR — Guia de Manutenção",
   "46": "CSAR — Evidências e Matriz de Testes",
-  "47": "CSAR — Changelog",
+  "47": "Documentação Técnica — CSAR",
   "48": "shot-shotgun",
   "49": "shot-smg",
   "50": "shot-sniper",
@@ -55,7 +55,7 @@
   "53": "Auditoria integral do CSAR",
   "54": "PRD de profissionalização do CSAR",
   "55": "CSAR — Relatório de Auditoria e Homologação",
-  "56": "AUDITORIA-INTEGRAL.md",
+  "56": "docs/README.md",
   "57": "Inventário de modelos 3D novos",
   "58": "inventariar-modelos.mts",
   "59": "Plano do TypeScript, dos modelos e do modo Solo",
@@ -66,6 +66,7 @@
   "64": "shield.js",
   "65": "weapons.js",
   "66": "MonitorSalas",
-  "67": "PLANO-TS-ASSETS-SOLO.md",
-  "68": "ADR P04 — Autoridade de Sala e Transporte Multiplayer"
+  "67": "Pasta `old/` — Arquivo de Itens Obsoletos",
+  "68": "ADR P04 — Autoridade de Sala e Transporte Multiplayer",
+  "69": "CHANGELOG.md"
 }

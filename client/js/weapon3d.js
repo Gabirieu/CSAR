@@ -1,6 +1,8 @@
-// ================= CS:AR 3D WEAPON RENDERER (THREE.JS + GLTFLOADER) =================
+// ================= CS:AR 3D WEAPON & SOLO ENEMY RENDERER (THREE.JS + GLTFLOADER) =================
+// Desenvolvido pela FGDeveloper's.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 function createMuzzleTexture() {
   const size = 128;
@@ -38,6 +40,42 @@ function createMuzzleTexture() {
   return tex;
 }
 
+function createPortalTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const cx = size / 2;
+
+  // Vórtice escuro no centro + anel energético laranja/vermelho brilhante
+  const grad = ctx.createRadialGradient(cx, cx, 8, cx, cx, cx);
+  grad.addColorStop(0.0, 'rgba(8, 5, 16, 0.96)');
+  grad.addColorStop(0.45, 'rgba(30, 8, 22, 0.92)');
+  grad.addColorStop(0.68, 'rgba(239, 68, 68, 0.88)');
+  grad.addColorStop(0.80, 'rgba(249, 115, 22, 0.98)');
+  grad.addColorStop(0.90, 'rgba(253, 224, 71, 0.65)');
+  grad.addColorStop(1.0, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.save();
+  ctx.translate(cx, cx);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate((Math.PI * 2) / 12);
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(251, 146, 60, 0.85)' : 'rgba(239, 68, 68, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, cx * 0.72, 0, 0.42);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 class Weapon3DEngine {
   constructor() {
     this.isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -55,6 +93,7 @@ class Weapon3DEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
+    this.renderer.localClippingEnabled = true;
 
     // Tactical studio lighting
     this.scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.35));
@@ -138,6 +177,25 @@ class Weapon3DEngine {
   setVisible(visible) {
     this.hidden = !visible;
     this.pivot.visible = visible;
+    // Em Modo Solo com inimigos 3D ativos, mantém o canvas visível no scope (aplica zoom ótico 3D 2.2x) e esconde só a arma!
+    if (this.soloActive) {
+      if (this.renderer?.domElement) this.renderer.domElement.style.visibility = 'visible';
+      this.camera.fov = visible ? 52 : 24;
+      this.camera.updateProjectionMatrix();
+      if (!visible) {
+        this.muzzleLight.intensity = 0;
+        this.muzzleFlash.visible = false;
+      }
+      return;
+    }
+    if (this.renderer?.domElement) {
+      this.renderer.domElement.style.visibility = visible ? 'visible' : 'hidden';
+    }
+    if (!visible && this.renderer) {
+      this.muzzleLight.intensity = 0;
+      this.muzzleFlash.visible = false;
+      this.renderer.clear();
+    }
   }
 
   _sanitizeModel(root, weaponCfg) {
@@ -196,7 +254,7 @@ class Weapon3DEngine {
     if (weaponCfg.subclips && gltf.animations.length > 0) {
       const baseClip = gltf.animations[0];
       const fps = weaponCfg.subclips.fps || 30;
-      for (const slot of ['idle', 'fire', 'fire2', 'reload', 'draw']) {
+      for (const slot of ['idle', 'fire', 'fire2', 'reload', 'reloadEmpty', 'draw', 'holster']) {
         const range = weaponCfg.subclips[slot];
         if (Array.isArray(range) && range.length === 2) {
           const sub = THREE.AnimationUtils.subclip(baseClip, `${weaponCfg.id}_${slot}`, range[0], range[1], fps);
@@ -205,8 +263,8 @@ class Weapon3DEngine {
           }
         }
       }
-      // Holster reutiliza o subclip de draw em reverso (guardar a arma)
-      if (weaponCfg.subclips.draw) {
+      // Fallback: se o modelo não tiver subclip 'holster' explícito, reutiliza 'draw' em reverso
+      if (!namedActions.holster && weaponCfg.subclips.draw) {
         const range = weaponCfg.subclips.draw;
         const subH = THREE.AnimationUtils.subclip(baseClip, `${weaponCfg.id}_holster`, range[0], range[1], fps);
         if (subH && subH.duration > 0) {
@@ -713,11 +771,17 @@ class Weapon3DEngine {
     this.resize();
     clearTimeout(this._actionTimer);
 
-    // Se já houver outra arma equipada, reproduz animação de Holster antes de trocar
+    // Se já houver outra arma equipada, reproduz animação completa de Holster antes de trocar
     if (this.current && this.current.id !== weaponCfg.id) {
-      this.playAction('holster', false);
-      await new Promise((r) => setTimeout(r, 170));
-      if (this.current) this.pivot.remove(this.current.group);
+      const oldGroup = this.current.group;
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        const started = this.playAction('holster', false, finish, { targetMs: 300 });
+        if (!started) finish();
+        else setTimeout(finish, 380);
+      });
+      this.pivot.remove(oldGroup);
     } else if (this.current) {
       this.pivot.remove(this.current.group);
     }
@@ -747,6 +811,11 @@ class Weapon3DEngine {
 
     clearTimeout(this._actionTimer);
 
+    if (this._finishListener && this.current?.mixer) {
+      this.current.mixer.removeEventListener('finished', this._finishListener);
+      this._finishListener = null;
+    }
+
     const isReverse = reverseSlots?.has(type);
     const isIdle = type === 'idle' && loop;
     nextAction.enabled = true;
@@ -763,17 +832,20 @@ class Weapon3DEngine {
     const clipDur = nextAction.getClip()?.duration || 0.5;
     if (isReverse) {
       nextAction.time = clipDur;
-      nextAction.timeScale = -1.6;
+      const revScale = options.targetMs && options.targetMs > 120
+        ? THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 1.0, 2.6)
+        : 1.45;
+      nextAction.timeScale = -revScale;
     } else if (isIdle) {
       nextAction.timeScale = clipDur < 0.2 ? 0.0 : 0.25;
     } else if (options.targetMs && options.targetMs > 120) {
-      // Sincroniza exatamente 100% da duração do clipe 3D com o tempo oficial da recarga sem cortar o final
-      nextAction.timeScale = THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 0.35, 3.2);
+      // Ajusta a velocidade (0.75x..4.0x) para concluir 100% da animação em sincronia exata com o áudio/HUD sem nunca cortar no meio
+      nextAction.timeScale = THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 0.75, 4.0);
     } else {
       nextAction.timeScale = type === 'fire' ? 1.15 : 1.0;
     }
 
-    const fadeSec = isIdle ? 0.14 : (type === 'reload' ? 0.08 : 0.08);
+    const fadeSec = isIdle ? 0.14 : (type === 'draw' || type === 'holster' ? 0.04 : 0.07);
     if (this.current.activeAction && this.current.activeAction !== nextAction) {
       this.current.activeAction.crossFadeTo(nextAction, fadeSec, true);
     }
@@ -781,15 +853,29 @@ class Weapon3DEngine {
     this.current.activeAction = nextAction;
 
     if (!loop && onFinish) {
-      const speed = Math.abs(nextAction.timeScale) || 1;
-      const durMs = options.targetMs
-        ? Math.max(150, options.targetMs)
-        : Math.max(120, (clipDur / speed) * 1000);
-      this._actionTimer = setTimeout(() => {
-        if (this.current?.activeAction === nextAction) {
-          onFinish();
+      const mixer = this.current.mixer;
+      let fired = false;
+      const done = () => {
+        if (fired) return;
+        fired = true;
+        clearTimeout(this._actionTimer);
+        if (this._finishListener && mixer) {
+          mixer.removeEventListener('finished', this._finishListener);
+          this._finishListener = null;
         }
-      }, durMs);
+        if (this.current?.activeAction === nextAction) onFinish();
+      };
+      // Usa o evento real 'finished' do AnimationMixer para NUNCA cortar reload/holster/draw antes do último frame
+      if (mixer) {
+        this._finishListener = (ev) => {
+          if (ev.action === nextAction) done();
+        };
+        mixer.addEventListener('finished', this._finishListener);
+      }
+      const speed = Math.abs(nextAction.timeScale) || 1;
+      const expectedMs = Math.max(120, (clipDur / speed) * 1000);
+      // Fallback de segurança apenas se a aba ficar em background
+      this._actionTimer = setTimeout(done, Math.round(expectedMs + 420));
     }
     return true;
   }
@@ -860,23 +946,27 @@ class Weapon3DEngine {
     }
   }
 
-  triggerReload(ms) {
+  triggerReload(ms, isEmpty = false) {
     const dur = Math.max(600, Number(ms) || 1500);
     clearTimeout(this._reloadDipTimer);
     this.reloadDip = 1.0;
-    this.playAction('reload', false, () => this.playAction('idle', true), { targetMs: dur });
+    const slot = (isEmpty && this.current?.namedActions?.reloadEmpty) ? 'reloadEmpty' : 'reload';
+    this.playAction(slot, false, () => this.playAction('idle', true), { targetMs: dur });
     this._reloadDipTimer = setTimeout(() => { this.reloadDip = 0; }, dur);
   }
 
   animate() {
     requestAnimationFrame(() => this.animate());
     const dt = Math.min(this.clock.getDelta(), 0.05);
-    // Não queima GPU quando fora da partida ou com scope cobrindo a arma
-    if (!this.gameActive || !this.current || this.hidden) return;
+    // Não queima GPU fora da partida; no Modo Solo continua renderizando inimigos 3D mesmo no scope
+    if (!this.gameActive || (!this.current && !this.soloActive) || (this.hidden && !this.soloActive)) return;
     const t = this.clock.elapsedTime;
 
-    if (this.current.mixer) {
+    if (this.current?.mixer && !this.hidden) {
       this.current.mixer.update(dt);
+    }
+    if (this.soloActive) {
+      this._updateSoloEnemies(dt);
     }
 
     // Atualiza tracers 3D do pool (zero GC)
@@ -917,6 +1007,400 @@ class Weapon3DEngine {
     this.pivot.rotation.z = THREE.MathUtils.lerp(this.pivot.rotation.z, targetDipRot, dt * 7);
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Inicia o sistema inteligente de inimigos 3D (monster.glb) no Modo Solo:
+   * - Spawn no chão em diferentes ângulos e profundidades com diretor de ritmo (até 3 simultâneos).
+   * - Comportamentos: aproximação, corrida lateral (strafe), recuo/desaparecimento e ataque.
+   * - Raycast 3D real no centro da mira com detecção de Headshot vs Corpo e giroscópio espacial.
+   */
+  async startSoloEnemies(callbacks = {}) {
+    this.stopSoloEnemies();
+    this.soloActive = true;
+    this._soloCallbacks = callbacks;
+    this._soloEnemies = [];
+    this._soloSeq = 1;
+    this._soloSpawnTimer = 0.6;
+    this._soloPacing = 'buildup';
+    this._soloThreat = 0;
+    this._soloRaycaster = this._soloRaycaster || new THREE.Raycaster();
+    this._soloCenter = new THREE.Vector2(0, 0);
+    this._soloYawBase = null;
+    this._soloYawTarget = 0;
+    this.soloGroup = new THREE.Group();
+    this.scene.add(this.soloGroup);
+
+    // Giroscópio opcional no celular: virar o aparelho gira o espaço da arena 3D ao redor do jogador
+    this._onSoloGyro = (ev) => {
+      if (typeof ev.alpha !== 'number' || !Number.isFinite(ev.alpha)) return;
+      if (this._soloYawBase === null) this._soloYawBase = ev.alpha;
+      let diff = ev.alpha - this._soloYawBase;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      this._soloYawTarget = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(diff) * 0.65, -1.1, 1.1);
+    };
+    window.addEventListener('deviceorientation', this._onSoloGyro, { passive: true });
+
+    try {
+      if (!this._monsterTemplate) {
+        this._monsterTemplate = await new Promise((resolve, reject) => {
+          this.loader.load('assets/models/characters/monster.glb', resolve, undefined, reject);
+        });
+      }
+      if (!this.soloActive) return;
+      // Spawna o primeiro inimigo imediatamente para ação rápida
+      this._spawnOneSoloEnemy();
+    } catch (err) {
+      console.warn('[CSAR Solo 3D] Falha ao carregar monster.glb:', err);
+    }
+  }
+
+  _spawnOneSoloEnemy() {
+    if (!this.soloActive || !this._monsterTemplate || !this.soloGroup) return null;
+    const alive = this._soloEnemies.filter((e) => e.state !== 'death');
+    if (alive.length >= 3) return null;
+
+    const root = SkeletonUtils.clone(this._monsterTemplate.scene);
+    // Clona materiais para flash vermelho individual + plano de recorte no nível do portal (y >= -1.70)
+    const portalClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1.70);
+    const meshes = [];
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map((m) => { const c = m.clone(); c.clippingPlanes = [portalClipPlane]; return c; })
+          : (() => { const c = obj.material.clone(); c.clippingPlanes = [portalClipPlane]; return c; })();
+        meshes.push(obj);
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    // Escala contida e piso baixo na tela para leitura natural de distância
+    const targetScale = 1.52 / maxDim;
+    const floorOffset = -box.min.y * targetScale - 1.72;
+
+    // Spawna bem distante no chão (-13m a -17.5m) para vir caminhando/correndo até o jogador
+    let sx = (Math.random() - 0.5) * 9.5;
+    let sz = -(13.0 + Math.random() * 4.5);
+    for (let tries = 0; tries < 5; tries++) {
+      const tooClose = alive.some((e) => Math.hypot(e.root.position.x - sx, e.root.position.z - sz) < 2.6);
+      if (!tooClose) break;
+      sx = (Math.random() - 0.5) * 10.2;
+      sz = -(13.0 + Math.random() * 4.5);
+    }
+
+    root.scale.setScalar(targetScale);
+    root.position.set(sx, floorOffset, sz);
+    root.lookAt(0, floorOffset, 0);
+    this.soloGroup.add(root);
+
+    // Portal 3D giratório no chão de onde o monstro escala e sobe!
+    if (!this._portalTex) this._portalTex = createPortalTexture();
+    const portalMat = new THREE.MeshBasicMaterial({
+      map: this._portalTex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const portalMesh = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32), portalMat);
+    portalMesh.rotation.x = -Math.PI / 2;
+    portalMesh.position.set(sx, -1.70, sz);
+    portalMesh.scale.setScalar(0.05);
+    this.soloGroup.add(portalMesh);
+
+    const mixer = new THREE.AnimationMixer(root);
+    const baseClip = this._monsterTemplate.animations?.[0];
+    const clips = {};
+    if (baseClip) {
+      // Cortes reais extraídos do osso hips_01 de monster.glb (30 FPS)
+      const defs = {
+        idle: [0, 58],
+        walk: [60, 119],
+        run: [120, 179],
+        jump: [185, 245],
+        crouch: [255, 295],
+        attack: [332, 420],
+        death: [435, 468],
+        emerge: [470, 520]
+      };
+      for (const [k, [a, b]] of Object.entries(defs)) {
+        const sub = THREE.AnimationUtils.subclip(baseClip, `monster_${k}`, a, b, 30);
+        if (sub && sub.duration > 0) clips[k] = mixer.clipAction(sub);
+      }
+    }
+
+    const enemy = {
+      id: `monster-${this._soloSeq++}`,
+      root,
+      meshes,
+      portalMesh,
+      portalMat,
+      mixer,
+      clips,
+      activeClip: null,
+      targetScale,
+      floorOffset,
+      hp: 100,
+      maxHp: 100,
+      state: 'entering',
+      stateTimer: 1.7,
+      strafeDir: Math.random() < 0.5 ? -1 : 1,
+      attackCooldown: 0.3,
+      hitFlashTimer: 0
+    };
+    this._playEnemyClip(enemy, 'emerge', false, 1.0);
+    this._soloEnemies.push(enemy);
+    return enemy;
+  }
+
+  _playEnemyClip(enemy, name, loop = true, timeScale = 1.0) {
+    const next = enemy.clips[name] || enemy.clips.idle;
+    if (!next || enemy.activeClip === next) return;
+    next.enabled = true;
+    next.reset();
+    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.timeScale = timeScale;
+    if (enemy.activeClip) enemy.activeClip.crossFadeTo(next, 0.14, true);
+    next.play();
+    enemy.activeClip = next;
+  }
+
+  _updateSoloEnemies(dt) {
+    if (!this.soloGroup) return;
+    // Rotação espacial suave pelo giroscópio
+    this.soloGroup.rotation.y = THREE.MathUtils.lerp(this.soloGroup.rotation.y, this._soloYawTarget || 0, dt * 6);
+
+    const alive = this._soloEnemies.filter((e) => e.state !== 'death');
+    // Diretor de ritmo: buildup -> peak -> relax
+    if (this._soloPacing === 'buildup') {
+      this._soloThreat = Math.min(100, this._soloThreat + dt * (5 + alive.length * 3));
+      if (this._soloThreat >= 72) this._soloPacing = 'peak';
+    } else if (this._soloPacing === 'peak') {
+      this._soloThreat = Math.min(100, this._soloThreat + dt * 2.5);
+      if (this._soloThreat >= 96) this._soloPacing = 'relax';
+    } else {
+      this._soloThreat = Math.max(0, this._soloThreat - dt * 15);
+      if (this._soloThreat <= 22) this._soloPacing = 'buildup';
+    }
+
+    this._soloSpawnTimer -= dt;
+    const maxCap = this._soloPacing === 'relax' ? 1 : (this.isMobile ? 2 : 3);
+    if (this._soloSpawnTimer <= 0 && alive.length < maxCap) {
+      this._spawnOneSoloEnemy();
+      this._soloSpawnTimer = this._soloPacing === 'peak' ? 1.8 : 2.8;
+    }
+
+    const toRemove = [];
+    for (const e of this._soloEnemies) {
+      e.mixer.update(dt);
+
+      if (e.hitFlashTimer > 0) {
+        e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
+        const em = e.hitFlashTimer > 0 ? 0.55 : 0;
+        for (const m of e.meshes) {
+          const mats = Array.isArray(m.material) ? m.material : [m.material];
+          for (const mat of mats) if (mat.emissive) mat.emissive.setRGB(em, 0, 0);
+        }
+      }
+
+      if (e.state === 'death') {
+        e.stateTimer -= dt;
+        if (e.stateTimer <= 0) toRemove.push(e);
+        continue;
+      }
+
+      e.stateTimer -= dt;
+      e.attackCooldown = Math.max(0, e.attackCooldown - dt);
+      const pos = e.root.position;
+      const dist = Math.hypot(pos.x, pos.z);
+
+      if (e.state === 'entering') {
+        // Portal abre no chão e gira enquanto o monstro escala subindo (clipe emerge [470..520])
+        if (e.portalMesh) {
+          const p = 1 - Math.max(0, e.stateTimer / 1.7);
+          const pScale = p < 0.78 ? Math.min(1.25, p * 2.4) : Math.max(0.01, (1 - p) * 5.6);
+          e.portalMesh.scale.setScalar(pScale);
+          e.portalMesh.rotation.z += dt * 3.4;
+          e.portalMat.opacity = p < 0.8 ? 0.95 : Math.max(0, (1 - p) * 4.5);
+        }
+        if (e.stateTimer <= 0) {
+          // Remove o plano de recorte assim que o monstro termina de escalar para fora do portal
+          for (const m of e.meshes) {
+            const mats = Array.isArray(m.material) ? m.material : [m.material];
+            for (const mat of mats) mat.clippingPlanes = [];
+          }
+          if (e.portalMesh) {
+            this.soloGroup.remove(e.portalMesh);
+            e.portalMesh.geometry?.dispose?.();
+            e.portalMat?.dispose?.();
+            e.portalMesh = null;
+          }
+          e.state = 'approach';
+          e.stateTimer = 3.2 + Math.random() * 1.5;
+          this._playEnemyClip(e, 'walk', true, 1.15);
+        }
+      } else if (e.state === 'approach') {
+        const dirX = -pos.x / (dist || 1);
+        const dirZ = -pos.z / (dist || 1);
+        const speed = dist > 7.5 ? 2.15 : 2.65;
+        pos.x += (dirX * speed * 0.7 + e.strafeDir * 0.35) * dt;
+        pos.z += dirZ * speed * dt;
+        pos.x = THREE.MathUtils.clamp(pos.x, -5.8, 5.8);
+        e.root.lookAt(0, e.floorOffset, 0);
+        if (dist <= 2.95) {
+          e.state = 'attack';
+          e.stateTimer = 1.6;
+          e.attackCooldown = 0.45;
+          this._playEnemyClip(e, 'attack', true, 1.15);
+        } else if (dist < 8.5 && e.activeClip === e.clips.walk) {
+          this._playEnemyClip(e, 'run', true, 1.1);
+        } else if (e.stateTimer <= 0 && dist > 4.5) {
+          e.state = Math.random() < 0.3 ? 'jump' : 'strafe';
+          e.strafeDir = Math.random() < 0.5 ? -1 : 1;
+          e.stateTimer = e.state === 'jump' ? 1.4 : (1.8 + Math.random() * 1.1);
+          this._playEnemyClip(e, e.state === 'jump' ? 'jump' : 'walk', true, 1.2);
+        }
+      } else if (e.state === 'jump') {
+        const dirX = -pos.x / (dist || 1);
+        const dirZ = -pos.z / (dist || 1);
+        pos.x += (dirX * 1.6 + e.strafeDir * 1.2) * dt;
+        pos.z += dirZ * 2.4 * dt;
+        e.root.lookAt(0, e.floorOffset, 0);
+        if (dist <= 2.95 || e.stateTimer <= 0) {
+          e.state = dist <= 2.95 ? 'attack' : 'approach';
+          e.stateTimer = 2.4;
+          this._playEnemyClip(e, dist <= 2.95 ? 'attack' : 'run', true, 1.15);
+        }
+      } else if (e.state === 'strafe') {
+        pos.x += e.strafeDir * 2.1 * dt;
+        pos.z += 0.9 * dt;
+        if (Math.abs(pos.x) > 5.0) e.strafeDir *= -1;
+        e.root.lookAt(0, e.floorOffset, 0);
+        if (dist <= 2.95) {
+          e.state = 'attack';
+          e.stateTimer = 1.6;
+          e.attackCooldown = 0.4;
+          this._playEnemyClip(e, 'attack', true, 1.15);
+        } else if (e.stateTimer <= 0) {
+          e.state = 'approach';
+          e.stateTimer = 2.6;
+          this._playEnemyClip(e, 'run', true, 1.1);
+        }
+      } else if (e.state === 'attack') {
+        // Permanece em combate corpo a corpo consumindo colete e vida até morrer ou matar o jogador!
+        e.root.lookAt(0, e.floorOffset, 0);
+        if (e.attackCooldown <= 0) {
+          e.attackCooldown = 1.15;
+          this._soloCallbacks?.onEnemyAttack?.({ enemyId: e.id, damage: 18 });
+        }
+      }
+    }
+
+    for (const dead of toRemove) {
+      this._disposeEnemyInstance(dead);
+      const idx = this._soloEnemies.indexOf(dead);
+      if (idx >= 0) this._soloEnemies.splice(idx, 1);
+    }
+  }
+
+  _disposeEnemyInstance(e) {
+    try { e.mixer.stopAllAction(); } catch {}
+    if (this.soloGroup && e.root) this.soloGroup.remove(e.root);
+    if (e.portalMesh) {
+      if (this.soloGroup) this.soloGroup.remove(e.portalMesh);
+      try { e.portalMesh.geometry?.dispose?.(); } catch {}
+      try { e.portalMat?.dispose?.(); } catch {}
+      e.portalMesh = null;
+    }
+    for (const m of e.meshes || []) {
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      for (const mat of mats) { try { mat.dispose(); } catch {} }
+    }
+  }
+
+  /**
+   * Dispara Raycast 3D real no centro da mira contra todos os monstros 3D vivos.
+   */
+  raycastSoloShot(damage, headshotDamage) {
+    if (!this.soloActive || !this._soloEnemies?.length) return { hit: false };
+    this._soloRaycaster.setFromCamera(this._soloCenter, this.camera);
+
+    let bestHit = null;
+    let bestEnemy = null;
+    for (const e of this._soloEnemies) {
+      if (e.state === 'death' || e.state === 'entering') continue;
+      const hits = this._soloRaycaster.intersectObjects(e.meshes, false);
+      if (hits.length > 0 && (!bestHit || hits[0].distance < bestHit.distance)) {
+        bestHit = hits[0];
+        bestEnemy = e;
+      }
+    }
+
+    if (!bestHit || !bestEnemy) return { hit: false };
+
+    const box = new THREE.Box3().setFromObject(bestEnemy.root);
+    const height = Math.max(0.2, box.max.y - box.min.y);
+    const relY = (bestHit.point.y - box.min.y) / height;
+    const isHeadshot = relY >= 0.72;
+    const dmg = Math.max(1, Math.round(isHeadshot ? headshotDamage : damage));
+
+    bestEnemy.hp = Math.max(0, bestEnemy.hp - dmg);
+    bestEnemy.hitFlashTimer = 0.14;
+
+    if (bestEnemy.hp <= 0) {
+      bestEnemy.state = 'death';
+      bestEnemy.stateTimer = 1.45;
+      this._playEnemyClip(bestEnemy, 'death', false, 1.15);
+      return { hit: true, enemyId: bestEnemy.id, isHeadshot, damage: dmg, remainingHp: 0, eliminated: true };
+    }
+
+    this._playEnemyClip(bestEnemy, 'crouch', false, 1.5);
+    bestEnemy.state = 'strafe';
+    bestEnemy.stateTimer = 1.1;
+    return { hit: true, enemyId: bestEnemy.id, isHeadshot, damage: dmg, remainingHp: bestEnemy.hp, eliminated: false };
+  }
+
+  getSoloRadarPoints() {
+    if (!this.soloActive || !this._soloEnemies?.length) return [];
+    const yaw = this.soloGroup?.rotation?.y || 0;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    return this._soloEnemies
+      .filter((e) => e.state !== 'death')
+      .map((e) => {
+        const rx = e.root.position.x * cos + e.root.position.z * sin;
+        const rz = -e.root.position.x * sin + e.root.position.z * cos;
+        return {
+          nx: THREE.MathUtils.clamp(rx / 6.5, -1, 1),
+          dist: THREE.MathUtils.clamp(Math.abs(rz) / 12, 0.16, 0.88)
+        };
+      });
+  }
+
+  stopSoloEnemies() {
+    this.soloActive = false;
+    this._soloCallbacks = null;
+    if (this._onSoloGyro) {
+      window.removeEventListener('deviceorientation', this._onSoloGyro);
+      this._onSoloGyro = null;
+    }
+    if (this._soloEnemies) {
+      for (const e of this._soloEnemies) this._disposeEnemyInstance(e);
+      this._soloEnemies = [];
+    }
+    if (this.soloGroup) {
+      this.scene.remove(this.soloGroup);
+      this.soloGroup = null;
+    }
+    this.camera.fov = 52;
+    this.camera.updateProjectionMatrix();
+  }
+
+  disposeSoloMonster() {
+    this.stopSoloEnemies();
   }
 }
 

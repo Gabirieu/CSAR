@@ -211,14 +211,177 @@
     setTimeout(() => item.remove(), 4500);
   }
 
+  let scopeTransitionTimer = null;
+
+  function buildScopeSvg(weaponId) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs = {}) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      return n;
+    };
+    const svg = el('svg', { class: 'scope-reticle-svg', viewBox: '0 0 400 400', 'aria-hidden': 'true' });
+    const line = (x1, y1, x2, y2, stroke = '#05070a', w = 1.6, op = 0.95) =>
+      svg.appendChild(el('line', { x1, y1, x2, y2, stroke, 'stroke-width': w, 'stroke-opacity': op, 'stroke-linecap': 'round' }));
+    const circle = (cx, cy, r, stroke, w = 1.4, fill = 'none', op = 0.95) =>
+      svg.appendChild(el('circle', { cx, cy, r, stroke, 'stroke-width': w, fill, 'stroke-opacity': op }));
+    const path = (d, stroke, w = 2, fill = 'none', op = 0.95) =>
+      svg.appendChild(el('path', { d, stroke, 'stroke-width': w, fill, 'stroke-opacity': op, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+
+    // Anel ótico interno sutil
+    circle(200, 200, 194, '#000000', 8, 'none', 0.92);
+
+    if (weaponId === 'awp-orion1') {
+      // L96 — Mil-Dot Tático Clássico (postes grossos + mil-dots + ponto verde iluminado)
+      line(0, 200, 118, 200, '#000', 5.5); line(282, 200, 400, 200, '#000', 5.5);
+      line(200, 0, 200, 118, '#000', 5.5); line(200, 282, 200, 400, '#000', 5.5);
+      line(118, 200, 282, 200, '#0a0f14', 1.3);
+      line(200, 118, 200, 282, '#0a0f14', 1.3);
+      for (const d of [24, 48, 72]) {
+        circle(200 - d, 200, 2.3, 'none', 0, '#0a0f14', 1);
+        circle(200 + d, 200, 2.3, 'none', 0, '#0a0f14', 1);
+        circle(200, 200 - d, 2.3, 'none', 0, '#0a0f14', 1);
+        circle(200, 200 + d, 2.3, 'none', 0, '#0a0f14', 1);
+      }
+      circle(200, 200, 3.2, '#22c55e', 1.2, '#22c55e', 0.98);
+      return { svg, tag: 'L96 · MIL-DOT 8X' };
+    }
+
+    if (weaponId === 'intervention-orion2') {
+      // Enfield 303 — German-4 Duplex Clássico + arco telêmetro inferior âmbar
+      line(0, 200, 128, 200, '#000', 6.5); line(272, 200, 400, 200, '#000', 6.5);
+      line(200, 272, 200, 400, '#000', 6.5);
+      line(128, 200, 272, 200, '#0b0f14', 1.2);
+      line(200, 110, 200, 272, '#0b0f14', 1.2);
+      path('M 145 258 Q 200 282 255 258', '#f59e0b', 1.5, 'none', 0.78);
+      for (const x of [160, 180, 220, 240]) line(x, 195, x, 205, '#0b0f14', 1.2);
+      circle(200, 200, 2.6, '#f59e0b', 1, '#f59e0b', 0.98);
+      return { svg, tag: 'ENFIELD 303 · DUPLEX 6X' };
+    }
+
+    if (weaponId === 'orion-impacto') {
+      // GM6 .50 — Árvore Balística Anti-Material (BDC Christmas Tree + chevron vermelho)
+      line(0, 200, 96, 200, '#000', 6); line(304, 200, 400, 200, '#000', 6);
+      line(200, 315, 200, 400, '#000', 6);
+      line(96, 200, 184, 200, '#090d12', 1.4); line(216, 200, 304, 200, '#090d12', 1.4);
+      line(200, 118, 200, 186, '#090d12', 1.3); line(200, 214, 200, 315, '#090d12', 1.5);
+      const tree = [[224, 18], [244, 30], [264, 42], [284, 54], [304, 66]];
+      for (const [y, half] of tree) {
+        line(200 - half, y, 200 + half, y, '#090d12', 1.3);
+        for (let x = 14; x < half; x += 14) {
+          circle(200 - x, y, 1.5, 'none', 0, '#ef4444', 0.85);
+          circle(200 + x, y, 1.5, 'none', 0, '#ef4444', 0.85);
+        }
+      }
+      for (const d of [28, 56, 84]) {
+        line(200 - d, 194, 200 - d, 206, '#090d12', 1.4);
+        line(200 + d, 194, 200 + d, 206, '#090d12', 1.4);
+      }
+      path('M 192 208 L 200 198 L 208 208', '#ef4444', 2.4);
+      circle(200, 200, 2.2, '#ef4444', 1, '#ef4444', 1);
+      return { svg, tag: 'GM6 .50 · BDC TREE 12X' };
+    }
+
+    if (weaponId === 'orion-scout') {
+      // Springfield 30 — Scout Chevron Ciano (campo superior livre + chevron luminoso)
+      line(0, 200, 112, 200, '#000', 4.5); line(288, 200, 400, 200, '#000', 4.5);
+      line(200, 286, 200, 400, '#000', 4.5);
+      line(112, 200, 178, 200, '#0b1220', 1.5); line(222, 200, 288, 200, '#0b1220', 1.5);
+      line(200, 218, 200, 286, '#0b1220', 1.5);
+      circle(200, 200, 44, '#38bdf8', 1.2, 'none', 0.45);
+      path('M 188 212 L 200 199 L 212 212', '#38bdf8', 2.6);
+      for (const y of [232, 250, 268]) line(190, y, 210, y, '#38bdf8', 1.4, 0.85);
+      return { svg, tag: 'SPRINGFIELD 30 · SCOUT 4X' };
+    }
+
+    if (weaponId === 'orion-precision') {
+      // R700 — Horus Match-Grade (grade cirúrgica sub-MOA + anel tático âmbar/laranja)
+      line(0, 200, 92, 200, '#000', 5); line(308, 200, 400, 200, '#000', 5);
+      line(200, 0, 200, 92, '#000', 5); line(200, 308, 200, 400, '#000', 5);
+      line(92, 200, 190, 200, '#090d12', 1.2); line(210, 200, 308, 200, '#090d12', 1.2);
+      line(200, 92, 200, 190, '#090d12', 1.2); line(200, 210, 200, 308, '#090d12', 1.2);
+      circle(200, 200, 28, '#f97316', 1.4, 'none', 0.72);
+      for (let d = 16; d <= 96; d += 16) {
+        const len = d % 32 === 0 ? 6 : 3.2;
+        line(200 - d, 200 - len, 200 - d, 200 + len, '#090d12', 1.2);
+        line(200 + d, 200 - len, 200 + d, 200 + len, '#090d12', 1.2);
+        line(200 - len, 200 - d, 200 + len, 200 - d, '#090d12', 1.2);
+        line(200 - len, 200 + d, 200 + len, 200 + d, '#090d12', 1.2);
+      }
+      circle(200, 200, 2.5, '#f97316', 1.2, '#f97316', 1);
+      return { svg, tag: 'R700 · MATCH HORUS 10X' };
+    }
+
+    // Crossbow (besta-arc) — Mira Balística de Arco com 4 pinos de queda (20m..80m)
+    circle(200, 200, 86, '#10b981', 2.2, 'none', 0.75);
+    line(0, 200, 114, 200, '#000', 4.5); line(286, 200, 400, 200, '#000', 4.5);
+    line(200, 200, 200, 324, '#0a0f14', 1.5);
+    const pins = [
+      { y: 200, w: 32, c: '#10b981', r: 3.6 },
+      { y: 228, w: 26, c: '#34d399', r: 2.6 },
+      { y: 256, w: 20, c: '#f59e0b', r: 2.4 },
+      { y: 284, w: 14, c: '#ef4444', r: 2.4 }
+    ];
+    for (const p of pins) {
+      line(200 - p.w, p.y, 200 + p.w, p.y, '#090d12', 1.6);
+      circle(200, p.y, p.r, p.c, 1.2, p.c, 0.98);
+    }
+    return { svg, tag: 'CROSSBOW · 4-PIN BALLISTIC' };
+  }
+
+  function renderScopeOverlay(weaponId) {
+    const lens = document.createElement('div');
+    lens.className = 'scope-lens';
+    const { svg, tag } = buildScopeSvg(weaponId);
+    const lbl = document.createElement('span');
+    lbl.className = 'scope-label';
+    lbl.textContent = tag;
+    lens.append(svg, lbl);
+    scopeOverlay.replaceChildren(lens);
+  }
+
   function setScoped(on) {
+    clearTimeout(scopeTransitionTimer);
+    scopeTransitionTimer = null;
+
     const w = currentWeaponCfg();
-    state.scoped = on && !!w.scope;
-    scopeOverlay.style.display = state.scoped ? 'block' : 'none';
-    videoEl.classList.toggle('scoped', state.scoped);
-    simBgEl.classList.toggle('scoped', state.scoped);
-    btnScope.classList.toggle('active', state.scoped);
-    if (window.CSWeapon3D) window.CSWeapon3D.setVisible(!state.scoped);
+    const wantScope = Boolean(on && w.scope);
+
+    if (!wantScope) {
+      const wasScoped = state.scoped;
+      state.scoped = false;
+      scopeOverlay.classList.remove('is-open');
+      scopeOverlay.style.display = 'none';
+      videoEl.classList.remove('scoped');
+      simBgEl.classList.remove('scoped');
+      btnScope.classList.remove('active');
+      if (crosshairEl) crosshairEl.style.visibility = '';
+      if (window.CSWeapon3D) {
+        window.CSWeapon3D.setVisible(true);
+        if (wasScoped) window.CSWeapon3D.playAction?.('idle', true);
+      }
+      return;
+    }
+
+    if (state.scoped) return;
+    state.scoped = true;
+    btnScope.classList.add('active');
+    renderScopeOverlay(w.id);
+
+    // Inicia leve gesto de guardar/aproximar a luneta (< 1s -> 130ms) e abre o visor preto 100% opaco
+    if (window.CSWeapon3D) {
+      window.CSWeapon3D.playAction?.('holster', false, null, { targetMs: 260 });
+    }
+    scopeTransitionTimer = setTimeout(() => {
+      scopeTransitionTimer = null;
+      if (!state.scoped) return;
+      if (window.CSWeapon3D) window.CSWeapon3D.setVisible(false);
+      if (crosshairEl) crosshairEl.style.visibility = 'hidden';
+      videoEl.classList.add('scoped');
+      simBgEl.classList.add('scoped');
+      scopeOverlay.style.display = 'flex';
+      scopeOverlay.classList.add('is-open');
+    }, 130);
   }
 
   function updateHUD() {
@@ -383,6 +546,8 @@
   let lastVibrateAt = 0;
   let autoFireRafId = null;
   let reloadAlertTimer = null;
+  let autoReloadTimer = null;
+  let reloadFinishTimer = null;
   const combatPopupsEl = document.getElementById('combat-popups');
   const reloadAlertEl = document.getElementById('reload-alert');
 
@@ -401,10 +566,15 @@
     setTimeout(() => el.remove(), 800);
   }
 
-  function showReloadAlert(show = true) {
+  function lowAmmoThreshold(w) {
+    return w.magSize > 20 ? 5 : Math.min(3, Math.max(1, w.magSize - 1));
+  }
+
+  function showReloadAlert(show = true, text = 'RECARREGUE!') {
     if (!reloadAlertEl) return;
     clearTimeout(reloadAlertTimer);
     if (!show) { reloadAlertEl.hidden = true; return; }
+    reloadAlertEl.textContent = text;
     reloadAlertEl.hidden = false;
     reloadAlertTimer = setTimeout(() => { reloadAlertEl.hidden = true; }, 1600);
   }
@@ -430,13 +600,31 @@
     if (a.mag <= 0) {
       CSAudio.playDryFire();
       stopAutoFire();
-      showReloadAlert(true);
+      reloadWeapon(true);
       return;
     }
 
     state.lastShotTime = now;
     a.mag--;
     updateAmmoHUD();
+
+    // Aviso de munição baixa: <= 5 tiros para armas com +20 no pente, <= 3 para demais
+    const lowLim = lowAmmoThreshold(w);
+    if (a.mag > 0 && a.mag <= lowLim) {
+      showReloadAlert(true, `MUNIÇÃO BAIXA (${a.mag})`);
+    } else if (a.mag === 0) {
+      stopAutoFire();
+      clearTimeout(autoReloadTimer);
+      autoReloadTimer = setTimeout(() => {
+        autoReloadTimer = null;
+        if (state.inGame && !state.reloading && !state.lockedOut) {
+          const cur = currentWeaponCfg();
+          if (cur.id === w.id && (state.ammo[cur.id]?.mag || 0) === 0) {
+            reloadWeapon(true);
+          }
+        }
+      }, 170);
+    }
 
     CSAudio.playShot(w.sound);
     if (window.CSWeapon3D) window.CSWeapon3D.triggerFire();
@@ -448,6 +636,30 @@
     }
     clearTimeout(bloomTimer);
     bloomTimer = setTimeout(() => crosshairEl.classList.remove('bloom'), 70);
+
+    // No Modo Solo, prioriza Raycast 3D real nos inimigos (monster.glb) na cena
+    if (state.mode === 'solo' && window.CSWeapon3D?.raycastSoloShot) {
+      const hit3d = window.CSWeapon3D.raycastSoloShot(w.damage, w.headshotDamage);
+      if (hit3d.hit) {
+        state.lastHitSentTime = now;
+        const isHS = hit3d.isHeadshot;
+        CSAudio.playHit(isHS);
+        hitmarkerEl.classList.toggle('headshot', isHS);
+        hitmarkerEl.classList.add('show');
+        setTimeout(() => hitmarkerEl.classList.remove('show'), 180);
+        const variant = isHS ? 'headshot' : (hit3d.remainingHp > 50 ? 'shield' : 'body');
+        spawnDamagePopup(isHS ? `${hit3d.damage}!` : `${hit3d.damage}`, variant);
+        if (hit3d.eliminated) {
+          state.kills++;
+          state.money += isHS ? 650 : 500;
+          state.players[state.playerId].kills = state.kills;
+          addKillFeed(state.playerName, 'MONSTRO', w.shortName, isHS);
+          spawnDamagePopup(isHS ? 'HEADSHOT +$650' : 'ELIMINADO +$500', 'elim');
+          updateHUD();
+        }
+        return;
+      }
+    }
 
     if (state.targetLocked && (now - state.lastHitSentTime >= 160)) {
       state.lastHitSentTime = now;
@@ -515,28 +727,38 @@
     if (autoFireRafId) { cancelAnimationFrame(autoFireRafId); autoFireRafId = null; }
   }
 
-  function reloadWeapon() {
+  function reloadWeapon(forceEmpty = false) {
     if (state.reloading || state.lockedOut) return;
+    clearTimeout(autoReloadTimer);
+    autoReloadTimer = null;
     const w = currentWeaponCfg();
     const a = state.ammo[w.id];
     if (a.mag >= w.magSize) return;
     if (a.reserve <= 0) a.reserve = w.maxReserve;
 
+    const isEmpty = Boolean(forceEmpty || a.mag === 0);
+    const hasEmptyClip = Boolean(w.subclips?.reloadEmpty);
+    // Recarga vazia (com ferrolho/slide) é mais longa que a recarga tática espontânea
+    const reloadDur = (isEmpty && hasEmptyClip) ? Math.round(w.reloadMs * 1.25) : w.reloadMs;
+
     stopAutoFire();
     setScoped(false);
     showReloadAlert(false);
     state.reloading = true;
-    CSAudio.playReload(w.sound, w.reloadMs);
-    if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(w.reloadMs);
+    CSAudio.playReload(w.sound, reloadDur);
+    if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(reloadDur, isEmpty);
 
     reloadProg.style.display = 'block';
     reloadFill.style.transition = 'none';
     reloadFill.style.width = '0%';
     void reloadFill.offsetWidth;
-    reloadFill.style.transition = `width ${w.reloadMs}ms linear`;
+    reloadFill.style.transition = `width ${reloadDur}ms linear`;
     reloadFill.style.width = '100%';
 
-    setTimeout(() => {
+    clearTimeout(reloadFinishTimer);
+    reloadFinishTimer = setTimeout(() => {
+      reloadFinishTimer = null;
+      if (!state.inGame) return;
       const taken = Math.min(w.magSize - a.mag, a.reserve);
       a.mag += taken;
       a.reserve -= taken;
@@ -544,7 +766,7 @@
       state.reloading = false;
       reloadProg.style.display = 'none';
       updateHUD();
-    }, w.reloadMs);
+    }, reloadDur);
   }
 
   // ================= MULTIPLAYER =================
@@ -800,15 +1022,45 @@
     requestLandscapeFullscreen();
     CSVision.start({ state, videoEl, simBgEl, fxCanvas, fxCtx, radarCanvas, radarCtx, aiPill, aiPillText, crosshairEl });
     equipActiveWeapon();
+    if (mode === 'solo' && window.CSWeapon3D?.startSoloEnemies) {
+      window.CSWeapon3D.startSoloEnemies({
+        onEnemyAttack: ({ damage }) => {
+          CSCombat.applyLocalDamage(state, {
+            damage,
+            category: 'shotgun',
+            shooterId: 'monster',
+            shooterName: 'MONSTRO',
+            weaponShort: 'ATAQUE',
+            isHeadshot: false
+          }, {
+            onDamaged: () => {
+              CSAudio.playDamage();
+              updateHUD();
+              const flash = document.getElementById('damage-flash');
+              if (flash) { flash.classList.add('show'); setTimeout(() => flash.classList.remove('show'), 220); }
+            },
+            onEliminated: () => {
+              setScoped(false);
+              CSAudio.playDefeat();
+              addKillFeed('MONSTRO', state.playerName, 'ATAQUE', false);
+              updateHUD();
+            }
+          });
+        }
+      });
+    }
     if (window.CSWeapon3D && !window.CSWeapon3D.isMobile && window.CSWeapon3D.preloadWeapons) {
       window.CSWeapon3D.preloadWeapons(['usps-mk1', 'm4-nova', 'ak-delta', 'awp-orion1']);
     }
   }
 
   function exitGame() {
-    state.inGame = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
+    clearTimeout(autoReloadTimer); autoReloadTimer = null;
+    clearTimeout(reloadFinishTimer); reloadFinishTimer = null;
+    state.inGame = false; state.reloading = false; stopAutoFire(); setScoped(false); clearInterval(state.matchTimerId);
     window.__CSAR_IN_GAME__ = false;
     window.CSWeapon3D?.setGameActive?.(false);
+    window.CSWeapon3D?.disposeSoloMonster?.();
     CSAudio.cancelReloadSound?.();
     CSVision.stop();
     CSCombat.resetMatchState();

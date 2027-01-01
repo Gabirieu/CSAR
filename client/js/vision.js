@@ -488,6 +488,20 @@ window.CSVision = (() => {
       radarCtx.lineWidth = 1;
       radarCtx.stroke();
     });
+
+    // Plota inimigos 3D do Modo Solo (monster.glb) em tempo real no radar
+    const soloPts = window.CSWeapon3D?.getSoloRadarPoints?.() || [];
+    for (const pt of soloPts) {
+      const bx = r + pt.nx * r * 0.68;
+      const by = r - pt.dist * r * 0.80;
+      radarCtx.fillStyle = '#f97316';
+      radarCtx.beginPath();
+      radarCtx.arc(bx, by, 4.5, 0, Math.PI * 2);
+      radarCtx.fill();
+      radarCtx.strokeStyle = '#ffffff';
+      radarCtx.lineWidth = 1.2;
+      radarCtx.stroke();
+    }
   }
 
   async function loadDetector(state) {

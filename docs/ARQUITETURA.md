@@ -2,40 +2,53 @@
 
 **Projeto:** CSAR (3D Tactical AR)  
 **Produção:** https://csar.fgdhub.com  
-**Hospedagem:** Cloudflare Pages (compatível com Netlify)  
-**Assinatura:** Desenvolvido pela FGDeveloper’s
+**Hospedagem:** Cloudflare Pages (`Build output directory: dist`, compatível com Netlify)  
+**Assinatura:** Desenvolvido pela FGDeveloper's
 
-Consulte a [auditoria integral](AUDITORIA-INTEGRAL.md) para limitações confirmadas. A evolução consta como proposta no [PRD](PRD-PROFISSIONALIZACAO.md) e no [plano de execução](PLANO-GEMINI.md).
+Consulte o [índice da documentação](README.md), o [plano de execução](PLANO-GEMINI.md) e o [plano TypeScript/Solo](PLANO-TS-ASSETS-SOLO.md).
 
 ## 1. Visão Geral
 
-O CSAR é uma aplicação web **100% estática** (HTML5, CSS3 modular, JavaScript modular e APIs nativas do navegador), sem backend próprio, sem banco de dados e sem `node_modules` em produção.
+O CSAR é uma aplicação web **estática** construída em HTML5, CSS3 modular, JavaScript + TypeScript estrito (compilado com `tsc` para ESM) e APIs nativas do navegador, sem `node_modules` nem arquivos internos na distribuição pública `dist/`.
 
 ## 2. Estrutura de Diretórios
 
-- `index.html`, `404.html`, `manifest.json`, `sw.js`, `version.json` — entrada PWA e controle de versão.
-- `_headers`, `_redirects`, `netlify.toml` — políticas HTTP, CSP, CORP, HSTS e bloqueio de arquivos internos.
-- `css/` — design system modular: `tokens.css`, `menus.css`, `hud.css`, `modals.css`, `effects.css`, agregados por `style.css`.
-- `js/` — módulos separados por responsabilidade:
-  - `shield.js` — proteções de interface (contextmenu, dragstart, anti-iframe).
-  - `updater.js` — auto-atualização padrão FGD (`<meta name="fgd-versao">` + `version.json` + SW).
-  - `audio.js` — Web Audio API com 29 MP3s catalogados e fallback procedural.
-  - `weapons.js` — catálogo das 14 armas calibradas (subclips, transforms, tempos de recarga).
-  - `weapon3d.js` — Three.js + GLTFLoader (1ª pessoa, preview 360° da loja e operador 3D do menu).
-  - `multiplayer.js` — descoberta e eventos entre navegadores via MQTT sobre WSS. Os clientes mantêm cópias do estado, sem serviço de admissão ou autoridade de rodada.
-  - `combat.js` — cálculo de dano, penetração de colete, deduplicação de eliminações e respawn.
-  - `vision.js` — gerenciamento da câmera, modo demonstração, MoveNet com fallback para COCO-SSD no fluxo atual, composição Canvas e radar.
-  - `ui.js` — menus, loja, configurações em 8 abas, editor de HUD mobile, PWA e LGPD.
-  - `game.js` — orquestrador de ciclo de vida, convites (`?room=`) e estado da partida.
-- `assets/` — `audio/` (29 MP3s + `manifest.json`), `models/` (17 GLBs), `backgrounds/` (7 WebPs), `icons/`, `og/`.
-- `scripts/` — automação local e CI (`dev.mjs`, `fgd-iniciar.mts`, `fgd-tunel.mts`, `mqtt-monitor.mjs`, `gerar-versao.mjs`, `validar.mjs`).
-- `old/` — arquivo histórico. A exclusão física da publicação está pendente em P01.
-- `docs/` — documentação técnica centralizada.
+```text
+CSAR/
+├── client/                # Fontes públicos da aplicação web
+│   ├── index.html, 404.html, manifest.json, sw.js, _headers, _redirects
+│   ├── assets/
+│   │   ├── audio/         # 29 MP3s ativos (10 faixas -r2) + manifest.json
+│   │   ├── backgrounds/   # 7 WebPs (desktop, mobile landscape/portrait)
+│   │   ├── icons/ e og/   # Ícones PWA, logos e Open Graph
+│   │   └── models/        # 33 armas (.glb), characters (soldier.glb, monster.glb) e supplies
+│   ├── css/               # tokens, menus, hud, modals, effects, style
+│   ├── js/                # Módulos runtime (shield, updater, audio, weapons, weapon3d, multiplayer, combat, vision, ui, game)
+│   └── src/               # Módulos TypeScript estritos (domain/, solo/, multiplayer/)
+├── config/                # tsconfig.base.json, tsconfig.json, tsconfig.sw.json, tsconfig.node.json
+├── dist/                  # Artefato público gerado por npm run build (ignorado no Git)
+├── docs/                  # Documentação técnica e ADRs
+├── graphify-out/          # Mapa arquitetural Graphify
+├── old/                   # Arquivos históricos preservados com guia de restauração (fora de dist/)
+├── scripts/               # Build, dev, validação, testes (P01/TS1/P03/P04) e Iniciador FGD v4
+├── .github/workflows/     # CI (typecheck, build, test:dist, test:p01, test:ts1, test:p03, test:p04)
+├── INICIAR.bat            # Fluxo unificado: instalar -> validar -> abrir Iniciador FGD v4
+├── netlify.toml, package.json, package-lock.json, .gitignore
+```
 
-## 3. Fluxo de Estado e Ciclo de Vida
+## 3. Módulos TypeScript (`client/src/` -> `dist/js/ts/`)
 
-- **Inicialização:** `shield.js` → `updater.js` → `audio.js` → `weapons.js` → `multiplayer.js` → `combat.js` → `vision.js` → `weapon3d.js` → `ui.js` → `game.js`.
-- **Encerramento:** `exitGame` desativa o renderizador de partida, chama `CSVision.stop()` para cancelar os timers e RAF conhecidos, encerra tracks já presentes, limpa o estado de combate e desconecta MQTT. Operações assíncronas tardias seguem em A08.
+- `domain/types.ts` — unions para categorias, slots, clipes glTF, fases de partida e 24 IDs de áudio.
+- `domain/audio-catalog.ts` — catálogo oficial ordenado (rejeita inversão de `target-hit`).
+- `domain/combat.ts` e `domain/contracts.ts` — regras puras de dano/colete/alvos Solo e validadores de runtime.
+- `solo/session.ts` e `solo/director.ts` — ciclo de sessão com cancelamento de promises e Arena Solo determinística com `monster.glb`.
+- `multiplayer/protocol.ts` e `multiplayer/room-authority.ts` — contrato versionado e autoridade local para até 16 clientes (8×8), aguardando homologação em [ADR-P04-AUTORIDADE.md](ADR-P04-AUTORIDADE.md).
+
+## 4. Ciclo de Build e Distribuição
+
+- `npm run typecheck`: valida `client/src/**/*.ts`, `client/sw.js` e todos os `scripts/**/*.mts` em modo estrito.
+- `npm run build`: empacota `dist/` a partir de lista explícita em `client/`, compila TS para `dist/js/ts/` e injeta versão + hashes SHA-256 em `dist/version.json` sem alterar nenhum fonte.
+- `npm run test:dist`: audita integridade SHA-256, SRI, CSP, paridade ordenada de áudio e ausência total de `client/`, `config/`, `old/`, `docs/`, `scripts/` e `node_modules/` em `dist/`.
 
 ---
-*Desenvolvido pela FGDeveloper’s.*
+*Desenvolvido pela FGDeveloper's.*

@@ -109,10 +109,12 @@ if (/object-src 'none'/i.test(headersSrc) && /Cross-Origin-Resource-Policy:\s*sa
 }
 
 const netlifySrc = readFileSync(join(raiz, 'netlify.toml'), 'utf8');
-if (/publish\s*=\s*"dist"/.test(netlifySrc) && /Content-Security-Policy\s*=/.test(netlifySrc)) {
-  ok('Netlify (netlify.toml): publish="dist" e CSP declarada');
+const cspHeaders = /Content-Security-Policy:\s*([^\r\n]+)/.exec(headersSrc)?.[1]?.trim();
+const cspNetlify = /Content-Security-Policy\s*=\s*"([^"]+)"/.exec(netlifySrc)?.[1]?.trim();
+if (/publish\s*=\s*"dist"/.test(netlifySrc) && cspNetlify && cspHeaders && cspHeaders === cspNetlify) {
+  ok('Paridade Cloudflare/Netlify: publish="dist" e CSP 100% idênticas');
 } else {
-  err('netlify.toml sem publish="dist" ou sem CSP');
+  err('Divergência de CSP ou publish!="dist" entre client/_headers e netlify.toml');
 }
 
 // 6. Validação estrita da distribuição pública dist/ (P01)

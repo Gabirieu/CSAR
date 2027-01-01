@@ -1,17 +1,17 @@
 # Graph Report - CSAR  (2027-01-01)
 
 ## Corpus Check
-- 58 files · ~97,381 words
+- 59 files · ~101,788 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 54 file(s) not represented in the graph (top: .glb 39, .bat 5, .css 5)
 
 ## Summary
-- 850 nodes · 1345 edges · 69 communities (63 shown, 6 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.88)
+- 873 nodes · 1399 edges · 70 communities (65 shown, 5 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 51 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cba4d7f2`
+- Built from commit: `ad5711da`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -63,7 +63,7 @@
 - CSAR — Arquitetura Técnica
 - CSAR — Guia de Manutenção
 - CSAR — Evidências e Matriz de Testes
-- CSAR — Changelog
+- Documentação Técnica — CSAR
 - shot-shotgun
 - shot-smg
 - shot-sniper
@@ -80,24 +80,23 @@
 - victory
 - sw.js
 - MonitorSalas
-- PLANO-TS-ASSETS-SOLO.md
+- Pasta `old/` — Arquivo de Itens Obsoletos
 - ADR P04 — Autoridade de Sala e Transporte Multiplayer
+- CHANGELOG.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Iniciador` - 30 edges
-2. `catalog` - 25 edges
-3. `Weapon3DEngine` - 24 edges
+1. `Weapon3DEngine` - 34 edges
+2. `Iniciador` - 30 edges
+3. `catalog` - 25 edges
 4. `playSample()` - 15 edges
-5. `initSettingsBindings()` - 13 edges
-6. `createGameSession()` - 13 edges
-7. `MonitorSalas` - 13 edges
-8. `start()` - 12 edges
-9. `triggerShot()` - 11 edges
-10. `createRoomAuthority()` - 11 edges
+5. `triggerShot()` - 13 edges
+6. `initSettingsBindings()` - 13 edges
+7. `createGameSession()` - 13 edges
+8. `MonitorSalas` - 13 edges
+9. `start()` - 12 edges
+10. `updateHUD()` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `3. Fluxo de Estado e Ciclo de Vida` --references--> `exitGame()`  [INFERRED]
-  docs/ARQUITETURA.md → client/js/game.js
 - `Verificação registrada em `dist/` (PCM + cache frio e quente)` --references--> `warmCoreSfx()`  [INFERRED]
   docs/AUDIO.md → client/js/audio.js
 - `1.1 Segurança do DOM e Anti-XSS` --references--> `addKillFeed()`  [INFERRED]
@@ -106,11 +105,13 @@
   docs/PERFORMANCE.md → client/js/game.js
 - `1.1 Segurança do DOM e Anti-XSS` --references--> `startRoomsBrowser()`  [INFERRED]
   docs/SEGURANCA.md → client/js/game.js
+- `1.1 Segurança do DOM e Anti-XSS` --references--> `renderScoreboard()`  [INFERRED]
+  docs/SEGURANCA.md → client/js/ui.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (69 total, 6 thin omitted)
+## Communities (70 total, 5 thin omitted)
 
 ### Community 0 - "fgd-iniciar.mts"
 Cohesion: 0.06
@@ -125,16 +126,16 @@ Cohesion: 0.11
 Nodes (28): MatchPhase, ClientCommand, CommandReply, MAX_COMMAND_BYTES, MAX_ROOM_PLAYERS, MemberRole, MemberState, PROTOCOL_VERSION (+20 more)
 
 ### Community 3 - "Weapon3DEngine"
-Cohesion: 0.14
-Nodes (3): createMuzzleTexture(), Weapon3DEngine, 3. Saneamento e Preview 360° na Loja
+Cohesion: 0.09
+Nodes (7): createMuzzleTexture(), createPortalTexture(), Weapon3DEngine, 1. Catálogo v1 de referência, 2. Os 5 Estados Padronizados de Animação, 3. Saneamento e Preview 360° na Loja, Catálogo de Armas 3D e Pipeline de Animações — CSAR
 
 ### Community 4 - "ui.js"
 Cohesion: 0.09
 Nodes (24): applyPrefs(), buildCatalogItems(), closeModal(), escapeHtml(), initPwaFullscreenAndLgpd(), initSettingsBindings(), openModal(), renderInspector() (+16 more)
 
 ### Community 5 - "game.js"
-Cohesion: 0.14
-Nodes (33): addKillFeed(), autoFireLoop(), buyItem(), buyOrEquipWeapon(), checkOrientation(), currentWeaponCfg(), enterInviteMode(), equipActiveWeapon() (+25 more)
+Cohesion: 0.13
+Nodes (36): addKillFeed(), autoFireLoop(), buildScopeSvg(), buyItem(), buyOrEquipWeapon(), checkOrientation(), currentWeaponCfg(), enterInviteMode() (+28 more)
 
 ### Community 6 - "gerar-versao.mjs"
 Cohesion: 0.07
@@ -149,12 +150,12 @@ Cohesion: 0.22
 Nodes (7): BROKERS, encRemLen(), encStr(), MonitorSalas, PKT_PINGREQ, pktConnect(), pktSubscribe()
 
 ### Community 9 - "validar.mjs"
-Cohesion: 0.11
-Nodes (15): args, audioManPath, audioRelFiles, clientDir, distIdx, extScripts, glbs, headersSrc (+7 more)
+Cohesion: 0.10
+Nodes (17): args, audioManPath, audioRelFiles, clientDir, cspHeaders, cspNetlify, distIdx, extScripts (+9 more)
 
 ### Community 10 - "audio.js"
-Cohesion: 0.08
-Nodes (40): cancelReloadSound(), canUseAudio(), init(), loadBuffer(), markUnlocked(), noiseBuf(), outNode(), playBuy() (+32 more)
+Cohesion: 0.10
+Nodes (37): cancelReloadSound(), canUseAudio(), init(), loadBuffer(), markUnlocked(), noiseBuf(), outNode(), playBuy() (+29 more)
 
 ### Community 11 - "createGameSession"
 Cohesion: 0.18
@@ -289,16 +290,20 @@ Cohesion: 0.40
 Nodes (5): shot-rifle, category, channels, files, volume
 
 ### Community 44 - "CSAR — Arquitetura Técnica"
-Cohesion: 0.50
-Nodes (4): 1. Visão Geral, 2. Estrutura de Diretórios, 3. Fluxo de Estado e Ciclo de Vida, CSAR — Arquitetura Técnica
+Cohesion: 0.40
+Nodes (5): 1. Visão Geral, 2. Estrutura de Diretórios, 3. Módulos TypeScript (`client/src/` -> `dist/js/ts/`), 4. Ciclo de Build e Distribuição, CSAR — Arquitetura Técnica
 
 ### Community 45 - "CSAR — Guia de Manutenção"
 Cohesion: 0.67
 Nodes (3): 1. Fluxo Diário de Desenvolvimento (Windows), 2. Adicionando Novas Armas ou Áudios, CSAR — Guia de Manutenção
 
 ### Community 46 - "CSAR — Evidências e Matriz de Testes"
+Cohesion: 0.50
+Nodes (3): 1. Como Executar Localmente, 2. Matriz Atual de Verificação, CSAR — Evidências e Matriz de Testes
+
+### Community 47 - "Documentação Técnica — CSAR"
 Cohesion: 0.40
-Nodes (4): 1. Como Executar Localmente, 2. Matriz histórica de testes, CSAR — Evidências e Matriz de Testes, Verificação atual em `bf5d0b7`
+Nodes (5): Arquitetura e Decisões, Ativos (3D e Áudio), Documentação Técnica — CSAR, Operação, Testes e Deploy, Planos, Auditoria e Histórico
 
 ### Community 48 - "shot-shotgun"
 Cohesion: 0.40
@@ -317,7 +322,7 @@ Cohesion: 0.40
 Nodes (5): target-hit, category, channels, files, volume
 
 ### Community 52 - "director.ts"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (24): ArenaConfig, createSeededRng(), createSoloArena(), activeNpcs(), chooseSpawn(), spawnOne(), stepNpc(), tick() (+16 more)
 
 ### Community 53 - "Auditoria integral do CSAR"
@@ -356,33 +361,37 @@ Nodes (5): ui-select, category, channels, files, volume
 Cohesion: 0.40
 Nodes (5): victory, category, channels, files, volume
 
-### Community 67 - "PLANO-TS-ASSETS-SOLO.md"
-Cohesion: 0.40
-Nodes (3): 1. Catálogo v1 de referência, 2. Os 5 Estados Padronizados de Animação, Catálogo de Armas 3D e Pipeline de Animações — CSAR
+### Community 67 - "Pasta `old/` — Arquivo de Itens Obsoletos"
+Cohesion: 0.50
+Nodes (3): Pasta `old/` — Arquivo de Itens Obsoletos, Regra de Uso, Reorganização em `client/` e `config/`
 
 ### Community 68 - "ADR P04 — Autoridade de Sala e Transporte Multiplayer"
 Cohesion: 0.40
 Nodes (5): ADR P04 — Autoridade de Sala e Transporte Multiplayer, Critérios de decisão pendentes do proprietário, Opções avaliadas, Problema (Achados A01, A02, A03, A05, A07), Recomendação técnica (para homologação)
 
+### Community 69 - "CHANGELOG.md"
+Cohesion: 0.50
+Nodes (3): CSAR — Changelog, v3.18 (01/01/2027) — P00–P04, TS0–TS2, 33 Armas 3D e Organização `client/`, v3.9 (31/12/2026) — Profissionalização Integral, Segurança e Homologação
+
 ## Knowledge Gaps
 - **5 isolated node(s):** `./tsconfig.base.json`, `./tsconfig.base.json`, `./tsconfig.base.json`, `@types/node`, `typescript`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 407 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 417 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `exitGame()` connect `game.js` to `audio.js`, `CSAR — Arquitetura Técnica`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `2. Otimizações Aplicadas` connect `audio.js` to `game.js`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **What connects `./tsconfig.base.json`, `./tsconfig.base.json`, `./tsconfig.base.json` to the rest of the system?**
   _5 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `fgd-iniciar.mts` be split into smaller, more focused modules?**
   _Cohesion score 0.060240963855421686 - nodes in this community are weakly interconnected._
-- **Why does `Inventário e triagem do repositório` connect `multiplayer.js` to `AUDITORIA-INTEGRAL.md`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `CSAR — Desempenho e Otimização Mobile` connect `audio.js` to `docs/README.md`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07179487179487179 - nodes in this community are weakly interconnected._
-- **Why does `catalog` connect `catalog` to `menu-ambience`, `defeat`, `gear-equip`, `reload-heavy`, `reload-pistol`, `reload-revolver`, `reload-rifle`, `reload-shotgun`, `reload-smg`, `reload-sniper`, `round-start`, `shop-buy`, `shop-deny`, `shot-heavy`, `shot-pistol`, `shot-revolver`, `shot-rifle`, `shot-shotgun`, `shot-smg`, `shot-sniper`, `target-hit`, `ui-click`, `ui-select`, `victory`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `Catálogo de Armas 3D e Pipeline de Animações — CSAR` connect `Weapon3DEngine` to `docs/README.md`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Should `protocol.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.11491935483870967 - nodes in this community are weakly interconnected._

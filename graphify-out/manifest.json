@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "scripts/validar.mjs": {
-    "mtime": 1798776195.7931325,
-    "seen": 1798776241.0115335,
-    "ast_hash": "c87e1f323eb3bb125876a3098a0790cd",
+    "mtime": 1798776655.5978544,
+    "seen": 1798776713.7100325,
+    "ast_hash": "593ea63184ca99d2f057612016abd7d3",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "docs/ARQUITETURA.md": {
-    "mtime": 1798769629.2884612,
-    "seen": 1798769638.9871268,
-    "ast_hash": "0a0cb275d4f18fd6fa72ccb6aeec5e2f",
+    "mtime": 1798776675.0413823,
+    "seen": 1798776713.7100556,
+    "ast_hash": "eb7483443529b8248a7c5b2bfa2a62ff",
     "semantic_hash": ""
   },
   "docs/AUDITORIA.md": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "docs/CHANGELOG.md": {
-    "mtime": 1798769630.035103,
-    "seen": 1798769638.9871337,
-    "ast_hash": "2bd1d046564dd1e596a20bcc786ca250",
+    "mtime": 1798776450.7894568,
+    "seen": 1798776477.6536992,
+    "ast_hash": "70638450af5ca4d3ffb0c1fd87f5213b",
     "semantic_hash": ""
   },
   "docs/DEPLOY.md": {
@@ -102,15 +102,15 @@
     "semantic_hash": ""
   },
   "docs/TESTES.md": {
-    "mtime": 1798769631.1931255,
-    "seen": 1798769638.9871519,
-    "ast_hash": "bb85de677111a146c9b8ecf4e523a401",
+    "mtime": 1798776655.6789062,
+    "seen": 1798776713.7101068,
+    "ast_hash": "d64508f34c3a21d45eaf13841398f6c9",
     "semantic_hash": ""
   },
   "old/README.md": {
-    "mtime": 1798773767.0907066,
-    "seen": 1798773797.2506506,
-    "ast_hash": "14ef2e673dd287056cd49376eec0ffb3",
+    "mtime": 1798776674.8308883,
+    "seen": 1798776713.7101092,
+    "ast_hash": "4ee745b21ade77b698c09361ed9a630b",
     "semantic_hash": ""
   },
   "old/backgrounds/csar-hangar-mobile-portrait.webp": {
@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "client/js/game.js": {
-    "mtime": 1798773028.157812,
-    "seen": 1798773797.250465,
-    "ast_hash": "9ef83542e978dbeec83e0a5b7a713cb9",
+    "mtime": 1798780154.240258,
+    "seen": 1798780251.9765499,
+    "ast_hash": "c16ab70662f6dcf18f5aeab45b03c200",
     "semantic_hash": ""
   },
   "client/js/multiplayer.js": {
@@ -294,21 +294,21 @@
     "semantic_hash": ""
   },
   "client/js/vision.js": {
-    "mtime": 1798768223.9102287,
-    "seen": 1798773797.250482,
-    "ast_hash": "3c3c5906f4c268454430d72874ed2c8a",
+    "mtime": 1798778106.0241117,
+    "seen": 1798778142.4777448,
+    "ast_hash": "5bc42f4f7a3f5ee98bd46db8ae96c4a6",
     "semantic_hash": ""
   },
   "client/js/weapon3d.js": {
-    "mtime": 1798776194.2849283,
-    "seen": 1798776241.0114524,
-    "ast_hash": "a9019ebb3f97365a329d08aca9d82d04",
+    "mtime": 1798780538.5384977,
+    "seen": 1798780681.8522465,
+    "ast_hash": "aae1587e08fa8b80bd4b15b7689df61a",
     "semantic_hash": ""
   },
   "client/js/weapons.js": {
-    "mtime": 1798776269.3547833,
-    "seen": 1798776312.4769833,
-    "ast_hash": "104b48df5d1f16f235ccb45aaf22d5eb",
+    "mtime": 1798780152.8402987,
+    "seen": 1798780251.9765804,
+    "ast_hash": "2a40fe4e7596ef14f1ed844dfc9311c1",
     "semantic_hash": ""
   },
   "client/manifest.json": {
@@ -687,6 +687,12 @@
     "mtime": 1798773897.7114148,
     "seen": 1798774026.8817725,
     "ast_hash": "56c392328578f3c095e9a22177a86afb",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1798776450.3499653,
+    "seen": 1798776477.6537175,
+    "ast_hash": "4ac89955cb75455a41e85778d22c9bc7",
     "semantic_hash": ""
   }
 }

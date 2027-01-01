@@ -13,3 +13,4 @@ Desenvolvido pela [FGDeveloper’s](https://fgdhub.com).
 
 ## Reorganização em `client/` e `config/`
 - `old/version-raiz-obsoleto.json`: antigo `version.json` estático da raiz. Motivo: a versão agora é gerada exclusivamente em `dist/version.json` por `npm run build` (`scripts/gerar-versao.mjs`), evitando sujar a raiz e os fontes. Restauração: copiar de volta para a raiz se necessário em ferramentas legadas.
+- `old/bats/INSTALAR.bat` e `old/bats/VALIDAR.bat`: unificados em `INICIAR.bat` na raiz (fluxo único: instalar dependências -> validar TypeScript/build/segurança -> abrir Iniciador FGD v4). Restauração: copiar de volta para a raiz se desejado.
