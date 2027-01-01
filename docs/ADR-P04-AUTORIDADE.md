@@ -2,7 +2,7 @@
 
 Desenvolvido pela FGDeveloper's. Registro técnico para homologação do pacote **P04** do [Plano de Execução](PLANO-GEMINI.md) e do [PRD](PRD-PROFISSIONALIZACAO.md).
 
-> **Status:** Proposta técnica pronta com protótipo local verificável (`client/src/multiplayer/`). **Nenhuma stack externa está aprovada por padrão** — a escolha final depende da homologação do proprietário antes de iniciar provisionamento em nuvem (P05/P06).
+> **Status:** **Decisão registrada pelo proprietário (01/01/2027):** **não utilizar Cloudflare Workers nem Durable Objects.** O CSAR permanece 100% estático em **Cloudflare Pages** (`npm run build` → `dist/`), mantendo custo operacional mínimo. Os contratos e testes determinísticos em `client/src/multiplayer/` ficam prontos e independentes de provedor caso se adote futuramente um serviço próprio ou broker com ACL.
 
 ## Problema (Achados A01, A02, A03, A05, A07)
 
