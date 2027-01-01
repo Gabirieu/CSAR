@@ -382,6 +382,32 @@
   let bloomTimer = null;
   let lastVibrateAt = 0;
   let autoFireRafId = null;
+  let reloadAlertTimer = null;
+  const combatPopupsEl = document.getElementById('combat-popups');
+  const reloadAlertEl = document.getElementById('reload-alert');
+
+  function spawnDamagePopup(text, variant = 'body') {
+    if (!combatPopupsEl) return;
+    const el = document.createElement('div');
+    el.className = `dmg-pop ${variant}`;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const dx = side * (22 + Math.round(Math.random() * 24));
+    const dy = -12 - Math.round(Math.random() * 18);
+    el.style.setProperty('--dx', `${dx}px`);
+    el.style.setProperty('--dy', `${dy}px`);
+    el.textContent = String(text);
+    combatPopupsEl.appendChild(el);
+    while (combatPopupsEl.children.length > 8) combatPopupsEl.firstChild.remove();
+    setTimeout(() => el.remove(), 800);
+  }
+
+  function showReloadAlert(show = true) {
+    if (!reloadAlertEl) return;
+    clearTimeout(reloadAlertTimer);
+    if (!show) { reloadAlertEl.hidden = true; return; }
+    reloadAlertEl.hidden = false;
+    reloadAlertTimer = setTimeout(() => { reloadAlertEl.hidden = true; }, 1600);
+  }
 
   // Atualização ultraleve só da munição durante rajadas (evita rebuild do scoreboard e publish MQTT a cada tiro!)
   function updateAmmoHUD() {
@@ -404,7 +430,7 @@
     if (a.mag <= 0) {
       CSAudio.playDryFire();
       stopAutoFire();
-      showBanner('RECARREGUE!', '#f59e0b', 750);
+      showReloadAlert(true);
       return;
     }
 
@@ -435,15 +461,15 @@
 
       if (state.mode === 'solo') {
         const res = CSCombat.applySoloTargetHit(state.lockedTargetId, dmg, isHS);
+        const variant = isHS ? 'headshot' : (res.remainingHp > 50 ? 'shield' : 'body');
+        spawnDamagePopup(isHS ? `${dmg}!` : `${dmg}`, variant);
         if (res.eliminated) {
           state.kills++;
           state.money += 500;
           state.players[state.playerId].kills = state.kills;
           addKillFeed(state.playerName, 'ALVO', w.shortName, isHS);
-          showBanner(isHS ? 'HEADSHOT! +$500' : 'ELIMINADO! +$500', '#22c55e', 900);
+          spawnDamagePopup(isHS ? 'HEADSHOT +$500' : 'ELIMINADO +$500', 'elim');
           updateHUD();
-        } else {
-          showBanner(`-${dmg} (${res.remainingHp} HP)`, isHS ? '#ef4444' : '#f59e0b', 450);
         }
       } else {
         CSMultiplayer.send({
@@ -455,7 +481,8 @@
           damage: dmg,
           headshot: isHS
         });
-        showBanner(isHS ? 'HEADSHOT!' : `-${dmg}`, isHS ? '#ef4444' : '#22c55e', 550);
+        const variant = isHS ? 'headshot' : (dmg >= 45 ? 'shield' : 'body');
+        spawnDamagePopup(isHS ? `${dmg}!` : `${dmg}`, variant);
       }
     }
   }
@@ -497,6 +524,7 @@
 
     stopAutoFire();
     setScoped(false);
+    showReloadAlert(false);
     state.reloading = true;
     CSAudio.playReload(w.sound, w.reloadMs);
     if (window.CSWeapon3D) window.CSWeapon3D.triggerReload(w.reloadMs);

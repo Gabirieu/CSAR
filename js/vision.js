@@ -2,12 +2,14 @@
 // Desenvolvido pela FGDeveloper's.
 window.CSVision = (() => {
   let smoothedPoses = new Map();
+  let displayPoses = new Map();
   let smoothedBoxes = [];
   let detectTimer = null;
   let rafId = null;
   let detectCanvas = null;
   let detectCtx = null;
   let frameCounter = 0;
+  let lastRenderTs = 0;
   let detectorKind = null; // 'movenet' | 'cocossd'
   const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -31,8 +33,64 @@ window.CSVision = (() => {
     if (detectTimer) { clearTimeout(detectTimer); detectTimer = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     smoothedPoses.clear();
+    displayPoses.clear();
     smoothedBoxes = [];
     frameCounter = 0;
+    lastRenderTs = 0;
+  }
+
+  // Interpolação contínua a 60 FPS entre a última leitura da IA e o frame atual (movimento manteiga em tempo real)
+  function stepDisplayPoses(rawTargets, dt) {
+    const k = 1 - Math.exp(-Math.min(0.05, dt) * 22);
+    const activeIds = new Set();
+    const out = [];
+
+    for (const t of rawTargets) {
+      if (t.kind !== 'pose') { out.push(t); continue; }
+      activeIds.add(t.id);
+      const prev = displayPoses.get(t.id);
+      if (!prev) {
+        const clone = {
+          ...t,
+          kps: Object.fromEntries(Object.entries(t.kps).map(([n, p]) => [n, { ...p }])),
+          head: t.head ? { ...t.head } : null
+        };
+        displayPoses.set(t.id, clone);
+        out.push(clone);
+        continue;
+      }
+      const nextKps = {};
+      for (const [n, p] of Object.entries(t.kps)) {
+        const op = prev.kps[n];
+        nextKps[n] = op ? { x: op.x + (p.x - op.x) * k, y: op.y + (p.y - op.y) * k, score: p.score } : { ...p };
+      }
+      const nextHead = t.head
+        ? (prev.head
+          ? {
+              x: prev.head.x + (t.head.x - prev.head.x) * k,
+              y: prev.head.y + (t.head.y - prev.head.y) * k,
+              r: prev.head.r + (t.head.r - prev.head.r) * k
+            }
+          : { ...t.head })
+        : null;
+      const merged = {
+        ...t,
+        kps: nextKps,
+        head: nextHead,
+        shoulderW: prev.shoulderW + (t.shoulderW - prev.shoulderW) * k,
+        x: prev.x + (t.x - prev.x) * k,
+        y: prev.y + (t.y - prev.y) * k,
+        w: prev.w + (t.w - prev.w) * k,
+        h: prev.h + (t.h - prev.h) * k
+      };
+      displayPoses.set(t.id, merged);
+      out.push(merged);
+    }
+
+    for (const id of displayPoses.keys()) {
+      if (!activeIds.has(id)) displayPoses.delete(id);
+    }
+    return out;
   }
 
   function ensureDetectCanvas() {
@@ -200,96 +258,118 @@ window.CSVision = (() => {
   }
 
   /**
-   * Desenho tático ANATÔMICO REAL acompanhando os 17 keypoints do corpo (cabeça, tronco, ombros, braços, pernas).
+   * Desenho holográfico tático suave acompanhando os 17 keypoints reais a 60 FPS.
    */
-  function drawPoseTarget(ctx, target, isLocked, isHead) {
+  function drawPoseTarget(ctx, target, isLocked, isHead, nowSec) {
     const { kps, head, shoulderW } = target;
-    const strokeColor = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.96)' : 'rgba(249, 115, 22, 0.94)')
-      : 'rgba(16, 185, 129, 0.78)';
-    const haloColor = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.24)' : 'rgba(249, 115, 22, 0.22)')
-      : 'rgba(16, 185, 129, 0.16)';
-    const fillTorso = isLocked
-      ? (isHead ? 'rgba(239, 68, 68, 0.08)' : 'rgba(249, 115, 22, 0.10)')
-      : 'rgba(16, 185, 129, 0.06)';
+    const mainCol = isLocked
+      ? (isHead ? 'rgba(255, 59, 48, 0.96)' : 'rgba(255, 149, 0, 0.94)')
+      : 'rgba(16, 232, 168, 0.80)';
+    const glowCol = isLocked
+      ? (isHead ? 'rgba(255, 59, 48, 0.22)' : 'rgba(255, 149, 0, 0.20)')
+      : 'rgba(16, 232, 168, 0.16)';
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // 1. Preenchimento sutil do tronco real (ombros -> quadris)
+    // 1. Silhueta suave do tronco (curvas quadráticas acompanhando ombros e cintura, gradiente translúcido sutil)
     const lSh = kps.left_shoulder, rSh = kps.right_shoulder;
     const lHip = kps.left_hip, rHip = kps.right_hip;
     if (lSh && rSh) {
-      const torsoH = shoulderW * 1.25;
-      const bL = lHip || { x: lSh.x, y: lSh.y + torsoH };
-      const bR = rHip || { x: rSh.x, y: rSh.y + torsoH };
+      const torsoH = shoulderW * 1.18;
+      const bL = lHip || { x: lSh.x + (rSh.x - lSh.x) * 0.08, y: lSh.y + torsoH };
+      const bR = rHip || { x: rSh.x - (rSh.x - lSh.x) * 0.08, y: rSh.y + torsoH };
+      const midTopX = (lSh.x + rSh.x) / 2;
+      const midTopY = (lSh.y + rSh.y) / 2;
+      const midBotY = (bL.y + bR.y) / 2;
+      const waistL = { x: (lSh.x + bL.x) / 2 + (rSh.x - lSh.x) * 0.04, y: (lSh.y + bL.y) / 2 };
+      const waistR = { x: (rSh.x + bR.x) / 2 - (rSh.x - lSh.x) * 0.04, y: (rSh.y + bR.y) / 2 };
+
+      const grad = ctx.createLinearGradient(midTopX, midTopY, midTopX, midBotY);
+      grad.addColorStop(0, isLocked ? (isHead ? 'rgba(255, 59, 48, 0.14)' : 'rgba(255, 149, 0, 0.14)') : 'rgba(16, 232, 168, 0.10)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
       ctx.beginPath();
       ctx.moveTo(lSh.x, lSh.y);
-      ctx.lineTo(rSh.x, rSh.y);
-      ctx.lineTo(bR.x, bR.y);
+      ctx.quadraticCurveTo(midTopX, midTopY - shoulderW * 0.06, rSh.x, rSh.y);
+      ctx.quadraticCurveTo(waistR.x, waistR.y, bR.x, bR.y);
       ctx.lineTo(bL.x, bL.y);
+      ctx.quadraticCurveTo(waistL.x, waistL.y, lSh.x, lSh.y);
       ctx.closePath();
-      ctx.fillStyle = fillTorso;
+      ctx.fillStyle = grad;
       ctx.fill();
+
+      // Contorno externo suave dos ombros/tronco
+      ctx.strokeStyle = glowCol;
+      ctx.lineWidth = isLocked ? 5.5 : 4;
+      ctx.stroke();
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = isLocked ? 1.9 : 1.4;
+      ctx.stroke();
     }
 
-    // 2. Esqueleto / contorno tático real dos membros e tronco (duplo traço leve, zero shadowBlur)
-    const drawBones = (color, width) => {
+    // 2. Membros (braços e pernas) com traço tático suave
+    const limbPairs = [
+      ['left_shoulder', 'left_elbow'], ['left_elbow', 'left_wrist'],
+      ['right_shoulder', 'right_elbow'], ['right_elbow', 'right_wrist'],
+      ['left_hip', 'left_knee'], ['left_knee', 'left_ankle'],
+      ['right_hip', 'right_knee'], ['right_knee', 'right_ankle']
+    ];
+    const drawLimbs = (col, w) => {
       ctx.beginPath();
-      for (const [aName, bName] of BONE_PAIRS) {
-        const a = kps[aName], b = kps[bName];
-        if (a && b) {
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-        }
+      for (const [aN, bN] of limbPairs) {
+        const a = kps[aN], b = kps[bN];
+        if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
       }
-      // Conecta pescoço (meio dos ombros) até a base da cabeça
-      if (head && lSh && rSh) {
-        ctx.moveTo((lSh.x + rSh.x) / 2, (lSh.y + rSh.y) / 2);
-        ctx.lineTo(head.x, head.y + head.r * 0.85);
-      }
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
       ctx.stroke();
     };
+    drawLimbs(glowCol, isLocked ? 5 : 3.5);
+    drawLimbs(mainCol, isLocked ? 1.9 : 1.35);
 
-    drawBones(haloColor, isLocked ? 7 : 5.5);
-    drawBones(strokeColor, isLocked ? 2.4 : 1.8);
-
-    // 3. Nós discretos nas articulações principais
-    ctx.fillStyle = strokeColor;
-    for (const name of ['left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow', 'left_hip', 'right_hip']) {
+    // 3. Articulações em anel duplo discreto
+    for (const name of ['left_shoulder', 'right_shoulder', 'left_elbow', 'right_elbow']) {
       const p = kps[name];
       if (!p) continue;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, isLocked ? 3.2 : 2.4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(p.x, p.y, isLocked ? 3.5 : 2.6, 0, Math.PI * 2);
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
     }
 
-    // 4. Cabeça real + retículo de Headshot cirúrgico
+    // 4. Anel holográfico segmentado na cabeça real (gira suavemente e fecha ao travar Headshot)
     if (head) {
-      ctx.beginPath();
-      ctx.arc(head.x, head.y, head.r, 0, Math.PI * 2);
-      ctx.strokeStyle = haloColor;
-      ctx.lineWidth = isHead ? 6 : 4;
-      ctx.stroke();
+      const pulse = isHead ? 1 + Math.sin(nowSec * 14) * 0.045 : 1;
+      const rad = head.r * pulse;
+      const spin = nowSec * (isHead ? 1.8 : 0.75);
+      const segs = 4;
+      const arcSpan = isHead ? 0.92 : 0.68;
 
-      ctx.beginPath();
-      ctx.arc(head.x, head.y, head.r, 0, Math.PI * 2);
-      ctx.strokeStyle = isHead ? 'rgba(239, 68, 68, 0.98)' : strokeColor;
-      ctx.lineWidth = isHead ? 2.4 : 1.7;
-      ctx.stroke();
+      for (let i = 0; i < segs; i++) {
+        const a0 = spin + (i * Math.PI * 2) / segs;
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, rad, a0, a0 + arcSpan);
+        ctx.strokeStyle = glowCol;
+        ctx.lineWidth = isHead ? 6 : 4;
+        ctx.stroke();
 
-      // Mira crítica interna quando travado na cabeça
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, rad, a0, a0 + arcSpan);
+        ctx.strokeStyle = isHead ? 'rgba(255, 59, 48, 0.98)' : mainCol;
+        ctx.lineWidth = isHead ? 2.3 : 1.65;
+        ctx.stroke();
+      }
+
       if (isHead) {
-        const cr = Math.max(6, head.r * 0.36);
+        const cr = Math.max(7, head.r * 0.32);
         ctx.beginPath();
         ctx.moveTo(head.x - cr, head.y); ctx.lineTo(head.x + cr, head.y);
         ctx.moveTo(head.x, head.y - cr); ctx.lineTo(head.x, head.y + cr);
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.98)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
       }
     }
@@ -521,13 +601,16 @@ window.CSVision = (() => {
         } catch { /* noop */ }
       }
       const elapsed = performance.now() - t0;
-      const baseGap = state.isFiring ? (IS_MOBILE ? 240 : 120) : (IS_MOBILE ? 120 : 60);
-      const nextDelay = Math.max(baseGap, Math.min(360, Math.round(elapsed * 1.4)));
+      const baseGap = state.isFiring ? (IS_MOBILE ? 180 : 90) : (IS_MOBILE ? 80 : 45);
+      const nextDelay = Math.max(baseGap, Math.min(280, Math.round(elapsed * 1.2)));
       detectTimer = setTimeout(runDetect, nextDelay);
     };
 
-    const runRender = () => {
+    const runRender = (ts = performance.now()) => {
       if (!state.inGame) return;
+      const dt = lastRenderTs ? Math.min(0.05, (ts - lastRenderTs) / 1000) : 0.016;
+      lastRenderTs = ts;
+      const nowSec = ts / 1000;
       const cw = fxCanvas.width, ch = fxCanvas.height, cx = cw / 2, cy = ch / 2;
       fxCtx.clearRect(0, 0, cw, ch);
 
@@ -541,19 +624,20 @@ window.CSVision = (() => {
         });
       }
 
+      const renderList = state.simulationMode ? state.detections : stepDisplayPoses(state.detections, dt);
       let locked = false;
       let hsLocked = false;
       let lockedTargetId = null;
 
-      for (let i = 0; i < state.detections.length; i++) {
-        const target = state.detections[i];
+      for (let i = 0; i < renderList.length; i++) {
+        const target = renderList[i];
         const res = hitTestTarget(target, cx, cy);
         if (res.hit) {
           locked = true;
           lockedTargetId = target.id ?? i;
           if (res.head) hsLocked = true;
         }
-        if (target.kind === 'pose') drawPoseTarget(fxCtx, target, res.hit, res.head);
+        if (target.kind === 'pose') drawPoseTarget(fxCtx, target, res.hit, res.head, nowSec);
         else drawBoxFallback(fxCtx, target, res.hit, res.head);
       }
 

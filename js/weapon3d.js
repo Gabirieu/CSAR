@@ -765,15 +765,15 @@ class Weapon3DEngine {
       nextAction.time = clipDur;
       nextAction.timeScale = -1.6;
     } else if (isIdle) {
-      nextAction.timeScale = 0.25;
+      nextAction.timeScale = clipDur < 0.2 ? 0.0 : 0.25;
     } else if (options.targetMs && options.targetMs > 120) {
-      // Sincroniza exatamente a duração do clipe 3D com o tempo oficial da recarga/ação
-      nextAction.timeScale = THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 0.45, 2.2);
+      // Sincroniza exatamente 100% da duração do clipe 3D com o tempo oficial da recarga sem cortar o final
+      nextAction.timeScale = THREE.MathUtils.clamp(clipDur / (options.targetMs / 1000), 0.35, 3.2);
     } else {
       nextAction.timeScale = type === 'fire' ? 1.15 : 1.0;
     }
 
-    const fadeSec = isIdle ? 0.22 : (type === 'reload' ? 0.16 : 0.10);
+    const fadeSec = isIdle ? 0.14 : (type === 'reload' ? 0.08 : 0.08);
     if (this.current.activeAction && this.current.activeAction !== nextAction) {
       this.current.activeAction.crossFadeTo(nextAction, fadeSec, true);
     }
@@ -783,8 +783,8 @@ class Weapon3DEngine {
     if (!loop && onFinish) {
       const speed = Math.abs(nextAction.timeScale) || 1;
       const durMs = options.targetMs
-        ? Math.max(150, options.targetMs - 140)
-        : Math.max(120, (clipDur / speed) * 1000 - 80);
+        ? Math.max(150, options.targetMs)
+        : Math.max(120, (clipDur / speed) * 1000);
       this._actionTimer = setTimeout(() => {
         if (this.current?.activeAction === nextAction) {
           onFinish();

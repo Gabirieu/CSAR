@@ -20,7 +20,7 @@ window.CSWeapons = {
     sound: 'pistol',
     shake: 0.008,
     muzzleOffset: [0.0, 0.08, -0.44],
-    subclips: { fps: 30, fire: [0, 10], reload: [15, 52], idle: [220, 248], draw: [250, 270] },
+    subclips: { fps: 30, fire: [0, 14], reload: [15, 69], idle: [221, 247], draw: [188, 218] },
     transform: { scale: 1.04, pos: [0.20, -0.24, -0.44], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'deagle-mk2': {
@@ -42,7 +42,7 @@ window.CSWeapons = {
     sound: 'pistol',
     shake: 0.015,
     muzzleOffset: [0.0, 0.10, -0.46],
-    subclips: { fps: 30, fire: [0, 10], reload: [15, 52], idle: [235, 264], draw: [178, 204] },
+    subclips: { fps: 30, fire: [0, 8], reload: [12, 82], idle: [236, 260], draw: [204, 233] },
     transform: { scale: 1.12, pos: [0.20, -0.10, -0.48], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'revolver-44': {
@@ -64,7 +64,7 @@ window.CSWeapons = {
     sound: 'revolver',
     shake: 0.022,
     muzzleOffset: [0.0, 0.10, -0.46],
-    subclips: { fps: 30, fire: [0, 14], reload: [20, 110], idle: [280, 310], draw: [312, 338] },
+    subclips: { fps: 30, fire: [0, 12], reload: [12, 227], idle: [288, 312], draw: [254, 282] },
     transform: { scale: 1.12, pos: [0.20, -0.10, -0.48], rot: [0.02, Math.PI - 0.06, 0] }
   },
 
@@ -88,7 +88,7 @@ window.CSWeapons = {
     sound: 'smg',
     shake: 0.009,
     muzzleOffset: [0.0, 0.06, -0.48],
-    subclips: { fps: 30, fire: [0, 10], reload: [18, 86], idle: [190, 212], draw: [214, 234] },
+    subclips: { fps: 30, fire: [0, 6], reload: [8, 81], idle: [184, 210], draw: [152, 176] },
     transform: { scale: 1.06, pos: [0.24, -0.27, -0.74], rot: [0.02, Math.PI - 0.07, 0] }
   },
 
@@ -112,7 +112,7 @@ window.CSWeapons = {
     sound: 'shotgun',
     shake: 0.028,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 18], reload: [22, 92], idle: [138, 158], draw: [160, 179] },
+    subclips: { fps: 30, fire: [0, 15], reload: [43, 94], idle: [138, 157], draw: [114, 135] },
     transform: { scale: 1.36, pos: [0.18, -0.11, -0.53], rot: [0.02, Math.PI - 0.07, 0] }
   },
 
@@ -136,7 +136,7 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.011,
     muzzleOffset: [0.0, 0.06, -0.52],
-    subclips: { fps: 30, fire: [0, 10], reload: [18, 75], idle: [165, 188], draw: [190, 207] },
+    subclips: { fps: 30, fire: [0, 7], reload: [11, 72], idle: [164, 186], draw: [138, 160] },
     transform: { scale: 1.24, pos: [0.21, -0.19, -0.62], rot: [0.02, Math.PI - 0.08, 0] }
   },
   'carbine-m4': {
@@ -158,7 +158,7 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.012,
     muzzleOffset: [0.0, 0.07, -0.54],
-    subclips: { fps: 30, fire: [0, 10], reload: [18, 86], idle: [180, 198], draw: [200, 222] },
+    subclips: { fps: 30, fire: [0, 6], reload: [9, 68], idle: [180, 202], draw: [155, 177] },
     transform: { scale: 1.30, pos: [0.13, -0.15, -0.47], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'ak-delta': {
@@ -180,7 +180,7 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.014,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 10], reload: [25, 88], idle: [200, 218], draw: [220, 242] },
+    subclips: { fps: 30, fire: [0, 11], reload: [12, 91], idle: [203, 219], draw: [176, 200] },
     transform: { scale: 1.36, pos: [0.17, -0.10, -0.52], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'vektor': {
@@ -202,7 +202,7 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.015,
     muzzleOffset: [0.0, 0.07, -0.56],
-    subclips: { fps: 30, fire: [0, 10], reload: [20, 88], idle: [218, 232], draw: [233, 249] },
+    subclips: { fps: 30, fire: [0, 7], reload: [8, 88], idle: [201, 225], draw: [174, 198] },
     transform: { scale: 1.32, pos: [0.13, -0.17, -0.47], rot: [0.02, Math.PI - 0.07, 0] }
   },
   'scar-echo': {
@@ -224,7 +224,7 @@ window.CSWeapons = {
     sound: 'rifle',
     shake: 0.013,
     muzzleOffset: [0.0, 0.06, -0.54],
-    subclips: { fps: 30, fire: [0, 10], reload: [65, 130], idle: [50, 60], draw: [148, 163] },
+    subclips: { fps: 30, fire: [0, 7], reload: [9, 98], idle: [98, 101], draw: [124, 147] },
     transform: { scale: 1.34, pos: [0.22, -0.11, -0.54], rot: [0.02, Math.PI - 0.07, 0] }
   },
 
@@ -248,7 +248,7 @@ window.CSWeapons = {
     sound: 'heavy',
     shake: 0.017,
     muzzleOffset: [0.0, 0.08, -0.60],
-    subclips: { fps: 30, fire: [0, 12], reload: [25, 130], idle: [320, 340], draw: [342, 365] },
+    subclips: { fps: 30, fire: [0, 8], reload: [8, 138], idle: [315, 344], draw: [160, 182] },
     transform: { scale: 1.32, pos: [0.18, -0.15, -0.54], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'minigun-x': {
@@ -270,7 +270,7 @@ window.CSWeapons = {
     sound: 'heavy',
     shake: 0.02,
     muzzleOffset: [0.0, 0.04, -0.64],
-    subclips: { fps: 30, fire: [60, 82], reload: [85, 128], idle: [14, 56], draw: [132, 168] },
+    subclips: { fps: 30, fire: [60, 82], reload: [85, 128], idle: [14, 56], draw: [0, 14] },
     transform: { scale: 1.24, pos: [0.24, -0.28, -0.74], rot: [0.02, Math.PI - 0.06, 0] }
   },
 
@@ -294,7 +294,7 @@ window.CSWeapons = {
     sound: 'sniper',
     shake: 0.036,
     muzzleOffset: [0.0, 0.07, -0.62],
-    subclips: { fps: 30, fire: [0, 48], reload: [60, 102], idle: [145, 163], draw: [165, 195] },
+    subclips: { fps: 30, fire: [0, 58], reload: [61, 115], idle: [146, 162], draw: [126, 142] },
     transform: { scale: 1.30, pos: [0.15, -0.19, -0.64], rot: [0.02, Math.PI - 0.06, 0] }
   },
   'intervention-orion2': {
@@ -316,7 +316,7 @@ window.CSWeapons = {
     sound: 'sniper',
     shake: 0.038,
     muzzleOffset: [0.0, 0.08, -0.62],
-    subclips: { fps: 30, fire: [0, 50], reload: [60, 102], idle: [165, 183], draw: [185, 205] },
+    subclips: { fps: 30, fire: [0, 58], reload: [61, 104], idle: [166, 184], draw: [134, 164] },
     transform: { scale: 1.34, pos: [0.20, -0.11, -0.56], rot: [0.02, Math.PI - 0.06, 0] }
   }
 };
