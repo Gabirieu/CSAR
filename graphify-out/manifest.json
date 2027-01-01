@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "js/audio.js": {
-    "mtime": 1798753692.3445923,
-    "seen": 1798756092.763186,
-    "ast_hash": "360c006319d2cebfb1cb5d1e1dfae436",
+    "mtime": 1798760110.6276395,
+    "seen": 1798768978.0550265,
+    "ast_hash": "c90d477e33c72543a66efa045f9976d2",
     "semantic_hash": ""
   },
   "js/combat.js": {
@@ -18,15 +18,15 @@
     "semantic_hash": ""
   },
   "js/game.js": {
-    "mtime": 1798756279.8532486,
-    "seen": 1798756289.5389955,
-    "ast_hash": "31aac9d5f8c6df9d6ef02713ab8f72ed",
+    "mtime": 1798768224.5216005,
+    "seen": 1798768978.055037,
+    "ast_hash": "6afd8b5d2ea3f89dedd15e5e5a9a0001",
     "semantic_hash": ""
   },
   "js/multiplayer.js": {
-    "mtime": 1798755318.6008174,
-    "seen": 1798756092.7631986,
-    "ast_hash": "ebd9ac0ce4773f516f994b07eeef13df",
+    "mtime": 1798759523.2816885,
+    "seen": 1798768978.0550394,
+    "ast_hash": "b0efdbd1d06d898b03f5fcb327910d4b",
     "semantic_hash": ""
   },
   "js/shield.js": {
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "js/ui.js": {
-    "mtime": 1798755378.8611405,
-    "seen": 1798756092.763206,
-    "ast_hash": "86f6ba1affa3e12c01353314be661d34",
+    "mtime": 1798764355.3940506,
+    "seen": 1798768978.0550454,
+    "ast_hash": "8c7a3b03141c9aa94c721a9436391a23",
     "semantic_hash": ""
   },
   "js/updater.js": {
@@ -48,21 +48,21 @@
     "semantic_hash": ""
   },
   "js/vision.js": {
-    "mtime": 1798756285.7601807,
-    "seen": 1798756289.5390074,
-    "ast_hash": "a217d68e966c789f29f53d2ea8624795",
+    "mtime": 1798768223.9102287,
+    "seen": 1798768978.0550518,
+    "ast_hash": "3c3c5906f4c268454430d72874ed2c8a",
     "semantic_hash": ""
   },
   "js/weapon3d.js": {
-    "mtime": 1798756187.180195,
-    "seen": 1798756203.7639909,
-    "ast_hash": "593f2a263d6f0a50d61c674f3445c9ed",
+    "mtime": 1798768134.356415,
+    "seen": 1798768978.0550544,
+    "ast_hash": "e5de662796cf86671f79794275728cf3",
     "semantic_hash": ""
   },
   "js/weapons.js": {
-    "mtime": 1798753692.7778504,
-    "seen": 1798756092.7632196,
-    "ast_hash": "776720bc2f08bc8d6bbb47b33ae21fdf",
+    "mtime": 1798768134.2748184,
+    "seen": 1798768978.0550575,
+    "ast_hash": "c45c1fc8cd44a12bc2edc1cb1177455c",
     "semantic_hash": ""
   },
   "manifest.json": {
@@ -114,21 +114,21 @@
     "semantic_hash": ""
   },
   "scripts/validar.mjs": {
-    "mtime": 1798755672.6648798,
-    "seen": 1798756092.7632525,
-    "ast_hash": "cd2915dd59106547daf67be0e8b64220",
+    "mtime": 1798759442.932474,
+    "seen": 1798768978.0550935,
+    "ast_hash": "0566c667b0116e2f714a0c7dd77cfe70",
     "semantic_hash": ""
   },
   "sw.js": {
-    "mtime": 1798755593.6412363,
-    "seen": 1798756092.7632556,
-    "ast_hash": "822473fd1cd9412fa2cf5f0a7e81f672",
+    "mtime": 1798768317.6916642,
+    "seen": 1798768978.0550978,
+    "ast_hash": "aa77ee7f85545eb24493392064fbe337",
     "semantic_hash": ""
   },
   "version.json": {
-    "mtime": 1798755674.5003655,
-    "seen": 1798756092.7632585,
-    "ast_hash": "7e0e1b00699c6d9cb6854cf608f32562",
+    "mtime": 1798768317.689721,
+    "seen": 1798768978.0551023,
+    "ast_hash": "ed99d3808b3e1d7fec14f35b9036c8c0",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "docs/ARMAS-3D.md": {
-    "mtime": 1798736192.8827536,
-    "seen": 1798756092.763271,
-    "ast_hash": "9fe75274c7abb5ef1473f00a47cfb6c7",
+    "mtime": 1798764091.672361,
+    "seen": 1798768978.055116,
+    "ast_hash": "19a783bc7dadfa98f14c2c53a3c0289f",
     "semantic_hash": ""
   },
   "docs/ARQUITETURA.md": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "docs/SEGURANCA.md": {
-    "mtime": 1798755497.2761045,
-    "seen": 1798756092.7632945,
-    "ast_hash": "ec2df1eee4d345cb546c1aef98b3ce97",
+    "mtime": 1798759565.7106507,
+    "seen": 1798768978.0551503,
+    "ast_hash": "76d7a01afb1b683c29cf04f0e16027d7",
     "semantic_hash": ""
   },
   "docs/TESTES.md": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1798755762.9457827,
-    "seen": 1798756092.7633014,
-    "ast_hash": "ff4cf20eb592d9713111e437e977d731",
+    "mtime": 1798768317.6936615,
+    "seen": 1798768978.0551598,
+    "ast_hash": "61e5fc3b3e92f6461daacbe1ceaacef7",
     "semantic_hash": ""
   },
   "old/README.md": {
@@ -471,6 +471,30 @@
     "mtime": 1798755072.6321635,
     "seen": 1798756092.7634647,
     "ast_hash": "72fcedd4f3348da769ef84d8bbaf5bd5",
+    "semantic_hash": ""
+  },
+  "docs/AUDITORIA-INTEGRAL.md": {
+    "mtime": 1798769292.7070065,
+    "seen": 1798769300.3418636,
+    "ast_hash": "6e5be680e3e9dd6632f1dceabe8fe591",
+    "semantic_hash": ""
+  },
+  "docs/PLANO-GEMINI.md": {
+    "mtime": 1798769413.5350797,
+    "seen": 1798769423.228658,
+    "ast_hash": "ba6ba7e0852e49053426d847f7ebd291",
+    "semantic_hash": ""
+  },
+  "docs/PRD-PROFISSIONALIZACAO.md": {
+    "mtime": 1798769413.0770605,
+    "seen": 1798769423.2286606,
+    "ast_hash": "60e7eb9ae4b6dec57ccca7e5a2927854",
+    "semantic_hash": ""
+  },
+  "docs/INVENTARIO-AUDITORIA.md": {
+    "mtime": 1798769486.72022,
+    "seen": 1798769497.0473046,
+    "ast_hash": "ea149953d8d65fe852ea262216708678",
     "semantic_hash": ""
   }
 }

@@ -270,7 +270,7 @@ window.CSWeapons = {
     sound: 'heavy',
     shake: 0.02,
     muzzleOffset: [0.0, 0.04, -0.64],
-    subclips: { fps: 30, fire: [60, 82], reload: [85, 128], idle: [14, 56], draw: [0, 14] },
+    subclips: { fps: 30, fire: [0, 8], reload: [60, 118], idle: [12, 58], draw: [164, 179] },
     transform: { scale: 1.24, pos: [0.24, -0.28, -0.74], rot: [0.02, Math.PI - 0.06, 0] }
   },
 

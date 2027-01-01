@@ -1,0 +1,54 @@
+# Auditoria integral do CSAR
+
+Desenvolvido pela FGDeveloper's. Base auditada `bf5d0b7`, em Windows com Node.js 24. A [auditoria anterior](AUDITORIA.md) registra outra rodada de trabalho. Consulte o [inventário](INVENTARIO-AUDITORIA.md), o [PRD](PRD-PROFISSIONALIZACAO.md) e o [plano para o Gemini](PLANO-GEMINI.md).
+
+## Diagnóstico
+
+O CSAR é um PWA estático que executa regras de partida nos navegadores e troca mensagens por MQTT em dois brokers públicos. Uma inscrição no broker é tratada como admissão em sala. Nenhum serviço decide de forma consistente quem entrou, quem pode iniciar ou qual placar deve prevalecer. A primeira entrega deve corrigir a distribuição pública e o contrato de admissão. A arquitetura de sala precisa ser homologada antes de aumentar a escala do multiplayer.
+
+## Evidências desta rodada
+
+| Verificação | Resultado e limite |
+|---|---|
+| Graphify AST | O mapa anterior ainda descrevia outra versão da visão. Atualização local para 552 nós e 916 arestas. Arquivos sem parser cobertos pelo inventário e leitura dirigida. |
+| Node.js | `npm test` aprovado após liberar subprocessos para essa execução. A primeira tentativa retornou `EPERM` nos filhos de `node --check`. Checagem de sintaxe direta aprovada em 17 arquivos, incluindo scripts e SW. |
+| Build | Gerador executado em cópia temporária com SHA de teste. HTML, SW e JSON concordaram. Imports CSS ficaram em `v=323` e o mapa de integridade cobriu sete arquivos. |
+| Edge local | Menu e convite em 1440×900, 360×800, 768×1024, 1024×768, 812×375 e 915×412. Sem excesso de largura no documento ou exceções JS nesse recorte. O aviso de rotação cobriu as duas medidas em retrato. CDN e SW desativados na verificação. |
+| Edge com MQTT simulado | Em 1440×900 e 812×375 com toque, criar e sair exibiu o anfitrião e devolveu o menu. Entrar apenas com confirmação de inscrição mostrou “Conectado”, “Pronto” e ação de início visível. Ao abrir a criação, o foco permaneceu no botão atrás do modal. |
+| Ativos | Validador confirmou as 29 faixas e referências aos 14 GLBs de armas. Inventário registrou 17 GLBs ativos. A comparação dos binários ativos e arquivados por hash não encontrou cópias idênticas. |
+
+Homologação pendente em dois ou mais clientes numa rede real, câmera e GPU físicas, Safari iOS, Android de entrada, prévia dos provedores, PWA offline/upgrade/rollback, tecnologia assistiva e carga. A emulação acima não mede FPS, temperatura ou RTT real.
+
+## Achados e critérios de correção
+
+P0 bloqueia homologação da área afetada. P1 deve ser corrigido antes da homologação geral. P2 entra após a estabilização das fronteiras.
+
+| ID | Prioridade e evidência | Impacto | Correção e prova |
+|---|---|---|---|
+| A01 | P0 · reproduzido. [Entrada](../js/game.js#L865) trata inscrição no MQTT como admissão. | Lobby falso para sala inexistente ou lotada. | Confirmar existência, capacidade, fase e acesso antes de abrir lobby. Testar sala inexistente, fechada e dois candidatos para a última vaga. |
+| A02 | P0 · código. [Mensagens](../js/game.js#L652) adotam fase, papel, dano virtual e placar a partir de dados dos pares. [Botão](../js/game.js#L1042) chama início fora da condição de anfitrião. | Estado pode divergir entre clientes. | Derivar identidade e papel da sessão. Aceitar intenções tipadas e retornar decisões autorizadas. Testar permissão, duplicação e convergência. |
+| A03 | P0 · código. [Criação](../js/game.js#L975) coleta senha. [Entrada](../js/game.js#L865) não coleta. [Anúncio público](../js/multiplayer.js#L168) inclui codinome e lista até em sala protegida. | Privacidade e acesso prometidos sem fluxo completo. | Entregar admissão verificada, entrada com senha e minimização do anúncio. Cobrir senha inválida, retry e ausência de informações privadas em diretório e logs. |
+| A04 | P0 · configuração. [Deploy](DEPLOY.md) publica a raiz. [Redirects](../_redirects) tenta reescrita 404, não suportada no Pages. [Netlify](../netlify.toml) não declara CSP. | Artefatos internos entram na publicação. Políticas divergentes e falso positivo no CI. | Gerar saída por lista de inclusão. Conferir ausência de docs, histórico, scripts, BAT e grafo. Verificar HTTP real em prévia autorizada. [Redirects do Pages](https://developers.cloudflare.com/pages/configuration/redirects/) |
+| A05 | P1 · código. [Transporte](../js/multiplayer.js#L304) usa guarda da primeira conexão. Offline altera a flag, mas a reconexão encontra a guarda. Timeouts e callbacks usam clientes globais mutáveis. | Sessão fica desconectada ou callback antigo altera sala nova. | Tentativa cancelável, restauração por revisão e identidade estável. Testar queda, cancelamento e troca rápida de sala. Brokers independentes não compartilham estado por si só. |
+| A06 | P1 · reproduzido e código. [Lobby](../js/ui.js#L330) marca não anfitriões como “Pronto” e impõe mínimo de dois slots por time. [Troca de time](../js/game.js#L1010) altera a projeção local. [Presença](../js/game.js#L652) atualiza `lastSeen` sem expirar membros nesse fluxo. | Prontidão, vagas e times incorretos. | Separar presença, prontidão, papel e fase. Testar 1×1, 8×8, troca concorrente, ausência e sucessor único. Atualizar linhas por ID. |
+| A07 | P1 · código. [Heartbeat](../js/multiplayer.js#L383) não tem resposta correlacionada para RTT. [Timer](../js/game.js#L355) é iniciado por cliente. | Latência sem medida e tempo restante inconsistente. | Medir RTT com relógio monotônico, envelhecer amostras e usar prazos autoritativos. Testar jitter, aba suspensa e entrada em partida ativa. |
+| A08 | P1 · código. [Câmera e IA](../js/vision.js#L534) aguardam operações sem dono explícito da tentativa. [Recarga](../js/game.js#L539) deixa timeout que pode alterar sessão encerrada. | Tracks, estados e loops podem sobreviver à saída rápida. | Encapsular tarefas na sessão. Liberar tracks que cheguem tarde, limpar `srcObject` e ignorar callbacks antigos. Testar reinício e saída durante permissão, carregamento e recarga. |
+| A09 | P1 · código e inventário. [HTML](../index.html#L49) carrega IA e MQTT no menu. [UI](../js/ui.js#L965) agenda miniaturas 3D. [HUD](../js/game.js#L224) redesenha placar e aciona anúncio. | Rede, GPU e DOM concorrem com a entrada e a partida. | Adiar dependências e modelos, limitar caches e liberar cenas. Renderizar placar sob demanda e anunciar sala quando o estado relevante mudar. Registrar bytes, frames e primeiro uso. |
+| A10 | P1 · reproduzido e código. [Modais](../js/ui.js#L97) alternam classe sem foco inicial nesse fluxo. [Viewport](../index.html#L6) desliga zoom. [Jogo](../js/game.js#L1137) captura Tab. | Teclado e mobile perdem acesso. Lista de salas com seis colunas e menu coberto em retrato exigem revisão. | Garantir foco inicial/retorno, zoom, Tab, nomes acessíveis e menu/lobby em retrato. Conferir leitor, toque, rotação, safe area e estados sem depender de cor. |
+| A11 | P1 · código e build. [SW](../sw.js) não popula o fallback de JS/CSS. [Updater](../js/updater.js#L106) pode recarregar durante uso e limpar caches sem recorte de produto. CSS usa versão interna fixa. | Bloqueio offline, atualização durante partida e mistura de versões. | Publicar artefato coerente, definir contrato offline, adiar aplicação até saída e limitar caches ao CSAR. Testar duas abas, instalação interrompida e rollback. |
+| A12 | P1 · código. [Validador](../scripts/validar.mjs) usa verificações por padrões. CI roda build e script. | Aprovação não prova HTTP, valores SRI do CDN, ausência de segredos fora da amostra ou regras de sala. | Validar artefato servido, referências, cadeia de dependências e cenários comportamentais. Apertar a CSP após mapear origens e confirmar em navegador. |
+| A13 | P2 · código. `game.js` 1.163 linhas, `ui.js` 991, `weapon3d.js` 921, HTML 968 e `modals.css` 1.298. | Estado, comandos, DOM e efeitos têm donos sobrepostos. | Testes de caracterização antes de separar por fronteiras. Regras testáveis sem DOM, cada estado com um dono e remoção gradual de fallbacks duplicados. |
+| A14 | P1 · código. [Privacidade](SEGURANCA.md) promete preferência após aceite, mas [UI](../js/ui.js) tem rotinas independentes para chave de HUD, codinome e configuração. MQTT publica codinome, e Analytics efetivo depende do painel do provedor. | Política precisa refletir coleta e destino reais. | Inventariar storage e tráfego por finalidade, persistência e acionador. Provar que câmera, poses e áudio nunca chegam à rede, storage ou telemetria. |
+| A15 | P2 · código. [Dev](../scripts/dev.mjs) serve a raiz com bloqueios. [Iniciador](../scripts/fgd-iniciar.mts), [túnel](../scripts/fgd-tunel.mts) e [monitor](../scripts/mqtt-monitor.mjs) têm ciclos próprios. | Paridade baixa entre dev, túnel e artefato publicado. | Servir a mesma saída, separar supervisão de UI e testar propriedade de PID, porta ocupada, falha e fechamento. |
+| A16 | P1 · código. [Visão](../js/vision.js#L534) mistura permissão, detecção de pessoas, composição, radar e resultado de jogo. Erro do modelo após permissão pode deixar câmera ativa. | Acoplamento entre sensor, interface e regra de jogo. | Limitar AR a marcadores/objetos de cena e alvos virtuais. Após falha, liberar câmera quando dispensável, informar o modo e oferecer Solo. Homologar com material sintético ou marcadores. |
+| A17 | P2 · código. `shield.js` bloqueia atalhos nativos. A qualidade em [UI](../js/ui.js#L54) atua em classes. O áudio mantém catálogo JS e manifesto JSON. | Controle de acesso aparente, configuração parcial e manutenção duplicada. | Limitar captura de gestos ao canvas, aplicar perfil a recursos reais e usar um catálogo de áudio validado. |
+
+## Passagem pelo produto
+
+- **Menu e entrada**. Preservar marca e ação principal. Abrir Solo sem depender da rede. Revisar carregamento, codinome, áudio, aviso PWA e privacidade.
+- **Criação, lista e convite**. Manter os três fluxos. O preview de convite deve contar membros confirmados e tratar o visitante como visitante. Valor de capacidade e código precisam ter a mesma regra em cada ponto.
+- **Lobby**. Um anfitrião destacado, identificação “Você” independente, prontidão explícita e fase visível. Estados de conexão, reconexão, sala fechada e entrada tardia com ação adequada.
+- **Partida**. Cobrir toque, teclado, pausa, loja, placar, HUD, resultados, rotação e saída em qualquer estado. Validar degradação em falta de WebGL, rede, mídia e câmera. Proteger o ciclo de áudio e a regra de jogo virtual.
+- **Preferências**. Preservar edição e recuperação do HUD, codinome, volume e movimento reduzido. Tratar dados persistidos inválidos e garantir operação com teclado, toque e leitor de tela.
+
+O repositório contém configuração de Pages e Netlify. Backend próprio, banco e configuração de Worker não constam desta base. Um servidor de sala em Cloudflare é uma proposta pendente. A revisão de segurança foi defensiva, em fonte e simuladores locais.
